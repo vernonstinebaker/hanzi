@@ -1,6 +1,19 @@
 import Foundation
 import Vision
 
+extension Character {
+    /// Whether the character is a Chinese character.
+    public var isChinese: Bool {
+        guard unicodeScalars.count == 1, let scalar = unicodeScalars.first else { return false }
+        switch scalar.value {
+        case 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0x20000...0x2A6DF:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
 /// Reads Chinese text out of an image.
 ///
 /// Recognition runs entirely on device with the Vision framework, so a photo
@@ -35,6 +48,15 @@ public struct TextRecognizer: Sendable {
         public let lines: [String]
         /// The recognised text joined into a single string.
         public var text: String { lines.joined(separator: "\n") }
+        /// The Chinese characters that were read.
+        ///
+        /// Vision reads the pinyin written above the characters as well, and
+        /// it leaves spaces between the characters of a grid. Only the
+        /// Chinese characters belong on a worksheet, in the order they were
+        /// read.
+        public var characters: String {
+            lines.joined().filter { $0.isChinese }
+        }
         /// The confidence Vision reported, 0 through 1.
         public let confidence: Float
 

@@ -18,9 +18,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 4` (OCR)
-- Current objective: The recogniser reads Chinese out of a photograph on the device, in Simplified or Traditional Chinese, with no network and no third-party service.
-- Next recommended action: Write the failing tests for the recogniser, then implement it against the Vision framework.
+- Current phase: `Phase 5` (macOS app)
+- Current objective: The Mac app takes Chinese text, a pasted text, a dropped picture, or an imported picture, and shows the worksheet, ready to print as a PDF.
+- Next recommended action: Write the failing tests for the PDF export and for reading a picture into a worksheet, then build the Mac window.
 
 ## Deliverables
 
@@ -91,10 +91,14 @@ Phase status: `[x]` completed
 
 ## Phase 4. OCR
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] Vision request with zh-Hans and zh-Hant
-- [ ] Tests for the recogniser's configuration and result mapping
+- [x] Vision request with zh-Hans and zh-Hant, on device, no network
+- [x] Chinese read out of a picture, in Simplified and Traditional Chinese
+- [x] Small characters on a page are read, and each line is read on its own
+- [x] Only the Chinese characters are kept: the pinyin Vision reads as well, and the spaces it leaves between the characters of a grid, are dropped
+- [x] 56 tests green on macOS, 55 on the iOS simulator
+- [x] Mutation checks: the pinyin and spaces kept, every character taken as Chinese, no character taken as Chinese — all caught
 
 ## Phase 5. macOS app
 

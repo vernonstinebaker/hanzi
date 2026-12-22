@@ -74,6 +74,12 @@
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",
           ],
+        }, {
+          "path": "TextRecognizerTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
         },
       ],
     }, {
