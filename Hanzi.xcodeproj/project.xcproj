@@ -23,6 +23,8 @@
       "path": "Sources/HanziMac",
       "children": [
         { "path": "HanziMacApp.swift", "target-membership": [ "HanziMac/compile-sources" ] },
+        { "path": "MacContentView.swift", "target-membership": [ "HanziMac/compile-sources" ] },
+        { "path": "PDFDocument.swift", "target-membership": [ "HanziMac/compile-sources" ] },
         { "path": "Info.plist" },
         {
           "kind": "group",
@@ -37,6 +39,8 @@
       "path": "Sources/HanziMobile",
       "children": [
         { "path": "HanziMobileApp.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
+        { "path": "CameraPicker.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
+        { "path": "MobileContentView.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
         { "path": "Info.plist" },
         {
           "kind": "group",
@@ -76,6 +80,24 @@
           ],
         }, {
           "path": "TextRecognizerTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetPDFTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetReaderTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetSessionTests.swift",
           "target-membership": [
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",

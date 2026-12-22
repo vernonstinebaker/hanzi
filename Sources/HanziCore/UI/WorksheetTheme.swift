@@ -3,6 +3,19 @@ import SwiftUI
 import AppKit
 #endif
 
+extension Color {
+    /// The colour as a drawing colour, for Core Graphics.
+    public var drawingColor: CGColor {
+        #if canImport(UIKit)
+        return UIColor(self).cgColor
+        #elseif canImport(AppKit)
+        return NSColor(self).cgColor
+        #else
+        return CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+        #endif
+    }
+}
+
 /// The colours and metrics of a worksheet.
 public enum WorksheetTheme {
     /// The green of the grid lines in a printed worksheet.

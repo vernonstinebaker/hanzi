@@ -18,9 +18,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 5` (macOS app)
-- Current objective: The Mac app takes Chinese text, a pasted text, a dropped picture, or an imported picture, and shows the worksheet, ready to print as a PDF.
-- Next recommended action: Write the failing tests for the PDF export and for reading a picture into a worksheet, then build the Mac window.
+- Current phase: `Phase 8` (hosting)
+- Current objective: The repository lives on the fleet Gitea at orangepi:3000 and is pushed to GitHub as well.
+- Next recommended action: Create the Gitea repository with `gt`, the GitHub repository with `gh`, wire up both remotes, and push.
 
 ## Deliverables
 
@@ -102,27 +102,30 @@ Phase status: `[x]` completed
 
 ## Phase 5. macOS app
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] Drag and drop an image
-- [ ] Import a file, paste text
-- [ ] Type Chinese text directly
-- [ ] Export a printable PDF
+- [x] Type Chinese text directly, and paste it
+- [x] Drop an image on the window, or import one
+- [x] Export a printable PDF, drawn with Core Graphics so it stays sharp
+- [x] The window's model lives in the library, so the phone app does the same
+- [x] 66 tests green on macOS, 65 on the iOS simulator
+- [x] Mutation checks: the page written on Letter, the label left out, the grid left out, the session forgetting what it read — all caught
 
 ## Phase 6. iOS and iPadOS app
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] Camera capture
-- [ ] Photo library picker
-- [ ] Same worksheet view as the Mac
+- [x] Camera capture of a page of Chinese
+- [x] Photo library picker
+- [x] The same worksheet view as the Mac, and the PDF shared out of the app
+- [x] Builds and tests on the iOS simulator
 
 ## Phase 7. Build and test on both platforms
 
-Phase status: `[ ]` not started
+Phase status: `[~]` in progress
 
-- [ ] `swift test` green
-- [ ] `xcodebuild test` green on macOS and on the iOS simulator
+- [x] `swift test` green
+- [x] `xcodebuild test` green on macOS and on the iOS simulator
 - [ ] Release builds of both apps
 
 ## Phase 8. Hosting
