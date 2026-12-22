@@ -28,8 +28,17 @@ public struct WorksheetGroup: Identifiable, Hashable, Sendable {
     public let group: SyllableGroup
     /// The rows of cells.
     public let rows: [WorksheetRow]
-    /// The label shown in the left margin.
-    public var label: String { group.label }
+    /// The label shown in the left margin: the medial the group's finals open
+    /// with. A worksheet that keeps the source order is not filed under any
+    /// medial, so it has no label.
+    public let label: String?
+
+    public init(id: Int, group: SyllableGroup, rows: [WorksheetRow], label: String?) {
+        self.id = id
+        self.group = group
+        self.rows = rows
+        self.label = label
+    }
 }
 
 /// A finished worksheet, ready to render.
@@ -65,16 +74,22 @@ public struct WorksheetBuilder: Sendable {
 
         var buckets: [SyllableGroup: [AnnotatedCharacter]] = [:]
         for character in chinese {
-            buckets[character.syllable!.group, default: []].append(character)
+            guard let syllable = character.syllable else { continue }
+            buckets[syllable.group, default: []].append(character)
         }
 
+        // Every row on the worksheet is numbered once, so a list of rows drawn
+        // from different groups never repeats an identity.
+        var nextRowID = 0
         let groups = buckets
             .sorted { $0.key < $1.key }
             .enumerated()
             .map { groupIndex, entry -> WorksheetGroup in
                 let (group, characters) = entry
-                let rows = chunk(characters, by: charactersPerRow).enumerated().map { rowIndex, row in
-                    WorksheetRow(id: rowIndex, cells: row.enumerated().map { cellIndex, character in
+                let rows = chunk(characters, by: charactersPerRow).map { row in
+                    let id = nextRowID
+                    nextRowID += 1
+                    return WorksheetRow(id: id, cells: row.map { character in
                         WorksheetCell(
                             id: character.id,
                             character: character.character,
@@ -85,7 +100,7 @@ public struct WorksheetBuilder: Sendable {
                         )
                     })
                 }
-                return WorksheetGroup(id: groupIndex, group: group, rows: rows)
+                return WorksheetGroup(id: groupIndex, group: group, rows: rows, label: group.label)
             }
 
         return Worksheet(groups: groups, characters: chinese, source: text)
@@ -107,7 +122,9 @@ public struct WorksheetBuilder: Sendable {
                 )
             })
         }
-        let group = WorksheetGroup(id: 0, group: .plain, rows: rows)
+        // The worksheet keeps the source order, so it is not filed under any
+        // medial and the left margin stays empty.
+        let group = WorksheetGroup(id: 0, group: .plain, rows: rows, label: nil)
         return Worksheet(groups: [group], characters: chinese, source: text)
     }
 

@@ -88,7 +88,9 @@ public struct WorksheetGroupView: View {
     public var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 0) {
-                Text(group.label)
+                // A worksheet that keeps the source order has no medial to
+                // name, so the margin stays blank but keeps its width.
+                Text(group.label ?? "")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(WorksheetTheme.label)
                     .frame(width: WorksheetTheme.marginWidth)

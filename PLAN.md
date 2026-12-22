@@ -18,9 +18,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 2` (worksheet model)
-- Current objective: The worksheet model groups characters by 介音, lays them out eight to a row, and reproduces the reference worksheet's row contents exactly.
-- Next recommended action: Write the failing worksheet-model tests, then implement `WorksheetBuilder`.
+- Current phase: `Phase 3` (shared SwiftUI worksheet)
+- Current objective: The shared views draw the reference worksheet: the 田字格 cell, the pinyin above the character, the group label in the left margin, and the page of practice rows.
+- Next recommended action: Write the failing tests for the worksheet views, then implement them in `HanziCore`.
 
 ## Deliverables
 
@@ -64,13 +64,18 @@ Phase status: `[x]` completed
 
 ## Phase 2. Worksheet model
 
-Phase status: `[~]` in progress
+Phase status: `[x]` completed
 
-- [ ] Failing tests for grouping by 介音
-- [ ] Failing tests for eight characters per row
-- [ ] Failing test reproducing the reference worksheet's rows
-- [ ] Failing test for the ungrouped, source-order worksheet
-- [ ] Implementation, green, mutation checked
+- [x] Grouping by 介音, with a group of its own for a final that has no medial
+- [x] Eight characters on a row, and a short last row when they do not fill it
+- [x] The reference worksheet reproduced exactly, its characters and its pinyin
+- [x] A source-order worksheet that keeps the order of the text
+- [x] Row identities unique across the whole worksheet
+- [x] 37 tests green on macOS and on the iOS simulator
+- [x] Mutation checks: every group reported as i, seven on a row, the groups in
+      reverse order, the plain group dropped, row identities restarting in each
+      group, the source-order sheet labelled, the short last row dropped, the
+      pinyin written without its tone — all caught
 
 ## Phase 3. Shared SwiftUI worksheet
 

@@ -62,6 +62,12 @@
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",
           ],
+        }, {
+          "path": "WorksheetBuilderTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
         },
       ],
     }, {
