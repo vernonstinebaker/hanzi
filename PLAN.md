@@ -122,11 +122,12 @@ Phase status: `[x]` completed
 
 ## Phase 7. Build and test on both platforms
 
-Phase status: `[~]` in progress
+Phase status: `[x]` completed
 
 - [x] `swift test` green
 - [x] `xcodebuild test` green on macOS and on the iOS simulator
-- [ ] Release builds of both apps
+- [x] Release builds of both apps
+- [x] Version stamp written into both release bundles, and both seals verified
 
 ## Phase 8. Hosting
 
