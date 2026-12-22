@@ -29,6 +29,9 @@ library. The worksheet appears on screen and can be shared or printed.
 ## Building
 
 ```bash
+git clone https://github.com/vernonstinebaker/hanzi.git
+cd hanzi
+
 swift test                                  # the engine's tests
 swift run Scripts/GeneratePinyinData.swift # regenerate the embedded pinyin table
 

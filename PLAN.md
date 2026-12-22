@@ -18,9 +18,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 8` (hosting)
+- Current phase: `Phase 8` (hosting), complete
 - Current objective: The repository lives on the fleet Gitea at orangepi:3000 and is pushed to GitHub as well.
-- Next recommended action: Create the Gitea repository with `gt`, the GitHub repository with `gh`, wire up both remotes, and push.
+- Next recommended action: The plan is finished; make a change, then push to both remotes.
 
 ## Deliverables
 
@@ -131,9 +131,10 @@ Phase status: `[x]` completed
 
 ## Phase 8. Hosting
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] `git init` on `main`
-- [ ] Gitea repository on orangepi:3000 created with `gt`
-- [ ] GitHub mirror created with `gh`
-- [ ] Both remotes pushed
+- [x] `git init` on `main`
+- [x] Gitea repository `vds/hanzi` on orangepi:3000 created with `gt`, private
+- [x] GitHub repository `vernonstinebaker/hanzi` created with `gh`, public
+- [x] Both remotes pushed, over SSH
+- [x] Gitea push mirror onto GitHub, syncing on every commit, with no error
