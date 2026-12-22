@@ -88,18 +88,20 @@ public struct WorksheetGroupView: View {
     public var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 0) {
-                // A worksheet that keeps the source order has no medial to
-                // name, so the margin stays blank but keeps its width.
+                // The medial is written on the pinyin line, and the caption
+                // 介音 beside the characters below it, the way a printed
+                // worksheet does it. A worksheet that keeps the source order
+                // has no medial to name, so its margin stays blank.
                 Text(group.label ?? "")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(WorksheetTheme.label)
-                    .frame(width: WorksheetTheme.marginWidth)
-                    .padding(.bottom, 2)
-                Rectangle()
-                    .fill(WorksheetTheme.label.opacity(0.8))
-                    .frame(width: 12, height: 1)
+                    .frame(width: WorksheetTheme.marginWidth, height: WorksheetTheme.pinyinHeight)
+
+                Text(WorksheetTheme.groupCaption)
+                    .font(.system(size: 11))
+                    .foregroundStyle(WorksheetTheme.label)
+                    .frame(width: WorksheetTheme.marginWidth, height: WorksheetTheme.cellHeight)
             }
-            .padding(.top, 6)
 
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(group.rows) { row in

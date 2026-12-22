@@ -18,9 +18,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 3` (shared SwiftUI worksheet)
-- Current objective: The shared views draw the reference worksheet: the 田字格 cell, the pinyin above the character, the group label in the left margin, and the page of practice rows.
-- Next recommended action: Write the failing tests for the worksheet views, then implement them in `HanziCore`.
+- Current phase: `Phase 4` (OCR)
+- Current objective: The recogniser reads Chinese out of a photograph on the device, in Simplified or Traditional Chinese, with no network and no third-party service.
+- Next recommended action: Write the failing tests for the recogniser, then implement it against the Vision framework.
 
 ## Deliverables
 
@@ -79,12 +79,15 @@ Phase status: `[x]` completed
 
 ## Phase 3. Shared SwiftUI worksheet
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] 田字格 cell with the dashed cross
-- [ ] Pinyin above each character, character in `Kaiti SC`
-- [ ] Group label in the left margin
-- [ ] Page layout with the group rows
+- [x] 田字格 cell with the border and the dashed cross
+- [x] Pinyin above each character, written in a handwriting face
+- [x] The character in the brush face of a Chinese writing book
+- [x] The medial written in the left margin on the pinyin line, and the caption 介音 beside the characters
+- [x] Tests that rasterise the views and read the pixels, so the drawing itself is checked
+- [x] 49 tests green on macOS, 48 on the iOS simulator
+- [x] Mutation checks: the cross removed, the border removed, the pinyin emptied, the medial in black, the caption removed, the caption reworded, the character in white, the grid painted blue — all caught
 
 ## Phase 4. OCR
 

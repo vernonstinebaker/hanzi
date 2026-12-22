@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// The colours and metrics of a worksheet.
 public enum WorksheetTheme {
@@ -23,22 +26,45 @@ public enum WorksheetTheme {
     public static let cellHeight: CGFloat = 46
     /// The width of the left margin that holds the group label.
     public static let marginWidth: CGFloat = 26
+    /// The caption written in the margin beside the characters, naming what
+    /// the group is: the characters are grouped by 介音.
+    public static let groupCaption = "介音"
 }
 
 /// The typeface used for characters and pinyin.
 public enum WorksheetFonts {
-    /// The font for the characters themselves. A brush or regular script face
-    /// matches a printed worksheet.
+    /// The face for the characters themselves: the brush face of a Chinese
+    /// writing book.
+    public static let characterFontName = "Kaiti SC"
+
+    /// The face for the pinyin: a handwriting face, the way the pinyin on a
+    /// practice sheet is written by hand.
+    public static let pinyinFontName = "Bradley Hand"
+
+    /// The font for the characters themselves. A brush face matches a printed
+    /// worksheet, and the system face stands in for it where it is missing.
     public static func character(size: CGFloat) -> Font {
         #if os(macOS)
-        if Font.custom("Kaiti SC", size: size) != nil { return .custom("Kaiti SC", size: size) }
+        if hasFont(characterFontName) { return .custom(characterFontName, size: size) }
         #endif
         return .system(size: size)
     }
 
-    /// The font for the pinyin, in a rounded face that reads like the
-    /// handwriting on a practice sheet.
+    /// The font for the pinyin, in a handwriting face where the system has
+    /// one, and a rounded face where it does not.
     public static func pinyin(size: CGFloat) -> Font {
-        .system(size: size, weight: .medium, design: .rounded)
+        #if os(macOS)
+        if hasFont(pinyinFontName) { return .custom(pinyinFontName, size: size) }
+        #endif
+        return .system(size: size, weight: .medium, design: .rounded)
+    }
+
+    /// Whether the system has a face by that name.
+    public static func hasFont(_ name: String) -> Bool {
+        #if os(macOS)
+        return NSFont(name: name, size: 12) != nil
+        #else
+        return false
+        #endif
     }
 }
