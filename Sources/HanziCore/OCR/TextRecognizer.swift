@@ -1,0 +1,68 @@
+import Foundation
+import Vision
+
+/// Reads Chinese text out of an image.
+///
+/// Recognition runs entirely on device with the Vision framework, so a photo
+/// never leaves the machine.
+public struct TextRecognizer: Sendable {
+    /// The language the text is read as.
+    public enum Language: String, Sendable, CaseIterable {
+        case simplified = "zh-Hans"
+        case traditional = "zh-Hant"
+
+        public var displayName: String {
+            switch self {
+            case .simplified: "Simplified Chinese"
+            case .traditional: "Traditional Chinese"
+            }
+        }
+    }
+
+    public var language: Language
+    /// Whether the recogniser corrects what it reads. Off by default: the
+    /// correction pass favours dictionary words over what is actually written.
+    public var usesLanguageCorrection: Bool
+
+    public init(language: Language = .simplified, usesLanguageCorrection: Bool = false) {
+        self.language = language
+        self.usesLanguageCorrection = usesLanguageCorrection
+    }
+
+    /// The result of reading an image.
+    public struct Result: Sendable {
+        /// The recognised text, one line per detected line.
+        public let lines: [String]
+        /// The recognised text joined into a single string.
+        public var text: String { lines.joined(separator: "\n") }
+        /// The confidence Vision reported, 0 through 1.
+        public let confidence: Float
+
+        public init(lines: [String], confidence: Float) {
+            self.lines = lines
+            self.confidence = confidence
+        }
+    }
+
+    /// Reads the Chinese text in an image.
+    public func recognize(_ image: CGImage) async throws -> Result {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = [language.rawValue]
+        request.usesLanguageCorrection = usesLanguageCorrection
+        // Chinese worksheets are laid out on a grid; a small minimum height
+        // keeps Vision from trying to read the guide lines as characters.
+        request.minimumTextHeight = 0.01
+
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        try handler.perform([request])
+
+        let observations = request.results ?? []
+        let lines = observations.compactMap { $0.topCandidates(1).first?.string }
+        let confidence = observations.isEmpty
+            ? 0
+            : observations.compactMap { $0.topCandidates(1).first?.confidence }.reduce(0, +) / Float(observations.count)
+
+        return Result(lines: lines, confidence: confidence)
+    }
+}
