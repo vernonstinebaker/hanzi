@@ -1,0 +1,21 @@
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/
+!Hanzi.xcodeproj/project.xcworkspace/
+.DS_Store
+.swiftpm/
+Package.resolved
+
+# Signing — never commit credentials
+Config/Local.xcconfig
+*.p12
+*.cer
+*.key
+*.mobileprovision
+*.dmg
+*.zip
+
+# Python caches used by the data generator
+__pycache__/
+*.pyc
