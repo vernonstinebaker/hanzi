@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import HanziCore
 import ImageIO
 import Observation
 
@@ -13,8 +12,21 @@ import Observation
 public final class WorksheetSession {
     /// The Chinese the user typed, pasted, or read from a picture.
     public var text: String = ""
-    /// The worksheet on screen.
-    public private(set) var worksheet: Worksheet?
+    /// The text being written out, as pages.
+    public private(set) var document: TextDocument
+    /// The worksheets of the pages, one for each page.
+    public private(set) var worksheets: [Worksheet] = []
+    /// The page being shown.
+    public private(set) var index: Int = 0
+    /// What the reader has chosen in the settings.
+    public var settings: WorksheetSettings {
+        didSet {
+            store.save(settings)
+            // A paper or a character size that changed lays the pages out
+            // again, so the rows follow the paper.
+            if oldValue.layout != settings.layout { relayout() }
+        }
+    }
     /// What happened last, shown under the input.
     public var status: String = ""
     /// Whether a picture is being read.
@@ -22,22 +34,95 @@ public final class WorksheetSession {
 
     private let builder: WorksheetBuilder
     private let reader: WorksheetReader
+    private let store: SettingsStore
 
     public init(
         text: String = "天下田鸟家小桥片",
         builder: WorksheetBuilder = WorksheetBuilder(),
-        reader: WorksheetReader = WorksheetReader()
+        reader: WorksheetReader = WorksheetReader(),
+        store: SettingsStore = SettingsStore()
     ) {
         self.text = text
         self.builder = builder
         self.reader = reader
-        rebuild()
+        self.store = store
+        self.settings = store.load()
+        self.document = TextDocument.make(id: "typed", title: "", text: text)
+        buildWorksheets()
+    }
+
+    /// The worksheet on screen: the page being shown.
+    public var worksheet: Worksheet? {
+        worksheets.indices.contains(index) ? worksheets[index] : nil
+    }
+
+    /// The layout of the worksheet on the paper.
+    public var layout: WorksheetLayout {
+        settings.layout
+    }
+
+    /// The name of the page being shown, when the text has more than one.
+    public var pageTitle: String? {
+        document.pages.count > 1 ? document.pages[index].title : nil
+    }
+
+    /// How the pages are shown.
+    public var navigation: NavigationMode {
+        get { settings.navigation }
+        set { settings.navigation = newValue }
     }
 
     /// Lays the text out as a worksheet.
     public func rebuild() {
-        worksheet = builder.build(from: text)
+        document = TextDocument.make(id: "typed", title: "", text: text)
+        index = 0
+        buildWorksheets()
         if worksheet?.isEmpty == true { status = "" }
+    }
+
+    /// Lays the pages out again, with the settings the reader has chosen.
+    public func relayout() {
+        buildWorksheets()
+    }
+
+    /// Shows a text the reader has chosen.
+    public func choose(_ document: TextDocument) {
+        self.document = document
+        index = 0
+        buildWorksheets()
+        status = ""
+    }
+
+    /// Reads a text out of a file and shows it.
+    public func importText(from url: URL) {
+        do {
+            let data = try Data(contentsOf: url)
+            let text = String(decoding: data, as: UTF8.self)
+            let imported = TextDocument.make(
+                id: url.lastPathComponent,
+                title: url.deletingPathExtension().lastPathComponent,
+                text: text
+            )
+            choose(imported)
+            status = "Read \(imported.pages.count) pages from \(url.lastPathComponent)."
+        } catch {
+            status = "That file could not be read: \(error.localizedDescription)"
+        }
+    }
+
+    /// Turns to a page, keeping inside the text.
+    public func go(to page: Int) {
+        index = min(max(0, page), max(0, worksheets.count - 1))
+    }
+
+    /// Turns to the next page, if there is one.
+    public func turnToNextPage() {
+        if index + 1 < worksheets.count { index += 1 }
+    }
+
+    /// Turns to the page before, if there is one.
+    public func turnToPreviousPage() {
+        if index > 0 { index -= 1 }
     }
 
     /// Reads the Chinese out of a picture and lays it out as a worksheet.
@@ -46,8 +131,8 @@ public final class WorksheetSession {
         defer { isReading = false }
         do {
             let sheet = try await reader.worksheet(from: image)
-            worksheet = sheet
             text = sheet.characters.map { String($0.character) }.joined()
+            rebuild()
 
             status = sheet.isEmpty
                 ? "No Chinese characters were found in that picture."
@@ -75,6 +160,20 @@ public final class WorksheetSession {
     /// The worksheet as a PDF.
     public func pdfData() -> Data? {
         guard let worksheet else { return nil }
-        return try? WorksheetPDF.data(for: worksheet)
+        do {
+            return try WorksheetPDF.data(for: worksheet, layout: layout, title: pageTitle)
+        } catch {
+            status = "The worksheet could not be written as a PDF."
+            return nil
+        }
+    }
+
+    /// Lays out every page of the text.
+    ///
+    /// The characters keep the order of the text they are written from: the
+    /// rows are cut to fit the paper, and nothing is moved to another row.
+    private func buildWorksheets() {
+        let rowBuilder = builder.withCharactersPerRow(layout.cellsPerRow)
+        worksheets = document.pages.map { rowBuilder.buildUngrouped(from: $0.text) }
     }
 }

@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 /// below, and a picture can be dropped on it.
 struct MacContentView: View {
     @Bindable var session: WorksheetSession
-    @State private var isImporting = false
+    @Binding var isShowingSettings: Bool
+    @Binding var isImporting: Bool
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -16,59 +17,85 @@ struct MacContentView: View {
             output
         }
         .frame(minWidth: 720, minHeight: 520)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    isImporting = true
+                } label: {
+                    Label("Read a picture", systemImage: "photo.on.rectangle")
+                }
+                .help("Read Chinese from a picture")
+
+                Menu {
+                    ForEach(TextLibrary.builtIn) { document in
+                        Button(document.title) { session.choose(document) }
+                    }
+                    Divider()
+                    Button("Import a text file…") { isImporting = true }
+                } label: {
+                    Label("Texts", systemImage: "books.vertical")
+                }
+                .help("Choose a text to write out")
+            }
+
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    isShowingSettings = true
+                } label: {
+                    Label("Page Setup", systemImage: "printer")
+                }
+                .help("Choose the paper, the grid lines, and the size of the characters")
+            }
+        }
         .fileImporter(
             isPresented: $isImporting,
-            allowedContentTypes: [.image],
+            allowedContentTypes: [.image, .plainText],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first {
-                Task { await session.read(file: url) }
+                open(url)
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDrop(providers)
         }
+        .sheet(isPresented: $isShowingSettings) {
+            WorksheetSettingsView(session: session)
+        }
     }
 
+    /// The text the reader types, and what happened last.
     private var input: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField("Type or paste Chinese characters", text: $session.text, axis: .vertical)
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Chinese text", text: $session.text, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 15))
-                .lineLimit(1...3)
-                .onChange(of: session.text) { session.rebuild() }
+                .lineLimit(1...4)
+                .onChange(of: session.text) { _, _ in session.rebuild() }
+                .frame(maxWidth: 560)
 
-            HStack(spacing: 10) {
-                Button("Read a picture…") { isImporting = true }
-                    .disabled(session.isReading)
-
-                if session.isReading {
-                    ProgressView().controlSize(.small)
-                }
-
-                if !session.status.isEmpty {
-                    Text(session.status)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
+            if !session.status.isEmpty {
+                Text(session.status)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(16)
     }
 
     private var output: some View {
-        ScrollView {
-            if let worksheet = session.worksheet, !worksheet.isEmpty {
-                WorksheetView(worksheet: worksheet)
-                    .padding(20)
-            } else {
-                Text("Type some Chinese, or drop a picture of Chinese here.")
-                    .foregroundStyle(.secondary)
-                    .padding(40)
-            }
+        WorksheetPagesView(session: session)
+            .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
+    }
+
+    /// Reads a file: a picture of Chinese, or a text to write out.
+    private func open(_ url: URL) {
+        switch url.pathExtension.lowercased() {
+        case "png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp":
+            Task { await session.read(file: url) }
+        default:
+            session.importText(from: url)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
     }
 
     /// Reads the picture that was dropped on the window.
@@ -76,7 +103,14 @@ struct MacContentView: View {
         guard let provider = providers.first else { return false }
         _ = provider.loadObject(ofClass: URL.self) { url, _ in
             guard let url else { return }
-            Task { @MainActor in await session.read(file: url) }
+            Task { @MainActor in
+                switch url.pathExtension.lowercased() {
+                case "png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp":
+                    await session.read(file: url)
+                default:
+                    session.importText(from: url)
+                }
+            }
         }
         return true
     }

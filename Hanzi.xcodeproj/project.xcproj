@@ -101,6 +101,36 @@
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",
           ],
+        }, {
+          "path": "PageNavigatorTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "TextDocumentTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetSettingsTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetLayoutTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetPrintTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
         },
       ],
     }, {

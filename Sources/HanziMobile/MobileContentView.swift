@@ -1,97 +1,127 @@
 import HanziCore
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// The phone window: the Chinese goes in at the top, the worksheet comes out
-/// below, and a page of Chinese can be photographed or picked from the photo
-/// library.
+/// The phone window: the worksheet fills the screen, the Chinese goes in at
+/// the bottom, and a page of Chinese can be photographed or picked from the
+/// photo library.
 struct MobileContentView: View {
     @State private var model = WorksheetSession()
     @State private var pickedItem: PhotosPickerItem?
     @State private var isTakingAPicture = false
-    @State private var isSharing = false
+    @State private var isImporting = false
+    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                input
-                Divider()
-                output
-            }
-            .navigationTitle("Hanzi")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if let data = model.pdfData() {
-                        ShareLink(item: PDFShareItem(data: data), preview: SharePreview("Hanzi Worksheet")) {
-                            Label("Share", systemImage: "square.and.arrow.up")
+            output
+                .navigationTitle("Hanzi")
+                .navigationBarTitleDisplayMode(.inline)
+                .safeAreaInset(edge: .bottom) { input }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        texts
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            isShowingSettings = true
+                        } label: {
+                            Label("Page Setup", systemImage: "printer")
+                        }
+                        if let data = model.pdfData() {
+                            ShareLink(item: PDFShareItem(data: data), preview: SharePreview("Hanzi Worksheet")) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
                         }
                     }
                 }
-            }
-            .fullScreenCover(isPresented: $isTakingAPicture) {
-                CameraPicker { image in
-                    guard let cgImage = image.cgImage else { return }
-                    Task { await model.read(image: cgImage) }
-                }
-                .ignoresSafeArea()
-            }
-            .onChange(of: pickedItem) { _, item in
-                guard let item else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data)?.cgImage {
-                        await model.read(image: image)
+                .fileImporter(
+                    isPresented: $isImporting,
+                    allowedContentTypes: [.plainText],
+                    allowsMultipleSelection: false
+                ) { result in
+                    if case .success(let urls) = result, let url = urls.first {
+                        model.importText(from: url)
                     }
                 }
+                .fullScreenCover(isPresented: $isTakingAPicture) {
+                    CameraPicker { image in
+                        guard let cgImage = image.cgImage else { return }
+                        Task { await model.read(image: cgImage) }
+                    }
+                    .ignoresSafeArea()
+                }
+                .onChange(of: pickedItem) { _, item in
+                    guard let item else { return }
+                    Task {
+                        if let data = try? await item.loadTransferable(type: Data.self),
+                           let image = UIImage(data: data)?.cgImage {
+                            await model.read(image: image)
+                        }
+                    }
+                }
+        }
+        .sheet(isPresented: $isShowingSettings) {
+            NavigationStack {
+                WorksheetSettingsView(session: model)
             }
         }
     }
 
-    private var input: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("Type or paste Chinese characters", text: $model.text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(1...3)
-                .onChange(of: model.text) { model.rebuild() }
+    /// The texts the reader can choose from.
+    private var texts: some View {
+        Menu {
+            ForEach(TextLibrary.builtIn) { document in
+                Button(document.title) { model.choose(document) }
+            }
+            Divider()
+            Button("Import a text file…") { isImporting = true }
+        } label: {
+            Label("Texts", systemImage: "books.vertical")
+        }
+    }
 
-            HStack(spacing: 12) {
+    /// The text the reader types, and the pictures they bring.
+    private var input: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !model.status.isEmpty {
+                Text(model.status)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(alignment: .bottom, spacing: 12) {
+                TextField("Chinese text", text: $model.text, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(1...3)
+                    .onChange(of: model.text) { _, _ in model.rebuild() }
+
                 PhotosPicker(selection: $pickedItem, matching: .images) {
-                    Label("Photo library", systemImage: "photo")
+                    Image(systemName: "photo")
                 }
+                .labelStyle(.iconOnly)
 
                 Button {
                     isTakingAPicture = true
                 } label: {
-                    Label("Camera", systemImage: "camera")
+                    Image(systemName: "camera")
                 }
-
-                if model.isReading {
-                    ProgressView()
-                }
-            }
-            .font(.system(size: 15))
-
-            if !model.status.isEmpty {
-                Text(model.status)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                .buttonStyle(.borderless)
             }
         }
-        .padding(16)
+        .padding(12)
+        .background(.bar)
+        .overlay {
+            if model.isReading {
+                ProgressView()
+                    .controlSize(.small)
+            }
+        }
     }
 
     private var output: some View {
-        ScrollView {
-            if let worksheet = model.worksheet, !worksheet.isEmpty {
-                WorksheetView(worksheet: worksheet)
-                    .padding(16)
-            } else {
-                Text("Type some Chinese, or take a picture of a page of Chinese.")
-                    .foregroundStyle(.secondary)
-                    .padding(40)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        WorksheetPagesView(session: model)
     }
 }
 

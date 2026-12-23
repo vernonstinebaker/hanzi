@@ -17,16 +17,24 @@ public enum WorksheetPrinter {
     }
 
     /// The worksheet as a document the print panel can print.
-    public static func document(for worksheet: Worksheet, pageSize: CGSize = WorksheetPDF.a4) throws -> PDFDocument {
-        let data = try WorksheetPDF.data(for: worksheet, pageSize: pageSize)
+    public static func document(
+        for worksheet: Worksheet,
+        layout: WorksheetLayout = .standard,
+        title: String? = nil
+    ) throws -> PDFDocument {
+        let data = try WorksheetPDF.data(for: worksheet, layout: layout, title: title)
         guard let document = PDFDocument(data: data) else { throw WorksheetPDF.Failure.cannotWrite }
         return document
     }
 
     /// A print operation for the worksheet, with the system print panel in
     /// front of it.
-    public static func printOperation(for worksheet: Worksheet, pageSize: CGSize = WorksheetPDF.a4) throws -> NSPrintOperation {
-        let worksheetDocument = try document(for: worksheet, pageSize: pageSize)
+    public static func printOperation(
+        for worksheet: Worksheet,
+        layout: WorksheetLayout = .standard,
+        title: String? = nil
+    ) throws -> NSPrintOperation {
+        let worksheetDocument = try document(for: worksheet, layout: layout, title: title)
         guard let operation = worksheetDocument.printOperation(for: nil, scalingMode: .pageScaleNone, autoRotate: false) else {
             throw Failure.cannotPrint
         }

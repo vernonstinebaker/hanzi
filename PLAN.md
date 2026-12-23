@@ -18,11 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 10` (page setup and settings)
-- Current objective: The worksheet is laid out the way the printed sheet should be: pinyin under the
-  characters, no margin labels, and a page setup that fits the paper it is printed on.
-- Next recommended action: Give the worksheet a paper size, a grid that follows it, and settings for the
-  grid lines and the character size.
+- Current phase: `Phase 14` (the conventions of the platforms)
+- Current objective: The worksheet reads the way the text was written, and the app on the Mac and on
+  the phone follows the conventions of each platform.
+- Next recommended action: Take the app through a design review: the sheet on the screen against the
+  sheet on the paper, and the two apps against the human interface guidelines.
 
 ## Deliverables
 
@@ -153,15 +153,22 @@ Phase status: `[x]` completed
 - [x] 65 tests green on macOS and on the iOS simulator
 - [x] Mutation checks: the pinyin put back over the character, the pinyin removed, the margin label
       restored, the pinyin moved over the character in the PDF, the grid drawn in red — all caught
+- [x] The characters keep the order of the text they are written from: nothing is moved to another
+      row to group it by its medial
 
 ## Phase 10. Page setup and settings
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] A choice of paper, with the grid fitted to it
-- [ ] The grid lines can be hidden
-- [ ] The character size can be changed, and the grid and the flow follow it
-- [ ] The settings are remembered
+- [x] A choice of paper — A4, Letter, A5, Legal — with the grid fitted to it
+- [x] The grid lines can be hidden
+- [x] The character size can be changed, and the grid and the flow follow it
+- [x] The settings are remembered
+- [x] The screen draws the page of the paper it is printed on, and the PDF draws the same page
+- [x] 101 tests green on macOS and on the iOS simulator
+- [x] Mutation checks: the characters grouped by the medial again, the grid always eight cells, the
+      grid lines drawn with them turned off, the page always A4, the page never drawn smaller —
+      all caught
 
 ## Phase 11. Printing
 
@@ -175,16 +182,27 @@ Phase status: `[x]` completed
 
 ## Phase 12. Paging and navigation
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] A continuous scroll through the pages, with a line between them
-- [ ] Page-by-page navigation, with the arrow keys, a swipe, or a two finger swipe
-- [ ] The choice between scrolling and paging is remembered
+- [x] A continuous scroll through the pages, with a line between them
+- [x] Page-by-page navigation, with the arrow keys, a swipe, or a two finger swipe
+- [x] The choice between scrolling and paging is remembered
+- [x] A page that is turned past the end of the text stays at the end
 
 ## Phase 13. The text library
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] The Dao De Jing is fetched, in simplified Chinese, one chapter at a time
-- [ ] Each chapter is a page of its own
-- [ ] A text can be imported from a file
+- [x] The Dao De Jing is fetched, in simplified Chinese, one chapter at a time
+- [x] Each chapter is a page of its own
+- [x] A text can be imported from a file
+
+## Phase 14. The conventions of the platforms
+
+Phase status: `[x]` completed
+
+- [x] The Mac window puts its actions in the toolbar, and the menus carry Open, Page Setup, Print,
+      and Settings
+- [x] The phone app fills the screen with the worksheet and keeps the input in a bar at the bottom
+- [x] Both apps show an empty state that says what to do next
+- [x] The page setup is a form, the same on both platforms

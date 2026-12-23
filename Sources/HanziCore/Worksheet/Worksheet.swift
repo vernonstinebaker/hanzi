@@ -123,6 +123,14 @@ public struct WorksheetBuilder: Sendable {
         return Worksheet(groups: [group], characters: chinese, source: text)
     }
 
+    /// The same builder, with a different number of characters on a row.
+    ///
+    /// The paper decides how many characters fit across it, so the rows of
+    /// the worksheet are cut to the width of the page.
+    public func withCharactersPerRow(_ count: Int) -> WorksheetBuilder {
+        WorksheetBuilder(resolver: resolver, charactersPerRow: count)
+    }
+
     private func chunk(_ characters: [AnnotatedCharacter], by size: Int) -> [[AnnotatedCharacter]] {
         stride(from: 0, to: characters.count, by: size).map {
             Array(characters[$0..<min($0 + size, characters.count)])

@@ -16,11 +16,14 @@ extension Color {
     }
 }
 
-/// The colours and metrics of a worksheet.
+/// The colours of a worksheet.
+///
+/// The sizes are not here: they belong to the layout, which knows the paper
+/// the worksheet is printed on.
 public enum WorksheetTheme {
     /// The green of the grid lines in a printed worksheet.
     public static let grid = Color(red: 0.78, green: 0.86, blue: 0.78)
-    /// The colour of the pinyin above each character.
+    /// The colour of the pinyin written under each character.
     public static let pinyin = Color(red: 0.20, green: 0.20, blue: 0.22)
     /// The colour of the character in the cell.
     public static let character = Color(red: 0.10, green: 0.10, blue: 0.12)
@@ -28,16 +31,6 @@ public enum WorksheetTheme {
     public static let page = Color.white
     /// The colour of the empty practice cells.
     public static let empty = Color(red: 0.72, green: 0.72, blue: 0.74)
-
-    /// The width of one character cell.
-    public static let cellWidth: CGFloat = 46
-    /// The height of the pinyin line above a cell.
-    public static let pinyinHeight: CGFloat = 20
-    /// The height of a character cell.
-    public static let cellHeight: CGFloat = 46
-    /// The space left between the pinyin of one row and the characters of
-    /// the next, so that the pinyin is never crowded by the row below.
-    public static let rowSpacing: CGFloat = 8
 }
 
 /// The typeface used for characters and pinyin.

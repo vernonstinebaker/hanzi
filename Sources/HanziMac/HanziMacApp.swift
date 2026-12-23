@@ -4,18 +4,44 @@ import SwiftUI
 @main
 struct HanziMacApp: App {
     @State private var session = WorksheetSession()
+    @State private var isShowingSettings = false
+    @State private var isImporting = false
 
     var body: some Scene {
         WindowGroup("Hanzi") {
-            MacContentView(session: session)
+            MacContentView(
+                session: session,
+                isShowingSettings: $isShowingSettings,
+                isImporting: $isImporting
+            )
         }
         .defaultSize(width: 900, height: 700)
         .commands {
             CommandGroup(replacing: .newItem) {}
+
+            CommandGroup(after: .appInfo) {
+                Button("Settings…") { isShowingSettings = true }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+
             CommandMenu("File") {
+                Button("Open…") { isImporting = true }
+                    .keyboardShortcut("o")
+                Button("Page Setup…") { isShowingSettings = true }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                Divider()
                 Button("Print…") { printWorksheet() }
                     .keyboardShortcut("p")
-                    .disabled(session.worksheet?.isEmpty ?? true)
+                    .disabled(session.worksheet == nil)
+            }
+
+            CommandMenu("Go") {
+                Button("Previous Page") { session.turnToPreviousPage() }
+                    .keyboardShortcut(.leftArrow, modifiers: .command)
+                    .disabled(session.navigation != .paged)
+                Button("Next Page") { session.turnToNextPage() }
+                    .keyboardShortcut(.rightArrow, modifiers: .command)
+                    .disabled(session.navigation != .paged)
             }
         }
     }
@@ -25,7 +51,9 @@ struct HanziMacApp: App {
     private func printWorksheet() {
         guard let worksheet = session.worksheet else { return }
         do {
-            try WorksheetPrinter.printOperation(for: worksheet).run()
+            try WorksheetPrinter
+                .printOperation(for: worksheet, layout: session.layout, title: session.pageTitle)
+                .run()
         } catch {
             session.status = "The worksheet could not be printed: \(error.localizedDescription)"
         }

@@ -3,7 +3,7 @@
 Guidance for AI coding agents working on `Hanzi` (`git@orangepi:vds/hanzi.git`).
 
 A SwiftUI app for macOS, iOS, and iPadOS that turns Chinese characters into a
-handwriting-practice worksheet with their pinyin above each character. Inherits
+handwriting-practice worksheet with their pinyin under each character. Inherits
 the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 
 ## Decisions
@@ -26,11 +26,15 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   base64-encoded string literal. The data lives in Swift source rather than a bundle
   resource so the library behaves identically under SwiftPM and Xcode with no resource
   plumbing. Regenerate with `swift Scripts/GeneratePinyinData.swift`.
-- **Grouping rule:** a worksheet is grouped by 介音, the leading medial of the final —
-  `i`, `u`, or `ü`. Finals with no medial (`a`, `o`, `e`, `ai`, `ao`, `an`,
-  `ang`, `en`, `eng`, `ong`) form a `.plain` group labelled `a`. This matches
-  how the reference worksheet is organised: 咋 (zǔ) sits in the u group and 全 (quán)
-  in the ü group.
+- **Order of the text:** the worksheet keeps the order of the text it is written from. The
+  grouping by 介音 that the reference worksheet used to carry — `i`, `u`, and `ü` groups of
+  the leading medial of the final — is gone from what the app shows, because it moved the
+  characters out of the order they were read in. `WorksheetBuilder.build(from:)` still builds
+  the grouped form for the reference sheet; the session builds the ungrouped one.
+- **The layout owns the sizes.** `WorksheetLayout` is the one place that knows how big a
+  character is, how many fit across the paper, and how many rows fit down it: the screen and the
+  PDF both draw from it, so the page on the screen is the page that comes out of the printer.
+  `WorksheetTheme` holds the colours and the faces only.
 - **Polyphony:** the resolver matches the longest dictionary phrase starting at each
   position and falls back to the character's most common reading. The phrase table is
   filtered to entries that genuinely change a character's reading; a difference in tone
@@ -40,8 +44,16 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 - **OCR:** Vision `VNRecognizeTextRequest`, `.accurate`, `zh-Hans` and `zh-Hant`,
   `minimumTextHeight = 0.01`. On-device, no network, no third-party service.
 - **Appearance:** characters in `Kaiti SC` when the system has it, with a system
-  fallback; pinyin above each character in a rounded system face. Grid green
-  `#C8DACA`, group label red `#8C404D`, white page. Eight characters per row.
+  fallback; pinyin under each character in a rounded system face. Grid green
+  `#C8DACA`, white page. No margin labels: no medial, no 介音.
+- **Printing:** the Mac prints through the system print panel (PDFKit's
+  `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
+  PDF. There is no separate export button, because printing is the way a worksheet leaves the
+  app. The phone has no print panel, so it shares the PDF instead.
+- **Platform conventions:** the Mac keeps its actions in the window toolbar and its commands in
+  the menu bar (Open, Page Setup…, Print…, Settings…). The phone fills the screen with the
+  worksheet and keeps the input in a bar at the bottom. Both show a `ContentUnavailableView`
+  when there is no worksheet yet, and the page setup is the same form on both.
 - **Versioning:** the fleet convention. An `Inject Git Version` build phase writes
   `CFBundleShortVersionString` (commit date as `YYYY.M.D`), `CFBundleVersion`
   (`YYYYMMDDNN`, NN counting commits on that date) and `GitCommit` (short hash) into

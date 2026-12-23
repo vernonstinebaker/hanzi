@@ -5,17 +5,14 @@ import Foundation
 /// Writes a worksheet as a PDF, ready to print.
 ///
 /// The PDF is drawn with Core Graphics rather than captured from the screen,
-/// so the characters and the pinyin stay sharp at any size and the page can
-/// be printed on A4.
+/// so the characters and the pinyin stay sharp at any size, and the page is
+/// the paper the reader has chosen.
 public enum WorksheetPDF {
     /// The size of an A4 page in points.
-    public static let a4 = CGSize(width: 595.28, height: 841.89)
+    public static var a4: CGSize { PaperSize.a4.size }
 
     /// The margin around the worksheet on the page, in points.
-    public static let pageMargin: CGFloat = 36
-
-    /// The number of cells on a row.
-    public static let cellsPerRow = 8
+    public static var pageMargin: CGFloat { WorksheetLayout.standard.margin }
 
     /// Something went wrong writing the PDF.
     public enum Failure: Error {
@@ -24,7 +21,18 @@ public enum WorksheetPDF {
     }
 
     /// Writes the worksheet as a PDF.
-    public static func data(for worksheet: Worksheet, pageSize: CGSize = a4) throws -> Data {
+    ///
+    /// - Parameters:
+    ///   - worksheet: the worksheet to write.
+    ///   - layout: the layout of the worksheet on the paper.
+    ///   - title: the name of the text, written in the margin of the page.
+    public static func data(
+        for worksheet: Worksheet,
+        layout: WorksheetLayout = .standard,
+        title: String? = nil
+    ) throws -> Data {
+        let paper = layout.onPaper
+        let pageSize = paper.paperSize.size
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data as CFMutableData) else { throw Failure.cannotWrite }
         var box = CGRect(origin: .zero, size: pageSize)
@@ -32,7 +40,7 @@ public enum WorksheetPDF {
             throw Failure.cannotWrite
         }
 
-        let renderer = PageRenderer(context: context, pageSize: pageSize)
+        let renderer = PageRenderer(context: context, layout: paper, title: title)
         for group in worksheet.groups {
             for row in group.rows {
                 renderer.draw(row: row)
@@ -47,50 +55,62 @@ public enum WorksheetPDF {
 /// Draws the rows of a worksheet over as many pages as they need.
 private final class PageRenderer {
     private let context: CGContext
-    private let pageSize: CGSize
+    private let layout: WorksheetLayout
+    private let title: String?
     /// How far down the page the next row is drawn, measured from the top.
     private var cursor: CGFloat = 0
     /// Whether a page has been started.
     private var pageStarted = false
 
-    init(context: CGContext, pageSize: CGSize) {
+    init(context: CGContext, layout: WorksheetLayout, title: String?) {
         self.context = context
-        self.pageSize = pageSize
+        self.layout = layout
+        self.title = title
     }
 
     /// Draws one row of characters, with the pinyin written under them.
     func draw(row: WorksheetRow) {
-        let rowHeight = WorksheetTheme.cellHeight + WorksheetTheme.pinyinHeight + WorksheetTheme.rowSpacing
-        if cursor + rowHeight > pageSize.height - 2 * WorksheetPDF.pageMargin {
+        let rowHeight = layout.characterSize + layout.pinyinHeight + layout.rowSpacing
+        if cursor + rowHeight > layout.paperSize.height - layout.margin * 2 {
             endPage()
         }
         if !pageStarted { startPage() }
 
-        let top = WorksheetPDF.pageMargin + cursor
-        let left = WorksheetPDF.pageMargin
+        let top = layout.margin + cursor
+        let left = layout.margin
 
         // The cells themselves.
         for (index, cell) in row.cells.enumerated() {
-            let x = left + CGFloat(index) * WorksheetTheme.cellWidth
+            let x = left + CGFloat(index) * layout.cellWidth
             let rect = CGRect(
                 x: x,
-                y: pageSize.height - top - WorksheetTheme.cellHeight,
-                width: WorksheetTheme.cellWidth,
-                height: WorksheetTheme.cellHeight
+                y: layout.paperSize.height - top - layout.cellHeight,
+                width: layout.cellWidth,
+                height: layout.cellHeight
             )
             drawCell(rect)
-            draw(text: String(cell.character), in: rect, font: font(name: WorksheetFonts.characterFontName, size: 26), color: WorksheetTheme.character.drawingColor)
+            draw(
+                text: String(cell.character),
+                in: rect,
+                font: font(name: WorksheetFonts.characterFontName, size: layout.characterFontSize),
+                color: WorksheetTheme.character.drawingColor
+            )
         }
 
         // The pinyin, one under each cell.
         for (index, cell) in row.cells.enumerated() {
-            let x = left + CGFloat(index) * WorksheetTheme.cellWidth
-            draw(text: cell.pinyin, in: CGRect(
-                x: x,
-                y: pageSize.height - top - WorksheetTheme.cellHeight - WorksheetTheme.pinyinHeight,
-                width: WorksheetTheme.cellWidth,
-                height: WorksheetTheme.pinyinHeight
-            ), font: font(name: WorksheetFonts.pinyinFontName, size: 11), color: WorksheetTheme.pinyin.drawingColor)
+            let x = left + CGFloat(index) * layout.cellWidth
+            draw(
+                text: cell.pinyin,
+                in: CGRect(
+                    x: x,
+                    y: layout.paperSize.height - top - layout.cellHeight - layout.pinyinHeight,
+                    width: layout.cellWidth,
+                    height: layout.pinyinHeight
+                ),
+                font: font(name: WorksheetFonts.pinyinFontName, size: layout.pinyinFontSize),
+                color: WorksheetTheme.pinyin.drawingColor
+            )
         }
 
         cursor += rowHeight
@@ -100,7 +120,22 @@ private final class PageRenderer {
     private func startPage() {
         context.beginPDFPage(nil)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-        context.fill(CGRect(origin: .zero, size: pageSize))
+        context.fill(CGRect(origin: .zero, size: layout.paperSize.size))
+        if let title {
+            // The name of the text sits in the margin above the grid.
+            draw(
+                text: title,
+                in: CGRect(
+                    x: layout.margin,
+                    y: layout.paperSize.height - layout.margin + 6,
+                    width: layout.printableWidth,
+                    height: layout.margin - 10
+                ),
+                font: font(name: nil, size: 11),
+                color: CGColor(gray: 0.45, alpha: 1),
+                atLeft: true
+            )
+        }
         pageStarted = true
         cursor = 0
     }
@@ -114,6 +149,7 @@ private final class PageRenderer {
 
     /// Draws one 田字格 cell: a square with a dashed cross.
     private func drawCell(_ rect: CGRect) {
+        guard layout.showsGridLines else { return }
         context.setStrokeColor(WorksheetTheme.grid.drawingColor)
         context.setLineWidth(1)
         context.stroke(rect.insetBy(dx: 0.5, dy: 0.5))
@@ -130,8 +166,14 @@ private final class PageRenderer {
         context.restoreGState()
     }
 
-    /// Draws a line of text centred in a rectangle.
-    private func draw(text: String, in rect: CGRect, font: CTFont, color: CGColor) {
+    /// Draws a line of text in a rectangle.
+    private func draw(
+        text: String,
+        in rect: CGRect,
+        font: CTFont,
+        color: CGColor,
+        atLeft: Bool = false
+    ) {
         guard !text.isEmpty else { return }
         let attributed = NSAttributedString(string: text, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -140,7 +182,7 @@ private final class PageRenderer {
         let line = CTLineCreateWithAttributedString(attributed)
         let bounds = CTLineGetBoundsWithOptions(line, [])
         context.textPosition = CGPoint(
-            x: rect.midX - bounds.width / 2,
+            x: atLeft ? rect.minX : rect.midX - bounds.width / 2,
             y: rect.midY - bounds.height / 2 - bounds.minY
         )
         CTLineDraw(line, context)

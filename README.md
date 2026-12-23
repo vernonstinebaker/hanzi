@@ -2,29 +2,34 @@
 
 A Chinese handwriting-practice worksheet, on macOS, iOS, and iPadOS.
 
-Give it Chinese characters — typed, pasted, or photographed — and it lays them out the
-way a handwriting workbook does: the pinyin written above each character, the character
-in a 田字格 (the dashed-cross square Chinese practice grids use), eight to a row, and the
-rows grouped by 介音 so that every character in a row opens its final the same way.
+Give it Chinese characters — typed, pasted, photographed, or read from a text — and it lays them out
+the way a handwriting workbook does: the characters in a 田字格 (the dashed-cross square Chinese
+practice grids use), the pinyin written under each character, and the rows in the order the text was
+written in. The grid is fitted to the paper it is printed on.
 
 ## What it does
 
 - **Pinyin for every character**, including polyphonic characters. 行 reads xíng on its
   own, háng in 银行, and the reading comes from the phrase around it, not from a guess.
-- **Grouped by 介音.** The i group holds finals that open with i, the u group those that
-  open with u, and the ü group those that open with ü. This is how the characters are
-  taught, and it is how the reference worksheets are laid out.
+- **The order of the text is kept.** Nothing is moved to another row to group it: the
+  characters are written out in the order they were read.
+- **A page setup.** A4, Letter, A5, or Legal; the grid is fitted to the paper, the lines of the
+  grid can be hidden, and the size of the characters can be changed — the rows follow it.
 - **On-device OCR.** A photo of a Chinese page is read with Apple's Vision framework in
   Simplified or Traditional Chinese. Nothing leaves the machine.
-- **A printable worksheet.** The same page on screen and as a PDF.
+- **A text library.** The Dao De Jing comes with the app, one chapter to a page, and a text of
+  your own can be imported from a file.
+- **A printable worksheet.** The same page on screen and on paper: File ▸ Print… on the Mac,
+  where the PDF menu of the print panel saves it as a PDF.
 
 ## Usage
 
 **macOS** — drop an image on the window, import a file, paste text, or type Chinese
-directly. Export the worksheet as a PDF to print.
+directly. The actions are in the toolbar; Page Setup… chooses the paper, and Print… prints the
+worksheet through the system print panel.
 
 **iOS and iPadOS** — photograph a page with the camera, or pick one from the photo
-library. The worksheet appears on screen and can be shared or printed.
+library. The worksheet fills the screen and can be shared or printed.
 
 ## Building
 
@@ -52,6 +57,11 @@ Signing comes from `Config/Local.xcconfig`, which is gitignored; copy
 [mozillazg/phrase-pinyin-data](https://github.com/mozillazg/phrase-pinyin-data).
 Both are MIT licensed. `Scripts/GeneratePinyinData.swift` turns them into a compressed
 table embedded in the library.
+
+`Vendor/dao-de-jing.txt` is the text of the 道德經 (王弼本) from
+[Chinese Wikisource](https://zh.wikisource.org/wiki/道德經_(王弼本)), which is CC BY-SA 4.0;
+Laozi's text itself is in the public domain. `Scripts/FetchDaoDeJing.swift` fetches it and
+`Scripts/GenerateDaoDeJingData.swift` turns it into the chapters embedded in the library.
 
 ## License
 

@@ -73,10 +73,29 @@ struct WorksheetPDFTests {
         #expect(pinyin.top >= cellBottom)
     }
 
+    @Test("the page is the paper that was chosen")
+    func thePageIsThePaperChosen() throws {
+        let document = try document(for: sheet, layout: WorksheetLayout(paperSize: .letter))
+        let box = document.page(at: 1)?.getBoxRect(.mediaBox)
+
+        #expect(abs((box?.width ?? 0) - 612) < 1)
+        #expect(abs((box?.height ?? 0) - 792) < 1)
+    }
+
+    @Test("the grid lines can be left out of the page")
+    func theGridLinesCanBeLeftOut() throws {
+        let document = try document(for: sheet, layout: WorksheetLayout(showsGridLines: false))
+        let page = try #require(document.page(at: 1))
+        let bitmap = Bitmap(page)
+
+        #expect(!bitmap.hasGreen)
+        #expect(bitmap.hasInk)
+    }
+
     // MARK: - Helpers
 
-    private func document(for worksheet: Worksheet) throws -> CGPDFDocument {
-        let data = try WorksheetPDF.data(for: worksheet)
+    private func document(for worksheet: Worksheet, layout: WorksheetLayout = .standard) throws -> CGPDFDocument {
+        let data = try WorksheetPDF.data(for: worksheet, layout: layout)
         let provider = try #require(CGDataProvider(data: data as CFData))
         return try #require(CGPDFDocument(provider))
     }

@@ -46,8 +46,8 @@ struct WorksheetRenderingTests {
     @Test("a cell draws a border and the dashed cross of a 田字格")
     func cellDrawsTheGrid() {
         let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
-        let bitmap = render(WorksheetCellView(cell: cell).frame(width: Double(WorksheetTheme.cellWidth), height: WorksheetTheme.cellHeight))
-        let side = Double(WorksheetTheme.cellWidth)
+        let bitmap = render(WorksheetCellView(cell: cell).frame(width: Double(WorksheetLayout.standard.cellWidth), height: WorksheetLayout.standard.cellHeight))
+        let side = Double(WorksheetLayout.standard.cellWidth)
         let middle = side / 2
 
         // The border runs along the edges of the cell.
@@ -64,7 +64,7 @@ struct WorksheetRenderingTests {
 
     @Test("a blank practice cell draws the grid and nothing else")
     func blankCellDrawsOnlyTheGrid() {
-        let bitmap = render(WorksheetCellView(cell: nil, isPractice: true).frame(width: Double(WorksheetTheme.cellWidth), height: WorksheetTheme.cellHeight))
+        let bitmap = render(WorksheetCellView(cell: nil, isPractice: true).frame(width: Double(WorksheetLayout.standard.cellWidth), height: WorksheetLayout.standard.cellHeight))
 
         #expect(bitmap.hasGreen(in: Rect(x: 0, y: 0, width: 3, height: 3)))
         #expect(!bitmap.hasGreen(in: Rect(x: 6, y: 6, width: 6, height: 6)))
@@ -74,10 +74,35 @@ struct WorksheetRenderingTests {
     @Test("the character is written in the middle of the cell")
     func characterIsInTheCell() {
         let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
-        let bitmap = render(WorksheetCellView(cell: cell).frame(width: Double(WorksheetTheme.cellWidth), height: WorksheetTheme.cellHeight))
-        let side = Double(WorksheetTheme.cellWidth)
+        let bitmap = render(WorksheetCellView(cell: cell).frame(width: Double(WorksheetLayout.standard.cellWidth), height: WorksheetLayout.standard.cellHeight))
+        let side = Double(WorksheetLayout.standard.cellWidth)
 
         #expect(bitmap.hasInk(in: Rect(x: side / 2 - 10, y: side / 2 - 10, width: 20, height: 20)))
+    }
+
+    @Test("the grid lines can be left out")
+    func theGridLinesCanBeLeftOut() {
+        let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
+        let layout = WorksheetLayout(showsGridLines: false)
+        let bitmap = render(WorksheetCellView(cell: cell, layout: layout).frame(
+            width: Double(layout.cellWidth),
+            height: layout.cellHeight
+        ))
+
+        // No line of the grid is drawn, but the character is still written.
+        #expect(!bitmap.hasGreen(in: Rect(x: 0, y: 0, width: Double(layout.cellWidth), height: Double(layout.cellHeight))))
+        #expect(bitmap.hasInkAnywhere())
+    }
+
+    @Test("the character size sets the size of the cell")
+    func theCharacterSizeSetsTheSizeOfTheCell() {
+        let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
+
+        let small = render(WorksheetCellView(cell: cell, layout: WorksheetLayout(characterSize: 32)))
+        let large = render(WorksheetCellView(cell: cell, layout: WorksheetLayout(characterSize: 80)))
+
+        #expect(Double(small.width) / Double(small.scale) == 32)
+        #expect(Double(large.width) / Double(large.scale) == 80)
     }
 
     // MARK: - The row
@@ -86,10 +111,10 @@ struct WorksheetRenderingTests {
     func pinyinIsBelowTheCharacter() throws {
         let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
         let row = WorksheetRow(id: 0, cells: [cell])
-        let width = Double(WorksheetTheme.cellWidth)
+        let width = Double(WorksheetLayout.standard.cellWidth)
         let bitmap = render(WorksheetRowView(row: row, cellCount: 1).frame(
             width: width,
-            height: Double(WorksheetTheme.cellHeight + WorksheetTheme.pinyinHeight + WorksheetTheme.rowSpacing),
+            height: Double(WorksheetLayout.standard.cellHeight + WorksheetLayout.standard.pinyinHeight + WorksheetLayout.standard.rowSpacing),
             alignment: .top
         ))
 
@@ -138,7 +163,7 @@ struct WorksheetRenderingTests {
         #expect(firstInk.top >= cellTop)
 
         // There is room for the pinyin between the two rows of cells.
-        #expect(secondTop - firstBottom >= Double(WorksheetTheme.pinyinHeight))
+        #expect(secondTop - firstBottom >= Double(WorksheetLayout.standard.pinyinHeight))
 
         // And the pinyin is written in that room.
         #expect(bitmap.hasInk(in: Rect(x: 0, y: firstBottom, width: width, height: secondTop - firstBottom)))

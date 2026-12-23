@@ -8,15 +8,28 @@ import Testing
 struct WorksheetSessionTests {
     @Test("lays the text out as a worksheet")
     func laysTheTextOut() {
-        let session = WorksheetSession(text: "天下坐全")
+        let session = WorksheetSession(text: "天下坐全", store: makeStore())
 
-        #expect(session.worksheet?.groups.map(\.group) == [.i, .u, .ü])
         #expect(session.worksheet?.characterCount == 4)
+        #expect(session.worksheet?.groups.count == 1)
+    }
+
+    @Test("the characters keep the order of the text")
+    func keepsTheOrderOfTheText() {
+        let session = WorksheetSession(text: "中国半导体行业协会")
+
+        let drawn = session.worksheet?.groups
+            .flatMap(\.rows)
+            .flatMap(\.cells)
+            .map { String($0.character) }
+            .joined()
+
+        #expect(drawn == "中国半导体行业协会")
     }
 
     @Test("reads a picture into the worksheet")
     func readsAPicture() async throws {
-        let session = WorksheetSession(text: "")
+        let session = WorksheetSession(text: "", store: makeStore())
         let renderer = ImageRenderer(
             content: Text("天下田鸟")
                 .font(.system(size: 64))
@@ -33,9 +46,96 @@ struct WorksheetSessionTests {
         #expect(session.text == "天下田鸟")
     }
 
+    @Test("the Dao De Jing can be chosen")
+    func choosesTheDaoDeJing() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.choose(TextLibrary.daoDeJing)
+
+        #expect(session.worksheets.count == 81)
+        #expect(session.index == 0)
+    }
+
+    @Test("the reader turns to the next page")
+    func turnsToTheNextPage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+
+        session.turnToNextPage()
+
+        #expect(session.index == 1)
+    }
+
+    @Test("the reader stops at the last page")
+    func stopsAtTheLastPage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 80)
+
+        session.turnToNextPage()
+
+        #expect(session.index == 80)
+    }
+
+    @Test("a text can be imported from a file")
+    func importsAText() throws {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("hanzi-import-" + UUID().uuidString + ".txt")
+        try "第1章\n道可道\n第2章\n不尚贤".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.importText(from: url)
+
+        #expect(session.worksheets.count == 2)
+        #expect(session.document.pages.first?.text == "道可道")
+    }
+
+    @Test("the navigation is remembered")
+    func theNavigationIsRemembered() {
+        let key = "hanzi.tests." + UUID().uuidString
+        let store = SettingsStore(defaults: UserDefaults(suiteName: key)!, key: key)
+        let session = WorksheetSession(text: "天下", store: store)
+
+        session.navigation = .paged
+
+        #expect(store.load().navigation == .paged)
+    }
+
+    @Test("the rows follow the character size")
+    func theRowsFollowTheCharacterSize() throws {
+        let session = WorksheetSession(text: "天下田鸟家小桥片两见江莲尖夏边校", store: makeStore())
+
+        let wide = try #require(session.worksheet?.groups.first?.rows.first)
+        #expect(wide.cells.count == 8)
+
+        session.settings.characterSize = 32
+
+        let narrow = try #require(session.worksheet?.groups.first?.rows.first)
+        #expect(narrow.cells.count == 16)
+    }
+
+    @Test("the paper is remembered")
+    func thePaperIsRemembered() {
+        let key = "hanzi.tests." + UUID().uuidString
+        let store = SettingsStore(defaults: UserDefaults(suiteName: key)!, key: key)
+        let session = WorksheetSession(text: "天下", store: store)
+
+        session.settings.paperSize = .a5
+
+        #expect(store.load().paperSize == .a5)
+    }
+
+    /// A store of its own, so that no two tests share their settings, and
+    /// the settings of a reader are never touched.
+    private func makeStore() -> SettingsStore {
+        let key = "hanzi.tests." + UUID().uuidString
+        return SettingsStore(defaults: UserDefaults(suiteName: key)!, key: key)
+    }
+
     @Test("writes the worksheet as a PDF")
     func writesAPDF() throws {
-        let session = WorksheetSession(text: "天下田鸟")
+        let session = WorksheetSession(text: "天下田鸟", store: makeStore())
 
         let data = try #require(session.pdfData())
 
