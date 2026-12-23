@@ -165,10 +165,13 @@ Phase status: `[ ]` not started
 
 ## Phase 11. Printing
 
-Phase status: `[ ]` not started
+Phase status: `[x]` completed
 
-- [ ] The worksheet is printed through the system print panel, which saves a PDF
-- [ ] The separate Save PDF button is gone
+- [x] The worksheet is printed through the system print panel, which saves a PDF
+- [x] The separate Save PDF button is gone
+- [x] File ▸ Print… (⌘P) prints the worksheet
+- [x] 68 tests green on macOS and on the iOS simulator
+- [x] Mutation checks: the print panel not shown, an empty worksheet printed — all caught
 
 ## Phase 12. Paging and navigation
 

@@ -77,15 +77,4 @@ public final class WorksheetSession {
         guard let worksheet else { return nil }
         return try? WorksheetPDF.data(for: worksheet)
     }
-
-    /// Writes the worksheet as a PDF.
-    public func writePDF(to url: URL) {
-        do {
-            guard let data = pdfData() else { return }
-            try data.write(to: url)
-            status = "Wrote \(url.lastPathComponent)."
-        } catch {
-            status = "The PDF could not be written: \(error.localizedDescription)"
-        }
-    }
 }

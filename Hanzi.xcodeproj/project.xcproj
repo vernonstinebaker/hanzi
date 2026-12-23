@@ -24,7 +24,6 @@
       "children": [
         { "path": "HanziMacApp.swift", "target-membership": [ "HanziMac/compile-sources" ] },
         { "path": "MacContentView.swift", "target-membership": [ "HanziMac/compile-sources" ] },
-        { "path": "PDFDocument.swift", "target-membership": [ "HanziMac/compile-sources" ] },
         { "path": "Info.plist" },
         {
           "kind": "group",
