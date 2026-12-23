@@ -24,29 +24,30 @@ public struct WorksheetPagesView: View {
     /// The pages, or the reason there are none.
     @ViewBuilder
     private func content(layout: WorksheetLayout) -> some View {
-        if session.worksheets.contains(where: { !$0.isEmpty }) {
+        if session.pages.contains(where: { !$0.worksheet.isEmpty }) {
             switch session.navigation {
             case .continuous:
-                continuous(layout: layout)
+                ContinuousPagesView(session: session, layout: layout)
             case .paged:
-                paged(layout: layout)
+                PagedPagesView(session: session, layout: layout)
             }
         } else {
-            ContentUnavailableView {
-                Label("No worksheet yet", systemImage: "character.book.closed")
-            } description: {
-                Text("Type or paste some Chinese, read a picture, or choose a text from the library.")
-            }
+            WorksheetEmptyView()
         }
     }
+}
 
-    /// Every page, in one long scroll.
-    private func continuous(layout: WorksheetLayout) -> some View {
+/// Every page, in one long scroll, with a line between them.
+private struct ContinuousPagesView: View {
+    @Bindable var session: WorksheetSession
+    let layout: WorksheetLayout
+
+    var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(Array(session.worksheets.enumerated()), id: \.offset) { number, worksheet in
-                    page(worksheet, number: number, layout: layout)
-                    if number < session.worksheets.count - 1 {
+                ForEach(session.pages) { page in
+                    WorksheetPageView(page: page, layout: layout)
+                    if page.id < session.pages.count - 1 {
                         Divider()
                             .background(Color.secondary.opacity(0.3))
                     }
@@ -55,62 +56,29 @@ public struct WorksheetPagesView: View {
             .frame(maxWidth: .infinity)
         }
     }
+}
 
-    /// The page being shown.
-    private var index: Binding<Int> {
-        Binding(
-            get: { session.index },
-            set: { session.go(to: $0) }
-        )
-    }
-
-    /// One sheet of paper with the worksheet on it.
-    private func page(_ worksheet: Worksheet, number: Int, layout: WorksheetLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The margin above the grid, where the name of the text stands.
-            HStack(spacing: 6) {
-                if let title = title(of: number) {
-                    Text(title)
-                        .font(.system(size: 12 * layout.scale, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(height: layout.margin * layout.scale)
-            .padding(.horizontal, layout.margin * layout.scale)
-
-            WorksheetView(worksheet: worksheet, layout: layout)
-        }
-        .frame(width: layout.paperSize.width * layout.scale, alignment: .top)
-        .background(WorksheetTheme.page)
-    }
-
-    /// The name of a page, when the text has more than one.
-    private func title(of number: Int) -> String? {
-        guard session.document.pages.count > 1,
-              session.document.pages.indices.contains(number) else { return nil }
-        return session.document.pages[number].title
-    }
+/// One page at a time.
+private struct PagedPagesView: View {
+    @Bindable var session: WorksheetSession
+    let layout: WorksheetLayout
 
     #if canImport(UIKit)
-    /// One page at a time, turned with a swipe.
-    private func paged(layout: WorksheetLayout) -> some View {
-        TabView(selection: index) {
-            ForEach(Array(session.worksheets.enumerated()), id: \.offset) { number, worksheet in
-                page(worksheet, number: number, layout: layout)
-                    .tag(number)
-                }
+    var body: some View {
+        TabView(selection: $session.selectedPage) {
+            ForEach(session.pages) { page in
+                WorksheetPageView(page: page, layout: layout)
+                    .tag(page.id)
+            }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
     }
     #else
-    /// One page at a time, turned with the arrow keys or a swipe of the
-    /// trackpad.
-    private func paged(layout: WorksheetLayout) -> some View {
+    var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                if let worksheet = session.worksheet {
-                    page(worksheet, number: session.index, layout: layout)
+                if let page = session.pages.indices.contains(session.index) ? session.pages[session.index] : nil {
+                    WorksheetPageView(page: page, layout: layout)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -133,4 +101,41 @@ public struct WorksheetPagesView: View {
         }
     }
     #endif
+}
+
+/// One sheet of paper with the worksheet on it.
+private struct WorksheetPageView: View {
+    let page: WorksheetPage
+    let layout: WorksheetLayout
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // The margin above the grid, where the name of the text stands.
+            HStack(spacing: 6) {
+                if !page.title.isEmpty {
+                    Text(page.title)
+                        .font(.system(size: 12 * layout.scale, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: layout.margin * layout.scale)
+            .padding(.horizontal, layout.margin * layout.scale)
+
+            WorksheetView(worksheet: page.worksheet, layout: layout)
+        }
+        .frame(width: layout.paperSize.width * layout.scale, alignment: .top)
+        .background(WorksheetTheme.page)
+    }
+}
+
+/// What to show when there is no worksheet yet.
+private struct WorksheetEmptyView: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("No worksheet yet", systemImage: "character.book.closed")
+        } description: {
+            Text("Type or paste some Chinese, read a picture, or choose a text from the library.")
+        }
+    }
 }

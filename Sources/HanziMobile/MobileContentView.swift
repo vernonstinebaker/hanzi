@@ -3,6 +3,53 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The text the reader types, and the pictures they bring.
+///
+/// The bar is a view of its own, so that typing in it does not re-evaluate
+/// the worksheet above it.
+struct MobileTextInputView: View {
+    @Bindable var model: WorksheetSession
+    @Binding var pickedItem: PhotosPickerItem?
+    @Binding var isTakingAPicture: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !model.status.isEmpty {
+                Text(model.status)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(alignment: .bottom, spacing: 12) {
+                TextField("Chinese text", text: $model.text, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(1...3)
+                    .onChange(of: model.text) { _, _ in model.rebuild() }
+
+                PhotosPicker(selection: $pickedItem, matching: .images) {
+                    Image(systemName: "photo")
+                }
+                .labelStyle(.iconOnly)
+
+                Button {
+                    isTakingAPicture = true
+                } label: {
+                    Image(systemName: "camera")
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .padding(12)
+        .background(.bar)
+        .overlay {
+            if model.isReading {
+                ProgressView()
+                    .controlSize(.small)
+            }
+        }
+    }
+}
+
 /// The phone window: the worksheet fills the screen, the Chinese goes in at
 /// the bottom, and a page of Chinese can be photographed or picked from the
 /// photo library.
@@ -18,7 +65,13 @@ struct MobileContentView: View {
             output
                 .navigationTitle("Hanzi")
                 .navigationBarTitleDisplayMode(.inline)
-                .safeAreaInset(edge: .bottom) { input }
+                .safeAreaInset(edge: .bottom) {
+                    MobileTextInputView(
+                        model: model,
+                        pickedItem: $pickedItem,
+                        isTakingAPicture: $isTakingAPicture
+                    )
+                }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         texts
@@ -79,44 +132,6 @@ struct MobileContentView: View {
             Button("Import a text file…") { isImporting = true }
         } label: {
             Label("Texts", systemImage: "books.vertical")
-        }
-    }
-
-    /// The text the reader types, and the pictures they bring.
-    private var input: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !model.status.isEmpty {
-                Text(model.status)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(alignment: .bottom, spacing: 12) {
-                TextField("Chinese text", text: $model.text, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...3)
-                    .onChange(of: model.text) { _, _ in model.rebuild() }
-
-                PhotosPicker(selection: $pickedItem, matching: .images) {
-                    Image(systemName: "photo")
-                }
-                .labelStyle(.iconOnly)
-
-                Button {
-                    isTakingAPicture = true
-                } label: {
-                    Image(systemName: "camera")
-                }
-                .buttonStyle(.borderless)
-            }
-        }
-        .padding(12)
-        .background(.bar)
-        .overlay {
-            if model.isReading {
-                ProgressView()
-                    .controlSize(.small)
-            }
         }
     }
 

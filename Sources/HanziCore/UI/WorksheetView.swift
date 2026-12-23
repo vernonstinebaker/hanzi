@@ -49,31 +49,29 @@ public struct WorksheetCellView: View {
 }
 
 /// One worksheet row: the cells, then the pinyin written under them.
+///
+/// The row is only as long as the text in it: there is no empty cell at the
+/// end of it.
 public struct WorksheetRowView: View {
     public let row: WorksheetRow
-    /// The number of cells the row holds, including empty trailing cells.
-    public let cellCount: Int
     /// The layout the row is drawn in.
     public let layout: WorksheetLayout
 
-    public init(row: WorksheetRow, cellCount: Int, layout: WorksheetLayout = .standard) {
+    public init(row: WorksheetRow, layout: WorksheetLayout = .standard) {
         self.row = row
-        self.cellCount = cellCount
         self.layout = layout
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ForEach(0..<cellCount, id: \.self) { index in
-                    let cell = index < row.cells.count ? row.cells[index] : nil
+                ForEach(row.cells, id: \.id) { cell in
                     WorksheetCellView(cell: cell, layout: layout)
                 }
             }
             HStack(spacing: 0) {
-                ForEach(0..<cellCount, id: \.self) { index in
-                    let cell = index < row.cells.count ? row.cells[index] : nil
-                    Text(cell?.pinyin ?? "")
+                ForEach(row.cells, id: \.id) { cell in
+                    Text(cell.pinyin)
                         .font(WorksheetFonts.pinyin(size: layout.pinyinFontSize))
                         .foregroundStyle(WorksheetTheme.pinyin)
                         .lineLimit(1)
@@ -89,20 +87,18 @@ public struct WorksheetRowView: View {
 /// A group of characters sharing a medial.
 public struct WorksheetGroupView: View {
     public let group: WorksheetGroup
-    public let cellCount: Int
     /// The layout the group is drawn in.
     public let layout: WorksheetLayout
 
-    public init(group: WorksheetGroup, cellCount: Int, layout: WorksheetLayout = .standard) {
+    public init(group: WorksheetGroup, layout: WorksheetLayout = .standard) {
         self.group = group
-        self.cellCount = cellCount
         self.layout = layout
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(group.rows) { row in
-                WorksheetRowView(row: row, cellCount: cellCount, layout: layout)
+                WorksheetRowView(row: row, layout: layout)
             }
         }
     }
@@ -111,41 +107,18 @@ public struct WorksheetGroupView: View {
 /// A finished worksheet, rendered as a page.
 public struct WorksheetView: View {
     public let worksheet: Worksheet
-    /// The number of cells per row.
-    public let cellCount: Int
-    /// Blank rows added at the end for practice.
-    public let practiceRows: Int
     /// The layout the worksheet is drawn in.
     public let layout: WorksheetLayout
 
-    public init(
-        worksheet: Worksheet,
-        cellCount: Int? = nil,
-        practiceRows: Int = 2,
-        layout: WorksheetLayout = .standard
-    ) {
+    public init(worksheet: Worksheet, layout: WorksheetLayout = .standard) {
         self.worksheet = worksheet
-        self.cellCount = cellCount ?? layout.cellsPerRow
-        self.practiceRows = practiceRows
         self.layout = layout
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 18 * layout.scale) {
             ForEach(worksheet.groups) { group in
-                WorksheetGroupView(group: group, cellCount: cellCount, layout: layout)
-            }
-
-            if practiceRows > 0 {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(0..<practiceRows, id: \.self) { _ in
-                        HStack(spacing: 0) {
-                            ForEach(0..<cellCount, id: \.self) { _ in
-                                WorksheetCellView(cell: nil, isPractice: true, layout: layout)
-                            }
-                        }
-                    }
-                }
+                WorksheetGroupView(group: group, layout: layout)
             }
         }
         .padding(.horizontal, layout.margin * layout.scale)

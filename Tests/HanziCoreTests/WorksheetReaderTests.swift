@@ -12,7 +12,9 @@ struct WorksheetReaderTests {
         let sheet = try await WorksheetReader().worksheet(from: image)
 
         #expect(sheet.characterCount == 8)
-        #expect(sheet.groups.map(\.group) == [.i])
+        // The worksheet of a picture keeps the order the characters were
+        // written in: they are not filed under a medial.
+        #expect(sheet.groups.map(\.group) == [.plain])
         #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["天", "下", "田", "鸟", "家", "小", "桥", "片"])
     }
 
@@ -24,6 +26,27 @@ struct WorksheetReaderTests {
         let sheet = try await WorksheetReader().worksheet(from: image)
 
         #expect(sheet.characterCount == 8)
+    }
+
+    @Test("the lines of a picture are kept in the text")
+    func theLinesAreKept() async throws {
+        // The lines of the picture are the lines of the text: a paragraph
+        // break in the text is a paragraph break on the worksheet.
+        let image = try picture("天下田鸟\n家小桥片", height: 260)
+        let read = try await WorksheetReader().read(from: image)
+
+        #expect(read.text.contains("\n"))
+        #expect(read.text.contains("天下田鸟"))
+        #expect(read.text.contains("家小桥片"))
+    }
+
+    @Test("the punctuation of a picture is kept")
+    func thePunctuationIsKept() async throws {
+        let image = try picture("天下，田鸟。")
+        let read = try await WorksheetReader().read(from: image)
+
+        #expect(read.text.contains("，"))
+        #expect(read.text.contains("。"))
     }
 
     private func picture(_ text: String, width: CGFloat = 700, height: CGFloat = 130) throws -> CGImage {

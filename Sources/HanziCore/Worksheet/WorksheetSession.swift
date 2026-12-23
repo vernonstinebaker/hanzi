@@ -14,8 +14,8 @@ public final class WorksheetSession {
     public var text: String = ""
     /// The text being written out, as pages.
     public private(set) var document: TextDocument
-    /// The worksheets of the pages, one for each page.
-    public private(set) var worksheets: [Worksheet] = []
+    /// The pages of the text, one worksheet each.
+    public private(set) var pages: [WorksheetPage] = []
     /// The page being shown.
     public private(set) var index: Int = 0
     /// What the reader has chosen in the settings.
@@ -53,7 +53,7 @@ public final class WorksheetSession {
 
     /// The worksheet on screen: the page being shown.
     public var worksheet: Worksheet? {
-        worksheets.indices.contains(index) ? worksheets[index] : nil
+        pages.indices.contains(index) ? pages[index].worksheet : nil
     }
 
     /// The layout of the worksheet on the paper.
@@ -63,7 +63,15 @@ public final class WorksheetSession {
 
     /// The name of the page being shown, when the text has more than one.
     public var pageTitle: String? {
-        document.pages.count > 1 ? document.pages[index].title : nil
+        pages.indices.contains(index) ? pages[index].title : nil
+    }
+
+    /// The page being shown.
+    ///
+    /// Setting it turns to that page, keeping inside the text.
+    public var selectedPage: Int {
+        get { index }
+        set { go(to: newValue) }
     }
 
     /// How the pages are shown.
@@ -112,12 +120,12 @@ public final class WorksheetSession {
 
     /// Turns to a page, keeping inside the text.
     public func go(to page: Int) {
-        index = min(max(0, page), max(0, worksheets.count - 1))
+        index = min(max(0, page), max(0, pages.count - 1))
     }
 
     /// Turns to the next page, if there is one.
     public func turnToNextPage() {
-        if index + 1 < worksheets.count { index += 1 }
+        if index + 1 < pages.count { index += 1 }
     }
 
     /// Turns to the page before, if there is one.
@@ -130,13 +138,15 @@ public final class WorksheetSession {
         isReading = true
         defer { isReading = false }
         do {
-            let sheet = try await reader.worksheet(from: image)
-            text = sheet.characters.map { String($0.character) }.joined()
+            let read = try await reader.read(from: image)
+            // The text is kept as it was written: the punctuation and the
+            // lines of the picture stay in it.
+            text = read.text
             rebuild()
 
-            status = sheet.isEmpty
+            status = read.worksheet.isEmpty
                 ? "No Chinese characters were found in that picture."
-                : "Read \(sheet.characterCount) characters from the picture."
+                : "Read \(read.worksheet.characterCount) characters from the picture."
         } catch {
             status = "That picture could not be read: \(error.localizedDescription)"
         }
@@ -174,6 +184,12 @@ public final class WorksheetSession {
     /// rows are cut to fit the paper, and nothing is moved to another row.
     private func buildWorksheets() {
         let rowBuilder = builder.withCharactersPerRow(layout.cellsPerRow)
-        worksheets = document.pages.map { rowBuilder.buildUngrouped(from: $0.text) }
+        pages = document.pages.map { page in
+            WorksheetPage(
+                id: page.id,
+                title: page.title,
+                worksheet: rowBuilder.buildUngrouped(from: page.text)
+            )
+        }
     }
 }

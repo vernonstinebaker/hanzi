@@ -2,6 +2,32 @@ import HanziCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The text the reader types, and what happened last.
+///
+/// The field is a view of its own, so that typing in it does not re-evaluate
+/// the worksheet below it.
+struct MacTextInputView: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Chinese text", text: $session.text, axis: .vertical)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 15))
+                .lineLimit(1...4)
+                .onChange(of: session.text) { _, _ in session.rebuild() }
+                .frame(maxWidth: 560)
+
+            if !session.status.isEmpty {
+                Text(session.status)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+    }
+}
+
 /// The Mac window: the Chinese goes in at the top, the worksheet comes out
 /// below, and a picture can be dropped on it.
 struct MacContentView: View {
@@ -12,7 +38,7 @@ struct MacContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            input
+            MacTextInputView(session: session)
             Divider()
             output
         }
@@ -62,25 +88,6 @@ struct MacContentView: View {
         .sheet(isPresented: $isShowingSettings) {
             WorksheetSettingsView(session: session)
         }
-    }
-
-    /// The text the reader types, and what happened last.
-    private var input: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Chinese text", text: $session.text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .font(.system(size: 15))
-                .lineLimit(1...4)
-                .onChange(of: session.text) { _, _ in session.rebuild() }
-                .frame(maxWidth: 560)
-
-            if !session.status.isEmpty {
-                Text(session.status)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(16)
     }
 
     private var output: some View {

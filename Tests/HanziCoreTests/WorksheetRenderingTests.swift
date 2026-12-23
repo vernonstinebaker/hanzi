@@ -105,6 +105,30 @@ struct WorksheetRenderingTests {
         #expect(Double(large.width) / Double(large.scale) == 80)
     }
 
+    @Test("a row has no empty cell at the end")
+    func aRowHasNoEmptyCell() {
+        let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
+        let row = WorksheetRow(id: 0, cells: [cell])
+        let layout = WorksheetLayout.standard
+
+        let bitmap = render(WorksheetRowView(row: row, layout: layout))
+
+        #expect(Double(bitmap.width) / Double(bitmap.scale) == Double(layout.cellWidth))
+    }
+
+    @Test("the worksheet ends with the last character")
+    func theWorksheetEndsWithTheLastCharacter() {
+        let sheet = WorksheetBuilder().buildUngrouped(from: "天下")
+        let layout = WorksheetLayout.standard
+
+        let bitmap = render(WorksheetView(worksheet: sheet, layout: layout))
+        let height = Double(bitmap.height) / Double(bitmap.scale)
+
+        // One row of cells, its pinyin, and the margin below it. No blank
+        // rows of practice squares at the end.
+        #expect(abs(height - (layout.rowHeight + layout.margin)) < 1)
+    }
+
     // MARK: - The row
 
     @Test("the pinyin is written below the character")
@@ -112,7 +136,7 @@ struct WorksheetRenderingTests {
         let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
         let row = WorksheetRow(id: 0, cells: [cell])
         let width = Double(WorksheetLayout.standard.cellWidth)
-        let bitmap = render(WorksheetRowView(row: row, cellCount: 1).frame(
+        let bitmap = render(WorksheetRowView(row: row, layout: WorksheetLayout.standard).frame(
             width: width,
             height: Double(WorksheetLayout.standard.cellHeight + WorksheetLayout.standard.pinyinHeight + WorksheetLayout.standard.rowSpacing),
             alignment: .top
@@ -135,7 +159,7 @@ struct WorksheetRenderingTests {
     @Test("the worksheet leaves no label in the margin")
     func noLabelInTheMargin() {
         let sheet = WorksheetBuilder().build(from: "天下坐全")
-        let bitmap = render(WorksheetGroupView(group: sheet.groups[1], cellCount: 8))
+        let bitmap = render(WorksheetGroupView(group: sheet.groups[1]))
         let width = Double(bitmap.width) / Double(bitmap.scale)
         let height = Double(bitmap.height) / Double(bitmap.scale)
 
@@ -151,7 +175,7 @@ struct WorksheetRenderingTests {
         let first = WorksheetRow(id: 0, cells: [WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")])
         let second = WorksheetRow(id: 1, cells: [WorksheetCell(id: 1, character: "下", pinyin: "xià", syllable: nil, isPolyphonic: false, context: "")])
         let group = WorksheetGroup(id: 0, group: .i, rows: [first, second])
-        let bitmap = render(WorksheetGroupView(group: group, cellCount: 1))
+        let bitmap = render(WorksheetGroupView(group: group))
         let edges = bitmap.borderEdges()
         let cellTop = try #require(edges.first)
         let firstBottom = try #require(edges.dropFirst().first)

@@ -31,6 +31,16 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   the leading medial of the final — is gone from what the app shows, because it moved the
   characters out of the order they were read in. `WorksheetBuilder.build(from:)` still builds
   the grouped form for the reference sheet; the session builds the ungrouped one.
+- **The text on the sheet:** the punctuation is written with the characters, and a line of the text
+  starts a new row. `Character.isChinesePunctuation` is the list of marks that are kept; the
+  recogniser writes the lines of a picture as the lines of the text. No cell is left empty: a row is
+  only as long as the text in it, and there are no blank rows of practice squares at the end.
+- **SwiftUI guidance:** the views follow Apple's guidance in `~/.agents/skills/swiftui-specialist`:
+  every `ForEach` element has a stable identity of its own (never the offset), every section is a
+  view type of its own, bindings are made from key paths rather than closures, and a name the reader
+  sees is a `LocalizedStringResource` rather than a `String`. `HanziCore` is a Swift package
+  with no resources, so its strings are not in a catalogue: if the app is ever translated, the
+  package needs a `Localizable.xcstrings` of its own and `bundle: #bundle` on its literals.
 - **The layout owns the sizes.** `WorksheetLayout` is the one place that knows how big a
   character is, how many fit across the paper, and how many rows fit down it: the screen and the
   PDF both draw from it, so the page on the screen is the page that comes out of the printer.

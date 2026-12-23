@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// The paper a worksheet is printed on.
 public enum PaperSize: String, CaseIterable, Sendable, Identifiable, Codable {
@@ -10,7 +11,7 @@ public enum PaperSize: String, CaseIterable, Sendable, Identifiable, Codable {
     public var id: String { rawValue }
 
     /// The name shown in the settings.
-    public var name: String {
+    public var name: LocalizedStringResource {
         switch self {
         case .a4: "A4"
         case .letter: "Letter"

@@ -12,6 +12,14 @@ extension Character {
             return false
         }
     }
+
+    /// Whether the character is a Chinese punctuation mark.
+    ///
+    /// The marks that end a clause or a sentence belong to the text: they
+    /// are written out with the characters around them.
+    public var isChinesePunctuation: Bool {
+        "，。、；：？！…—·《》〈〉「」『』（）【】〔〕“”‘’".contains(self)
+    }
 }
 
 /// Reads Chinese text out of an image.
@@ -56,6 +64,18 @@ public struct TextRecognizer: Sendable {
         /// read.
         public var characters: String {
             lines.joined().filter { $0.isChinese }
+        }
+        /// The text as it should be written out: the Chinese and the
+        /// punctuation, with the lines of the picture kept as the lines of
+        /// the text.
+        ///
+        /// The pinyin Vision reads above the characters is left out, and so
+        /// are the spaces it leaves between the characters of a grid.
+        public var writing: String {
+            lines
+                .map { line in String(line.filter { $0.isChinese || $0.isChinesePunctuation }) }
+                .filter { !$0.isEmpty }
+                .joined(separator: "\n")
         }
         /// The confidence Vision reported, 0 through 1.
         public let confidence: Float

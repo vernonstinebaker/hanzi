@@ -18,11 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 14` (the conventions of the platforms)
-- Current objective: The worksheet reads the way the text was written, and the app on the Mac and on
-  the phone follows the conventions of each platform.
-- Next recommended action: Take the app through a design review: the sheet on the screen against the
-  sheet on the paper, and the two apps against the human interface guidelines.
+- Current phase: `Phase 15` (the sheet as it should be written)
+- Current objective: The worksheet holds the text as it was written — the characters, the punctuation,
+  and the lines — and the sheet carries nothing that is not written.
+- Next recommended action: Read a printed sheet and a page of prose through the app and check that the
+  worksheet on the screen is the worksheet that comes out of the printer.
 
 ## Deliverables
 
@@ -99,6 +99,7 @@ Phase status: `[x]` completed
 - [x] Chinese read out of a picture, in Simplified and Traditional Chinese
 - [x] Small characters on a page are read, and each line is read on its own
 - [x] Only the Chinese characters are kept: the pinyin Vision reads as well, and the spaces it leaves between the characters of a grid, are dropped
+- [x] The punctuation and the lines of a picture are kept, so the text is written out as it was written
 - [x] 56 tests green on macOS, 55 on the iOS simulator
 - [x] Mutation checks: the pinyin and spaces kept, every character taken as Chinese, no character taken as Chinese — all caught
 
@@ -155,6 +156,9 @@ Phase status: `[x]` completed
       restored, the pinyin moved over the character in the PDF, the grid drawn in red — all caught
 - [x] The characters keep the order of the text they are written from: nothing is moved to another
       row to group it by its medial
+- [x] The punctuation is written with the characters, and a line of the text starts a new row
+- [x] No empty square is left on the sheet: a row is only as long as the text in it, and there are no
+      blank rows of practice squares at the end
 
 ## Phase 10. Page setup and settings
 
@@ -206,3 +210,18 @@ Phase status: `[x]` completed
 - [x] The phone app fills the screen with the worksheet and keeps the input in a bar at the bottom
 - [x] Both apps show an empty state that says what to do next
 - [x] The page setup is a form, the same on both platforms
+- [x] The views follow Apple's SwiftUI guidance: a stable identity for every row, a view type for
+      every section, and bindings made from key paths
+
+## Phase 15. The sheet as it should be written
+
+Phase status: `[x]` completed
+
+- [x] The punctuation is written with the characters
+- [x] A line of the text starts a new row
+- [x] A picture is read in the order it was written, with its punctuation and its lines
+- [x] No empty square is left on the sheet, and there are no blank rows at the end
+- [x] 113 tests green on macOS and on the iOS simulator
+- [x] Mutation checks: the punctuation dropped, the lines ignored, the rows never cut to the width,
+      the row padded with empty cells, the picture grouped by the medial again, the text of a picture
+      taken from the grouped worksheet, the punctuation of a picture dropped — all caught

@@ -149,6 +149,36 @@ struct WorksheetBuilderTests {
         #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["坐", "天", "全", "下"])
     }
 
+    // MARK: - The punctuation and the lines of the text
+
+    @Test("writes the punctuation with the characters")
+    func writesThePunctuation() {
+        let sheet = builder.buildUngrouped(from: "道可道，非常道。")
+
+        #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["道", "可", "道", "，", "非", "常", "道", "。"])
+    }
+
+    @Test("a line of the text starts a new row")
+    func aLineStartsANewRow() {
+        let sheet = builder.buildUngrouped(from: "天下\n日月")
+
+        #expect(sheet.groups[0].rows.map { $0.cells.map(\.character) } == [["天", "下"], ["日", "月"]])
+    }
+
+    @Test("leaves no empty cell at the end of a row")
+    func leavesNoEmptyCell() {
+        let sheet = builder.buildUngrouped(from: "天下")
+
+        #expect(sheet.groups[0].rows.map(\.cells.count) == [2])
+    }
+
+    @Test("fills a row to the width of the paper")
+    func fillsARowToTheWidth() {
+        let sheet = WorksheetBuilder(charactersPerRow: 4).buildUngrouped(from: "天下田鸟家小桥片")
+
+        #expect(sheet.groups[0].rows.map(\.cells.count) == [4, 4])
+    }
+
     // MARK: - Helpers
 
     private func rows(of sheet: Worksheet, in group: SyllableGroup) -> [String] {

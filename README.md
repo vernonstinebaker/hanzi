@@ -5,14 +5,17 @@ A Chinese handwriting-practice worksheet, on macOS, iOS, and iPadOS.
 Give it Chinese characters — typed, pasted, photographed, or read from a text — and it lays them out
 the way a handwriting workbook does: the characters in a 田字格 (the dashed-cross square Chinese
 practice grids use), the pinyin written under each character, and the rows in the order the text was
-written in. The grid is fitted to the paper it is printed on.
+written in. The punctuation is written with the characters, and a line of the text starts a new row.
+The grid is fitted to the paper it is printed on.
 
 ## What it does
 
 - **Pinyin for every character**, including polyphonic characters. 行 reads xíng on its
   own, háng in 银行, and the reading comes from the phrase around it, not from a guess.
 - **The order of the text is kept.** Nothing is moved to another row to group it: the
-  characters are written out in the order they were read.
+  characters are written out in the order they were read, with their punctuation and their lines.
+- **Nothing empty on the sheet.** A row is only as long as the text in it, and there are no blank
+  squares to fill in.
 - **A page setup.** A4, Letter, A5, or Legal; the grid is fitted to the paper, the lines of the
   grid can be hidden, and the size of the characters can be changed — the rows follow it.
 - **On-device OCR.** A photo of a Chinese page is read with Apple's Vision framework in

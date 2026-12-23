@@ -46,13 +46,57 @@ struct WorksheetSessionTests {
         #expect(session.text == "天下田鸟")
     }
 
+    @Test("a picture is read in the order it was written")
+    func aPictureIsReadInOrder() async throws {
+        // The characters of a picture keep the order they are written in:
+        // nothing is moved to another row to group it.
+        let session = WorksheetSession(text: "")
+        let renderer = ImageRenderer(
+            content: Text("中国半导体行业协会")
+                .font(.system(size: 64))
+                .foregroundStyle(.black)
+                .frame(width: 1000, height: 130)
+                .background(.white)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+
+        await session.read(image: image)
+
+        let drawn = session.worksheet?.groups
+            .flatMap(\.rows)
+            .flatMap(\.cells)
+            .map { String($0.character) }
+            .joined()
+        #expect(drawn == "中国半导体行业协会")
+    }
+
+    @Test("the text of a picture keeps its punctuation")
+    func theTextOfAPictureKeepsItsPunctuation() async throws {
+        let session = WorksheetSession(text: "")
+        let renderer = ImageRenderer(
+            content: Text("天下，田鸟。")
+                .font(.system(size: 64))
+                .foregroundStyle(.black)
+                .frame(width: 800, height: 130)
+                .background(.white)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+
+        await session.read(image: image)
+
+        #expect(session.text.contains("，"))
+        #expect(session.text.contains("。"))
+    }
+
     @Test("the Dao De Jing can be chosen")
     func choosesTheDaoDeJing() {
         let session = WorksheetSession(text: "", store: makeStore())
 
         session.choose(TextLibrary.daoDeJing)
 
-        #expect(session.worksheets.count == 81)
+        #expect(session.pages.count == 81)
         #expect(session.index == 0)
     }
 
@@ -87,7 +131,7 @@ struct WorksheetSessionTests {
         let session = WorksheetSession(text: "", store: makeStore())
         session.importText(from: url)
 
-        #expect(session.worksheets.count == 2)
+        #expect(session.pages.count == 2)
         #expect(session.document.pages.first?.text == "道可道")
     }
 

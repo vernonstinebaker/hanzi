@@ -11,7 +11,7 @@ public enum NavigationMode: String, CaseIterable, Sendable, Identifiable, Codabl
     public var id: String { rawValue }
 
     /// The name shown in the settings.
-    public var name: String {
+    public var name: LocalizedStringResource {
         switch self {
         case .continuous: "Continuous scroll"
         case .paged: "One page at a time"

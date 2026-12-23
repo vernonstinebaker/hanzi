@@ -65,6 +65,26 @@ struct TextRecognizerTests {
         #expect(result.characters == "天下田鸟家小桥片家小桥片")
     }
 
+    @Test("keeps the punctuation of what was read")
+    func keepsThePunctuation() {
+        let result = TextRecognizer.Result(
+            lines: ["道可道，非常道。", "名可名，非常名。"],
+            confidence: 1
+        )
+
+        #expect(result.writing == "道可道，非常道。\n名可名，非常名。")
+    }
+
+    @Test("drops the pinyin but keeps the punctuation")
+    func dropsThePinyin() {
+        let result = TextRecognizer.Result(
+            lines: ["tiān xià tián niǎo", "天下田鸟，"],
+            confidence: 1
+        )
+
+        #expect(result.writing == "天下田鸟，")
+    }
+
     @Test("the language correction stays off by default")
     func correctionIsOffByDefault() {
         #expect(TextRecognizer().usesLanguageCorrection == false)

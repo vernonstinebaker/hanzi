@@ -48,6 +48,16 @@ public struct Worksheet: Hashable, Sendable {
     public var characterCount: Int { characters.count }
 }
 
+/// A page of the text, with the worksheet written on it.
+public struct WorksheetPage: Identifiable, Hashable, Sendable {
+    /// The number of the page in the text.
+    public let id: Int
+    /// The name of the page.
+    public let title: String
+    /// The worksheet on the page.
+    public let worksheet: Worksheet
+}
+
 /// Builds worksheets from Chinese text.
 public struct WorksheetBuilder: Sendable {
     private let resolver: PinyinResolver
@@ -101,25 +111,51 @@ public struct WorksheetBuilder: Sendable {
         return Worksheet(groups: groups, characters: chinese, source: text)
     }
 
-    /// Builds a worksheet that keeps the source order, without grouping.
+    /// Builds a worksheet that keeps the source order, with the punctuation.
+    ///
+    /// The rows are cut to the width of the paper, and a line of the text
+    /// starts a new row, so the shape of the text is kept. No cell is left
+    /// empty: a row is only as long as the text in it.
     public func buildUngrouped(from text: String) -> Worksheet {
         let annotated = resolver.annotate(text)
         let chinese = annotated.filter { $0.syllable != nil }
-        let rows = chunk(chinese, by: charactersPerRow).enumerated().map { rowIndex, row in
-            WorksheetRow(id: rowIndex, cells: row.enumerated().map { _, character in
-                WorksheetCell(
-                    id: character.id,
-                    character: character.character,
-                    pinyin: character.syllable?.spelling ?? "",
-                    syllable: character.syllable,
-                    isPolyphonic: character.isPolyphonic,
-                    context: character.context
-                )
-            })
+
+        var rows: [[WorksheetCell]] = []
+        var row: [WorksheetCell] = []
+
+        for item in annotated {
+            // A line of the text starts a new row.
+            if item.character.isNewline {
+                if !row.isEmpty {
+                    rows.append(row)
+                    row = []
+                }
+                continue
+            }
+            // The Chinese and the punctuation are written out. The pinyin
+            // Vision reads above the characters, and the spaces it leaves
+            // between the cells, are not.
+            guard item.syllable != nil || item.character.isChinesePunctuation else { continue }
+            row.append(WorksheetCell(
+                id: item.id,
+                character: item.character,
+                pinyin: item.syllable?.spelling ?? "",
+                syllable: item.syllable,
+                isPolyphonic: item.isPolyphonic,
+                context: item.context
+            ))
+            if row.count == charactersPerRow {
+                rows.append(row)
+                row = []
+            }
         }
+        if !row.isEmpty { rows.append(row) }
+
         // The worksheet keeps the source order, so it is not filed under any
         // medial.
-        let group = WorksheetGroup(id: 0, group: .plain, rows: rows)
+        let group = WorksheetGroup(id: 0, group: .plain, rows: rows.enumerated().map { rowIndex, cells in
+            WorksheetRow(id: rowIndex, cells: cells)
+        })
         return Worksheet(groups: [group], characters: chinese, source: text)
     }
 
