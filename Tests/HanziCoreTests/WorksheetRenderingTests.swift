@@ -23,17 +23,6 @@ struct WorksheetRenderingTests {
         #expect(g > 0.75)
     }
 
-    @Test("the group label is the muted red of a printed worksheet")
-    func labelIsMutedRed() {
-        let (r, g, b) = components(WorksheetTheme.label)
-
-        #expect(r > g)
-        #expect(r > b)
-        #expect(r > 0.4)
-        #expect(r < 0.8)
-        #expect(g < 0.4)
-    }
-
     @Test("the character face is the brush face a printed worksheet uses")
     func characterFace() {
         #expect(WorksheetFonts.characterFontName == "Kaiti SC")
@@ -51,11 +40,6 @@ struct WorksheetRenderingTests {
         #expect(WorksheetFonts.hasFont(WorksheetFonts.pinyinFontName))
     }
     #endif
-
-    @Test("the margin caption names the group by 介音")
-    func marginCaptionText() {
-        #expect(WorksheetTheme.groupCaption == "介音")
-    }
 
     // MARK: - The cell
 
@@ -98,49 +82,66 @@ struct WorksheetRenderingTests {
 
     // MARK: - The row
 
-    @Test("the pinyin is written above the character")
-    func pinyinIsAboveTheCharacter() {
+    @Test("the pinyin is written below the character")
+    func pinyinIsBelowTheCharacter() throws {
         let cell = WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")
         let row = WorksheetRow(id: 0, cells: [cell])
-        let bitmap = render(WorksheetRowView(row: row, cellCount: 1).frame(width: Double(WorksheetTheme.cellWidth), height: WorksheetTheme.pinyinHeight + WorksheetTheme.cellHeight))
+        let width = Double(WorksheetTheme.cellWidth)
+        let bitmap = render(WorksheetRowView(row: row, cellCount: 1).frame(
+            width: width,
+            height: Double(WorksheetTheme.cellHeight + WorksheetTheme.pinyinHeight + WorksheetTheme.rowSpacing),
+            alignment: .top
+        ))
 
-        let pinyinHeight = Double(WorksheetTheme.pinyinHeight)
-        let cellHeight = Double(WorksheetTheme.cellHeight)
+        let edges = bitmap.borderEdges()
+        let cellTop = try #require(edges.first)
+        let cellBottom = try #require(edges.last)
+        let height = Double(bitmap.height) / Double(bitmap.scale)
 
-        // The pinyin is ink in the band above the cells, and the character is
-        // ink in the cells themselves.
-        #expect(bitmap.hasInk(in: Rect(x: 0, y: 0, width: Double(WorksheetTheme.cellWidth), height: pinyinHeight)))
-        #expect(bitmap.hasInk(in: Rect(x: 0, y: pinyinHeight, width: Double(WorksheetTheme.cellWidth), height: cellHeight)))
+        // Nothing is written above the cell: the pinyin is not there.
+        #expect(!bitmap.hasInk(in: Rect(x: 0, y: 0, width: width, height: cellTop)))
+
+        // The pinyin is written under the cell.
+        #expect(bitmap.hasInk(in: Rect(x: 0, y: cellBottom, width: width, height: height - cellBottom)))
     }
 
     // MARK: - The group
 
-    @Test("the group names its medial in the left margin")
-    func groupNamesItsMedialInTheMargin() {
+    @Test("the worksheet leaves no label in the margin")
+    func noLabelInTheMargin() {
         let sheet = WorksheetBuilder().build(from: "天下坐全")
         let bitmap = render(WorksheetGroupView(group: sheet.groups[1], cellCount: 8))
-        let margin = Double(WorksheetTheme.marginWidth)
-        let pinyinHeight = Double(WorksheetTheme.pinyinHeight)
+        let width = Double(bitmap.width) / Double(bitmap.scale)
+        let height = Double(bitmap.height) / Double(bitmap.scale)
 
-        // The medial is written in the margin beside the pinyin line.
-        #expect(bitmap.hasRed(in: Rect(x: 0, y: 0, width: margin, height: pinyinHeight)))
+        // The grid starts at the left of the group: there is no margin.
+        #expect(bitmap.hasGreen(in: Rect(x: 0, y: 0, width: 3, height: 3)))
+
+        // And no label is written anywhere.
+        #expect(!bitmap.hasRed(in: Rect(x: 0, y: 0, width: width, height: height)))
     }
 
-    @Test("the margin caption sits beside the first row of characters")
-    func marginCaptionSitsBesideTheFirstRow() {
-        let sheet = WorksheetBuilder().build(from: "天下坐全")
-        let bitmap = render(WorksheetGroupView(group: sheet.groups[0], cellCount: 8))
-        let margin = Double(WorksheetTheme.marginWidth)
-        let pinyinHeight = Double(WorksheetTheme.pinyinHeight)
+    @Test("the pinyin of one row is written in the space between two rows")
+    func pinyinHasRoomBetweenTwoRows() throws {
+        let first = WorksheetRow(id: 0, cells: [WorksheetCell(id: 0, character: "天", pinyin: "tiān", syllable: nil, isPolyphonic: false, context: "")])
+        let second = WorksheetRow(id: 1, cells: [WorksheetCell(id: 1, character: "下", pinyin: "xià", syllable: nil, isPolyphonic: false, context: "")])
+        let group = WorksheetGroup(id: 0, group: .i, rows: [first, second])
+        let bitmap = render(WorksheetGroupView(group: group, cellCount: 1))
+        let edges = bitmap.borderEdges()
+        let cellTop = try #require(edges.first)
+        let firstBottom = try #require(edges.dropFirst().first)
+        let secondTop = try #require(edges.dropFirst(2).first)
+        let width = Double(bitmap.width) / Double(bitmap.scale)
 
-        // The margin carries two marks: the medial on the pinyin line, and the
-        // caption 介音 on the line of characters below it.
-        let marginRect = Rect(x: 0, y: 0, width: margin, height: Double(bitmap.height) / bitmap.scale)
-        let marks = bitmap.redClusters(in: marginRect)
+        // The character is written first: the pinyin follows its own row.
+        let firstInk = try #require(bitmap.inkBands().first)
+        #expect(firstInk.top >= cellTop)
 
-        #expect(marks.count == 2)
-        #expect(marks.first?.bottom ?? .infinity <= pinyinHeight)
-        #expect(marks.last?.top ?? -.infinity >= pinyinHeight)
+        // There is room for the pinyin between the two rows of cells.
+        #expect(secondTop - firstBottom >= Double(WorksheetTheme.pinyinHeight))
+
+        // And the pinyin is written in that room.
+        #expect(bitmap.hasInk(in: Rect(x: 0, y: firstBottom, width: width, height: secondTop - firstBottom)))
     }
 
     // MARK: - Helpers
@@ -274,6 +275,71 @@ private struct Bitmap {
     /// Whether any pixel of the whole image carries ink.
     func hasInkAnywhere() -> Bool {
         hasInk(in: Rect(x: 0, y: 0, width: Double(width) / Double(scale), height: Double(height) / Double(scale)))
+    }
+
+    /// The horizontal lines of green that run across the image: the top and
+    /// bottom edges of the cells.
+    ///
+    /// The edge of a cell is the longest run of green in the image; the
+    /// dashed cross inside it is much shorter.
+    func borderLines() -> [Double] {
+        var counts: [Int] = []
+        for py in 0..<height {
+            var green = 0
+            for px in 0..<width {
+                let offset = (py * width + px) * 4
+                let r = Int(pixels[offset]), g = Int(pixels[offset + 1]), b = Int(pixels[offset + 2]), a = Int(pixels[offset + 3])
+                if a > 200 && g > r && g >= b { green += 1 }
+            }
+            counts.append(green)
+        }
+        let longest = counts.max() ?? 0
+        guard longest > 0 else { return [] }
+        return counts.enumerated()
+            .filter { $0.element >= Int(Double(longest) * 0.8) }
+            .map { Double($0.offset) / Double(scale) }
+    }
+
+    /// The edges of the cells: each edge is a band of adjacent lines, and
+    /// the middle of the band is the edge.
+    func borderEdges() -> [Double] {
+        let lines = borderLines()
+        var edges: [Double] = []
+        var index = 0
+        while index < lines.count {
+            var last = index
+            while last + 1 < lines.count, lines[last + 1] - lines[last] <= 1.0 {
+                last += 1
+            }
+            edges.append((lines[index] + lines[last]) / 2)
+            index = last + 1
+        }
+        return edges
+    }
+
+    /// The bands of the image that carry ink, each with its top and bottom
+    /// in points.
+    func inkBands() -> [(top: Double, bottom: Double)] {
+        var rows: [Int] = []
+        for py in 0..<height {
+            var ink = false
+            for px in 0..<width where !ink {
+                let offset = (py * width + px) * 4
+                let r = Int(pixels[offset]), g = Int(pixels[offset + 1]), b = Int(pixels[offset + 2]), a = Int(pixels[offset + 3])
+                if a > 200 && r < 160 && g < 160 && b < 160 { ink = true }
+            }
+            if ink { rows.append(py) }
+        }
+        var bands: [(top: Double, bottom: Double)] = []
+        for row in rows {
+            if var last = bands.last, row - Int(last.bottom * Double(scale)) <= 2 {
+                bands.removeLast()
+                bands.append((last.top, Double(row + 1) / Double(scale)))
+            } else {
+                bands.append((Double(row) / Double(scale), Double(row + 1) / Double(scale)))
+            }
+        }
+        return bands
     }
 
     /// How many rows of the rectangle carry the red of a label.

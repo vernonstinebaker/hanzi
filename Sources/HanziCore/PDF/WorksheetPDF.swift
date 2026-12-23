@@ -34,8 +34,8 @@ public enum WorksheetPDF {
 
         let renderer = PageRenderer(context: context, pageSize: pageSize)
         for group in worksheet.groups {
-            for (index, row) in group.rows.enumerated() {
-                renderer.draw(row: row, group: group, isFirstRow: index == 0)
+            for row in group.rows {
+                renderer.draw(row: row)
             }
         }
         renderer.endPage()
@@ -58,34 +58,23 @@ private final class PageRenderer {
         self.pageSize = pageSize
     }
 
-    /// Draws one row of characters, with the pinyin above them.
-    func draw(row: WorksheetRow, group: WorksheetGroup, isFirstRow: Bool) {
-        let rowHeight = WorksheetTheme.pinyinHeight + WorksheetTheme.cellHeight
+    /// Draws one row of characters, with the pinyin written under them.
+    func draw(row: WorksheetRow) {
+        let rowHeight = WorksheetTheme.cellHeight + WorksheetTheme.pinyinHeight + WorksheetTheme.rowSpacing
         if cursor + rowHeight > pageSize.height - 2 * WorksheetPDF.pageMargin {
             endPage()
         }
         if !pageStarted { startPage() }
 
         let top = WorksheetPDF.pageMargin + cursor
-        let left = WorksheetPDF.pageMargin + WorksheetTheme.marginWidth
-
-        // The pinyin, one above each cell.
-        for (index, cell) in row.cells.enumerated() {
-            let x = left + CGFloat(index) * WorksheetTheme.cellWidth
-            draw(text: cell.pinyin, in: CGRect(
-                x: x,
-                y: pageSize.height - top - WorksheetTheme.pinyinHeight,
-                width: WorksheetTheme.cellWidth,
-                height: WorksheetTheme.pinyinHeight
-            ), font: font(name: WorksheetFonts.pinyinFontName, size: 11), color: WorksheetTheme.pinyin.drawingColor)
-        }
+        let left = WorksheetPDF.pageMargin
 
         // The cells themselves.
         for (index, cell) in row.cells.enumerated() {
             let x = left + CGFloat(index) * WorksheetTheme.cellWidth
             let rect = CGRect(
                 x: x,
-                y: pageSize.height - top - WorksheetTheme.pinyinHeight - WorksheetTheme.cellHeight,
+                y: pageSize.height - top - WorksheetTheme.cellHeight,
                 width: WorksheetTheme.cellWidth,
                 height: WorksheetTheme.cellHeight
             )
@@ -93,23 +82,15 @@ private final class PageRenderer {
             draw(text: String(cell.character), in: rect, font: font(name: WorksheetFonts.characterFontName, size: 26), color: WorksheetTheme.character.drawingColor)
         }
 
-        // The group label in the margin: the medial on the pinyin line, and
-        // the caption beside the characters below it.
-        if isFirstRow, let label = group.label {
-            let marginX = WorksheetPDF.pageMargin
-            draw(text: label, in: CGRect(
-                x: marginX,
-                y: pageSize.height - top - WorksheetTheme.pinyinHeight,
-                width: WorksheetTheme.marginWidth,
+        // The pinyin, one under each cell.
+        for (index, cell) in row.cells.enumerated() {
+            let x = left + CGFloat(index) * WorksheetTheme.cellWidth
+            draw(text: cell.pinyin, in: CGRect(
+                x: x,
+                y: pageSize.height - top - WorksheetTheme.cellHeight - WorksheetTheme.pinyinHeight,
+                width: WorksheetTheme.cellWidth,
                 height: WorksheetTheme.pinyinHeight
-            ), font: font(name: nil, size: 13), color: WorksheetTheme.label.drawingColor)
-
-            draw(text: WorksheetTheme.groupCaption, in: CGRect(
-                x: marginX,
-                y: pageSize.height - top - WorksheetTheme.pinyinHeight - WorksheetTheme.cellHeight,
-                width: WorksheetTheme.marginWidth,
-                height: WorksheetTheme.cellHeight
-            ), font: font(name: nil, size: 10), color: WorksheetTheme.label.drawingColor)
+            ), font: font(name: WorksheetFonts.pinyinFontName, size: 11), color: WorksheetTheme.pinyin.drawingColor)
         }
 
         cursor += rowHeight

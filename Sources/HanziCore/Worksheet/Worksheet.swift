@@ -28,16 +28,11 @@ public struct WorksheetGroup: Identifiable, Hashable, Sendable {
     public let group: SyllableGroup
     /// The rows of cells.
     public let rows: [WorksheetRow]
-    /// The label shown in the left margin: the medial the group's finals open
-    /// with. A worksheet that keeps the source order is not filed under any
-    /// medial, so it has no label.
-    public let label: String?
 
-    public init(id: Int, group: SyllableGroup, rows: [WorksheetRow], label: String?) {
+    public init(id: Int, group: SyllableGroup, rows: [WorksheetRow]) {
         self.id = id
         self.group = group
         self.rows = rows
-        self.label = label
     }
 }
 
@@ -100,7 +95,7 @@ public struct WorksheetBuilder: Sendable {
                         )
                     })
                 }
-                return WorksheetGroup(id: groupIndex, group: group, rows: rows, label: group.label)
+                return WorksheetGroup(id: groupIndex, group: group, rows: rows)
             }
 
         return Worksheet(groups: groups, characters: chinese, source: text)
@@ -123,8 +118,8 @@ public struct WorksheetBuilder: Sendable {
             })
         }
         // The worksheet keeps the source order, so it is not filed under any
-        // medial and the left margin stays empty.
-        let group = WorksheetGroup(id: 0, group: .plain, rows: rows, label: nil)
+        // medial.
+        let group = WorksheetGroup(id: 0, group: .plain, rows: rows)
         return Worksheet(groups: [group], characters: chinese, source: text)
     }
 

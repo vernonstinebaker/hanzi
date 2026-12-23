@@ -18,9 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 8` (hosting), complete
-- Current objective: The repository lives on the fleet Gitea at orangepi:3000 and is pushed to GitHub as well.
-- Next recommended action: The plan is finished; make a change, then push to both remotes.
+- Current phase: `Phase 10` (page setup and settings)
+- Current objective: The worksheet is laid out the way the printed sheet should be: pinyin under the
+  characters, no margin labels, and a page setup that fits the paper it is printed on.
+- Next recommended action: Give the worksheet a paper size, a grid that follows it, and settings for the
+  grid lines and the character size.
 
 ## Deliverables
 
@@ -138,3 +140,48 @@ Phase status: `[x]` completed
 - [x] GitHub repository `vernonstinebaker/hanzi` created with `gh`, public
 - [x] Both remotes pushed, over SSH
 - [x] Gitea push mirror onto GitHub, syncing on every commit, with no error
+
+## Phase 9. The worksheet layout
+
+Phase status: `[x]` completed
+
+- [x] The pinyin is written under the characters, not over them
+- [x] The margin labels are gone: no medial, no 介音
+- [x] The grid starts at the left of the page, with no margin column
+- [x] Room is always left for the pinyin between two rows of cells
+- [x] The PDF is laid out the same way as the screen
+- [x] 65 tests green on macOS and on the iOS simulator
+- [x] Mutation checks: the pinyin put back over the character, the pinyin removed, the margin label
+      restored, the pinyin moved over the character in the PDF, the grid drawn in red — all caught
+
+## Phase 10. Page setup and settings
+
+Phase status: `[ ]` not started
+
+- [ ] A choice of paper, with the grid fitted to it
+- [ ] The grid lines can be hidden
+- [ ] The character size can be changed, and the grid and the flow follow it
+- [ ] The settings are remembered
+
+## Phase 11. Printing
+
+Phase status: `[ ]` not started
+
+- [ ] The worksheet is printed through the system print panel, which saves a PDF
+- [ ] The separate Save PDF button is gone
+
+## Phase 12. Paging and navigation
+
+Phase status: `[ ]` not started
+
+- [ ] A continuous scroll through the pages, with a line between them
+- [ ] Page-by-page navigation, with the arrow keys, a swipe, or a two finger swipe
+- [ ] The choice between scrolling and paging is remembered
+
+## Phase 13. The text library
+
+Phase status: `[ ]` not started
+
+- [ ] The Dao De Jing is fetched, in simplified Chinese, one chapter at a time
+- [ ] Each chapter is a page of its own
+- [ ] A text can be imported from a file

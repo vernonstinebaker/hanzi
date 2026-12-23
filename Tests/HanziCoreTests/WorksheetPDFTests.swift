@@ -33,15 +33,15 @@ struct WorksheetPDFTests {
         #expect(document.numberOfPages > 1)
     }
 
-    @Test("the page carries the grid of the cells and the label of the group")
-    func thePageCarriesTheGridAndTheLabel() throws {
+    @Test("the page carries the grid of the cells and no label")
+    func thePageCarriesTheGridAndNoLabel() throws {
         let document = try document(for: sheet)
         let page = try #require(document.page(at: 1))
         let bitmap = Bitmap(page)
 
         #expect(bitmap.hasGreen)
-        #expect(bitmap.hasRed)
         #expect(bitmap.hasInk)
+        #expect(!bitmap.hasRed)
     }
 
     @Test("every page of a long worksheet is drawn")
@@ -53,6 +53,24 @@ struct WorksheetPDFTests {
             let page = try #require(document.page(at: number))
             #expect(Bitmap(page).hasInk)
         }
+    }
+
+    @Test("the pinyin is written under the character")
+    func thePinyinIsUnderTheCharacter() throws {
+        let document = try document(for: sheet)
+        let page = try #require(document.page(at: 1))
+        let bitmap = Bitmap(page)
+
+        let borders = bitmap.greenBands()
+        let cellTop = try #require(borders.first?.top)
+        let cellBottom = try #require(borders.dropFirst().first?.bottom)
+        let ink = bitmap.inkBands()
+        let character = try #require(ink.first)
+        let pinyin = try #require(ink.dropFirst().first)
+
+        // The character is written in the cell, and the pinyin under it.
+        #expect(character.top >= cellTop)
+        #expect(pinyin.top >= cellBottom)
     }
 
     // MARK: - Helpers
@@ -137,5 +155,54 @@ private struct Bitmap {
             }
         }
         return false
+    }
+
+    /// The bands of the page that carry the green of the grid, each with
+    /// its top and bottom in rows counted from the top of the page.
+    func greenBands() -> [(top: Int, bottom: Int)] {
+        var rows: [Int] = []
+        for y in 0..<height {
+            var green = 0
+            for x in 0..<width where x % 2 == 0 {
+                let (r, g, b) = at(x, y)
+                if g > r + 8 && g > b + 8 { green += 1 }
+            }
+            if green > width / 4 { rows.append(y) }
+        }
+        return bands(rows)
+    }
+
+    /// The bands of the page that carry ink, each with its top and bottom in
+    /// rows counted from the top of the page.
+    func inkBands() -> [(top: Int, bottom: Int)] {
+        var rows: [Int] = []
+        for y in 0..<height {
+            var ink = false
+            for x in 0..<width where !ink && x % 2 == 0 {
+                let (r, g, b) = at(x, y)
+                if r < 160 && g < 160 && b < 160 { ink = true }
+            }
+            if ink { rows.append(y) }
+        }
+        return bands(rows)
+    }
+
+    /// Groups the rows that carry a mark into bands of consecutive rows,
+    /// with their top and bottom counted from the top of the page.
+    private func bands(_ rows: [Int]) -> [(top: Int, bottom: Int)] {
+        var result: [(top: Int, bottom: Int)] = []
+        for row in rows {
+            if var last = result.last, row - last.bottom <= 2 {
+                result.removeLast()
+                result.append((last.top, row + 1))
+            } else {
+                result.append((row, row + 1))
+            }
+        }
+        // The rows are read from the bottom of the page; the bands are
+        // reported from the top.
+        return result
+            .map { (top: height - $0.bottom, bottom: height - $0.top) }
+            .sorted { $0.top < $1.top }
     }
 }

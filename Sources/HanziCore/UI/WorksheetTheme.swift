@@ -20,8 +20,6 @@ extension Color {
 public enum WorksheetTheme {
     /// The green of the grid lines in a printed worksheet.
     public static let grid = Color(red: 0.78, green: 0.86, blue: 0.78)
-    /// The red of the group label in the left margin.
-    public static let label = Color(red: 0.55, green: 0.25, blue: 0.30)
     /// The colour of the pinyin above each character.
     public static let pinyin = Color(red: 0.20, green: 0.20, blue: 0.22)
     /// The colour of the character in the cell.
@@ -37,11 +35,9 @@ public enum WorksheetTheme {
     public static let pinyinHeight: CGFloat = 20
     /// The height of a character cell.
     public static let cellHeight: CGFloat = 46
-    /// The width of the left margin that holds the group label.
-    public static let marginWidth: CGFloat = 26
-    /// The caption written in the margin beside the characters, naming what
-    /// the group is: the characters are grouped by 介音.
-    public static let groupCaption = "介音"
+    /// The space left between the pinyin of one row and the characters of
+    /// the next, so that the pinyin is never crowded by the row below.
+    public static let rowSpacing: CGFloat = 8
 }
 
 /// The typeface used for characters and pinyin.

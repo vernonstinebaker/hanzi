@@ -41,7 +41,7 @@ public struct WorksheetCellView: View {
     }
 }
 
-/// One worksheet row: the pinyin written above each cell, then the cells.
+/// One worksheet row: the cells, then the pinyin written under them.
 public struct WorksheetRowView: View {
     public let row: WorksheetRow
     /// The number of cells the row holds, including empty trailing cells.
@@ -57,6 +57,12 @@ public struct WorksheetRowView: View {
             HStack(spacing: 0) {
                 ForEach(0..<cellCount, id: \.self) { index in
                     let cell = index < row.cells.count ? row.cells[index] : nil
+                    WorksheetCellView(cell: cell)
+                }
+            }
+            HStack(spacing: 0) {
+                ForEach(0..<cellCount, id: \.self) { index in
+                    let cell = index < row.cells.count ? row.cells[index] : nil
                     Text(cell?.pinyin ?? "")
                         .font(WorksheetFonts.pinyin(size: 12))
                         .foregroundStyle(WorksheetTheme.pinyin)
@@ -65,17 +71,12 @@ public struct WorksheetRowView: View {
                         .frame(width: WorksheetTheme.cellWidth, height: WorksheetTheme.pinyinHeight)
                 }
             }
-            HStack(spacing: 0) {
-                ForEach(0..<cellCount, id: \.self) { index in
-                    let cell = index < row.cells.count ? row.cells[index] : nil
-                    WorksheetCellView(cell: cell)
-                }
-            }
         }
+        .padding(.bottom, WorksheetTheme.rowSpacing)
     }
 }
 
-/// A group of characters sharing a medial, with the label in the left margin.
+/// A group of characters sharing a medial.
 public struct WorksheetGroupView: View {
     public let group: WorksheetGroup
     public let cellCount: Int
@@ -86,27 +87,9 @@ public struct WorksheetGroupView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                // The medial is written on the pinyin line, and the caption
-                // 介音 beside the characters below it, the way a printed
-                // worksheet does it. A worksheet that keeps the source order
-                // has no medial to name, so its margin stays blank.
-                Text(group.label ?? "")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(WorksheetTheme.label)
-                    .frame(width: WorksheetTheme.marginWidth, height: WorksheetTheme.pinyinHeight)
-
-                Text(WorksheetTheme.groupCaption)
-                    .font(.system(size: 11))
-                    .foregroundStyle(WorksheetTheme.label)
-                    .frame(width: WorksheetTheme.marginWidth, height: WorksheetTheme.cellHeight)
-            }
-
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(group.rows) { row in
-                    WorksheetRowView(row: row, cellCount: cellCount)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(group.rows) { row in
+                WorksheetRowView(row: row, cellCount: cellCount)
             }
         }
     }
@@ -142,7 +125,6 @@ public struct WorksheetView: View {
                         }
                     }
                 }
-                .padding(.leading, WorksheetTheme.marginWidth)
             }
         }
         .padding(20)

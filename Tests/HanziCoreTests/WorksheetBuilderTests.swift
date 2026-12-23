@@ -23,7 +23,7 @@ struct WorksheetBuilderTests {
         let sheet = builder.build(from: "妈天下坐全")
 
         #expect(sheet.groups.map(\.group) == [.plain, .i, .u, .ü])
-        #expect(sheet.groups[0].label == "a")
+        #expect(SyllableGroup.plain.label == "a")
         #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["妈"])
     }
 
@@ -139,13 +139,14 @@ struct WorksheetBuilderTests {
         #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["坐", "天", "全", "下"])
     }
 
-    @Test("leaves the margin label empty on an ungrouped worksheet")
-    func ungroupedHasNoLabel() {
-        // An ungrouped worksheet is not filed under any medial, so the margin
-        // must not claim that it is the a group.
+    @Test("keeps the source order on an ungrouped worksheet")
+    func ungroupedKeepsTheSourceOrder() {
+        // An ungrouped worksheet is not filed under any medial: the text
+        // stays in the order it was written.
         let sheet = builder.buildUngrouped(from: "坐天全下")
 
-        #expect(sheet.groups[0].label == nil)
+        #expect(sheet.groups.count == 1)
+        #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["坐", "天", "全", "下"])
     }
 
     // MARK: - Helpers
