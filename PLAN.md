@@ -18,11 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 15` (the sheet as it should be written)
-- Current objective: The worksheet holds the text as it was written — the characters, the punctuation,
-  and the lines — and the sheet carries nothing that is not written.
-- Next recommended action: Read a printed sheet and a page of prose through the app and check that the
-  worksheet on the screen is the worksheet that comes out of the printer.
+- Current phase: `Phase 16` (the reading app)
+- Current objective: The app reads a text first and writes a worksheet second: the characters on a
+  warm page with the pinyin under them, and the squares of the worksheet as a mode the reader turns on.
+- Next recommended action: Read a long text through the app on both platforms, and try the practice
+  worksheet, the tone colours, and the size slider against a printed sheet.
 
 ## Deliverables
 
@@ -212,6 +212,22 @@ Phase status: `[x]` completed
 - [x] The page setup is a form, the same on both platforms
 - [x] The views follow Apple's SwiftUI guidance: a stable identity for every row, a view type for
       every section, and bindings made from key paths
+
+## Phase 16. The reading app
+
+Phase status: `[x]` completed
+
+- [x] The text is read as a page: the characters on their own, the pinyin under each, no squares
+- [x] The practice worksheet is a mode the reader turns on, not the way the app shows a text
+- [x] A comma or a full stop is written with the character before it: no square of its own, no room
+      kept for a pinyin it does not have, and never alone at the start of a row
+- [x] The page is the warm off-white of a book, and the lines of a paragraph are further apart than
+      a character and its own pinyin
+- [x] The Mac keeps the text field in the toolbar, its actions on the trailing side, and the display
+      settings in an inspector; the phone keeps the input in a bar at the bottom and the settings in
+      a sheet
+- [x] The pinyin is muted, or coloured by its tone when the reader asks for it
+- [x] 124 tests green; mutation checks on the punctuation and the reading layout
 
 ## Phase 15. The sheet as it should be written
 

@@ -55,6 +55,22 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// The size of the pinyin, as drawn.
     public var pinyinFontSize: CGFloat { max(9, characterSize * 0.26 * scale) }
 
+    /// The size of the pinyin under a character of the reading column.
+    public var readingPinyinFontSize: CGFloat { characterFontSize * 0.38 }
+    /// The space between a character and its own pinyin.
+    public var readingPinyinSpacing: CGFloat { characterFontSize * 0.06 }
+    /// The space between two characters of a line.
+    public var readingSpacing: CGFloat { characterFontSize * 0.14 }
+    /// The space between two lines of the reading column.
+    ///
+    /// It is far larger than the space between a character and its own
+    /// pinyin, so the eye pairs each syllable with the character above it.
+    public var readingLineSpacing: CGFloat { characterFontSize * 0.55 }
+    /// The width of the reading column.
+    public var readingColumnWidth: CGFloat { min(printableWidth, 720) * scale }
+    /// The width a punctuation mark takes after the cell of its character.
+    public var punctuationWidth: CGFloat { characterFontSize * 0.5 }
+
     /// How many cells fit on a row of the paper.
     public var cellsPerRow: Int {
         max(1, Int((printableWidth / characterSize).rounded(.down)))

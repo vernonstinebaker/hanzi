@@ -129,6 +129,28 @@ struct WorksheetRenderingTests {
         #expect(abs(height - (layout.rowHeight + layout.margin)) < 1)
     }
 
+    @Test("the reading text draws no squares")
+    func theReadingTextDrawsNoSquares() {
+        // The page a reader reads is the text itself: the characters and
+        // their pinyin, with no grid around them.
+        let sheet = WorksheetBuilder().buildUngrouped(from: "天下田鸟")
+        let layout = WorksheetLayout.standard
+        let view = ReadingTextView(
+            worksheet: sheet,
+            layout: layout,
+            showsPinyin: true,
+            showsToneColors: false
+        )
+        .frame(width: layout.readingColumnWidth, alignment: .leading)
+        .padding(20)
+        .background(WorksheetTheme.paper)
+
+        let bitmap = render(view)
+
+        #expect(!bitmap.hasGreen(in: Rect(x: 0, y: 0, width: Double(bitmap.width) / Double(bitmap.scale), height: Double(bitmap.height) / Double(bitmap.scale))))
+        #expect(bitmap.hasInkAnywhere())
+    }
+
     // MARK: - The row
 
     @Test("the pinyin is written below the character")

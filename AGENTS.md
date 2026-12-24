@@ -35,6 +35,14 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   starts a new row. `Character.isChinesePunctuation` is the list of marks that are kept; the
   recogniser writes the lines of a picture as the lines of the text. No cell is left empty: a row is
   only as long as the text in it, and there are no blank rows of practice squares at the end.
+- **Read first, write second:** the app shows a text as a page to read — the characters on their own
+  with the pinyin under each, flowing like the lines of a book, on the warm off-white of paper rather
+  than white. The 田字格 worksheet is a mode the reader turns on (`settings.showsGrid`), and it is
+  what the printer makes. A comma is written with the character before it: it has no square of its
+  own, it keeps no room for a pinyin it does not have, and it never opens a row.
+- **The window:** the Mac keeps the text field in the toolbar, its actions on the trailing side, and
+  the display settings in an inspector (`.inspector(isPresented:)`); the View menu carries the same
+  toggles. The phone keeps the input in a bar at the bottom and the settings in a sheet.
 - **SwiftUI guidance:** the views follow Apple's guidance in `~/.agents/skills/swiftui-specialist`:
   every `ForEach` element has a stable identity of its own (never the offset), every section is a
   view type of its own, bindings are made from key paths rather than closures, and a name the reader

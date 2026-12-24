@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct HanziMacApp: App {
     @State private var session = WorksheetSession()
-    @State private var isShowingSettings = false
+    @State private var isShowingSettings = true
     @State private var isImporting = false
 
     var body: some Scene {
@@ -12,10 +12,11 @@ struct HanziMacApp: App {
             MacContentView(
                 session: session,
                 isShowingSettings: $isShowingSettings,
-                isImporting: $isImporting
+                isImporting: $isImporting,
+                printWorksheet: printWorksheet
             )
         }
-        .defaultSize(width: 900, height: 700)
+        .defaultSize(width: 1040, height: 760)
         .commands {
             CommandGroup(replacing: .newItem) {}
 
@@ -30,9 +31,23 @@ struct HanziMacApp: App {
                 Button("Page Setup…") { isShowingSettings = true }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
                 Divider()
-                Button("Print…") { printWorksheet() }
+                Button("Print Worksheet…") { printWorksheet() }
                     .keyboardShortcut("p")
                     .disabled(session.worksheet == nil)
+            }
+
+            CommandMenu("View") {
+                Picker("Show Pages", selection: $session.navigation) {
+                    ForEach(NavigationMode.allCases) { mode in
+                        Text(mode.name).tag(mode)
+                    }
+                }
+                Divider()
+                Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
+                Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
+                Toggle("Tone colours", isOn: $session.settings.showsToneColors)
+                Divider()
+                Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
             }
 
             CommandMenu("Go") {

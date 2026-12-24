@@ -13,8 +13,8 @@ public enum NavigationMode: String, CaseIterable, Sendable, Identifiable, Codabl
     /// The name shown in the settings.
     public var name: LocalizedStringResource {
         switch self {
-        case .continuous: "Continuous scroll"
-        case .paged: "One page at a time"
+        case .continuous: "Scroll"
+        case .paged: "Turn pages"
         }
     }
 }
@@ -31,19 +31,32 @@ public struct WorksheetSettings: Sendable, Equatable, Codable {
     public var characterSize: CGFloat
     /// Whether the lines of the cells are drawn.
     public var showsGridLines: Bool
+    /// Whether the text is shown as a worksheet of squares to write in, or
+    /// as a page to read.
+    public var showsGrid: Bool
+    /// Whether the pinyin is written under the characters.
+    public var showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    public var showsToneColors: Bool
 
     public init(
         navigation: NavigationMode = .continuous,
         swipesTurnPages: Bool = true,
         paperSize: PaperSize = .a4,
         characterSize: CGFloat = WorksheetLayout.standard.characterSize,
-        showsGridLines: Bool = true
+        showsGridLines: Bool = true,
+        showsGrid: Bool = false,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) {
         self.navigation = navigation
         self.swipesTurnPages = swipesTurnPages
         self.paperSize = paperSize
         self.characterSize = characterSize
         self.showsGridLines = showsGridLines
+        self.showsGrid = showsGrid
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
     }
 
     /// The layout these settings describe.
@@ -57,6 +70,30 @@ public struct WorksheetSettings: Sendable, Equatable, Codable {
 
     /// The settings a reader starts with.
     public static let standard = WorksheetSettings()
+}
+
+/// What the reader has chosen to see on a page.
+public struct PageDisplay: Sendable, Equatable {
+    /// Whether the page is a worksheet of squares to write in, or a page to
+    /// read.
+    public var showsGrid: Bool
+    /// Whether the pinyin is written under the characters.
+    public var showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    public var showsToneColors: Bool
+
+    public init(showsGrid: Bool = false, showsPinyin: Bool = true, showsToneColors: Bool = false) {
+        self.showsGrid = showsGrid
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
+    }
+
+    /// The display the reader has chosen in the settings.
+    public init(_ settings: WorksheetSettings) {
+        self.showsGrid = settings.showsGrid
+        self.showsPinyin = settings.showsPinyin
+        self.showsToneColors = settings.showsToneColors
+    }
 }
 
 /// Keeps the settings between launches.

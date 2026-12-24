@@ -25,6 +25,30 @@ struct WorksheetSettingsTests {
         #expect(store.load().navigation == .paged)
     }
 
+    @Test("a reader starts with the text to read, not a grid")
+    func aReaderStartsWithTheText() {
+        let settings = WorksheetSettings.standard
+
+        #expect(!settings.showsGrid)
+        #expect(settings.showsPinyin)
+        #expect(!settings.showsToneColors)
+    }
+
+    @Test("the display settings are remembered")
+    func theDisplaySettingsAreRemembered() {
+        let store = makeStore()
+        var settings = WorksheetSettings.standard
+        settings.showsGrid = true
+        settings.showsPinyin = false
+        settings.showsToneColors = true
+
+        store.save(settings)
+
+        #expect(store.load().showsGrid)
+        #expect(!store.load().showsPinyin)
+        #expect(store.load().showsToneColors)
+    }
+
     @Test("the page setup is remembered")
     func thePageSetupIsRemembered() {
         let store = makeStore()

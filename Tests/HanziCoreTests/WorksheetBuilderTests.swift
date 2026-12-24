@@ -151,11 +151,36 @@ struct WorksheetBuilderTests {
 
     // MARK: - The punctuation and the lines of the text
 
-    @Test("writes the punctuation with the characters")
+    @Test("writes the punctuation with the character it follows")
     func writesThePunctuation() {
         let sheet = builder.buildUngrouped(from: "道可道，非常道。")
+        let cells = sheet.groups[0].rows[0].cells
 
-        #expect(sheet.groups[0].rows[0].cells.map(\.character) == ["道", "可", "道", "，", "非", "常", "道", "。"])
+        // A comma is not a cell of its own: it is written after the
+        // character before it.
+        #expect(cells.map(\.character) == ["道", "可", "道", "非", "常", "道"])
+        #expect(cells.map(\.trailing) == ["", "", "，", "", "", "。"])
+    }
+
+    @Test("a punctuation that opens a line belongs to the line before")
+    func aPunctuationAtTheStartOfALineBelongsToTheLineBefore() {
+        // A line break between a character and its comma must not leave the
+        // comma alone at the start of a row.
+        let sheet = builder.buildUngrouped(from: "天下\n，田鸟")
+
+        let lines = sheet.lines.map { $0.cells.map(\.character) }
+        #expect(lines == [["天", "下"], ["田", "鸟"]])
+        #expect(sheet.lines[0].cells.map(\.trailing) == ["", "，"])
+    }
+
+    @Test("a punctuation never opens a row")
+    func aPunctuationNeverOpensARow() {
+        let sheet = WorksheetBuilder(charactersPerRow: 2).buildUngrouped(from: "天下田，鸟")
+
+        for row in sheet.groups[0].rows {
+            #expect(!row.cells.isEmpty)
+            #expect(row.cells[0].character != "，")
+        }
     }
 
     @Test("a line of the text starts a new row")

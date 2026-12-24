@@ -159,6 +159,20 @@ struct WorksheetSessionTests {
         #expect(narrow.cells.count == 16)
     }
 
+    @Test("changing the character size keeps the reading of every character")
+    func changingTheSizeKeepsTheReading() throws {
+        // Laying the pages out again does not read the text again: the
+        // reading of every character is kept.
+        let session = WorksheetSession(text: "天下田鸟家小桥片")
+        let before = try #require(session.worksheet?.groups.first?.rows.first?.cells.first?.pinyin)
+
+        session.settings.characterSize = 40
+
+        let after = try #require(session.worksheet?.groups.first?.rows.first?.cells.first?.pinyin)
+        #expect(after == before)
+        #expect(after == "tiān")
+    }
+
     @Test("the paper is remembered")
     func thePaperIsRemembered() {
         let key = "hanzi.tests." + UUID().uuidString

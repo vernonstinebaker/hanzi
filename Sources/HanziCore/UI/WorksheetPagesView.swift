@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// Every page is a sheet of paper: as wide as the paper the reader has
 /// chosen, and drawn smaller when the screen is narrower than the paper.
-/// In continuous mode every page is in one long scroll, with a thin line
+/// In continuous mode every page is in one long scroll, with a short line
 /// between them. In paged mode one page is shown at a time: the reader turns
 /// the pages with the arrow keys on the Mac, or with a swipe on the phone.
 public struct WorksheetPagesView: View {
@@ -27,9 +27,17 @@ public struct WorksheetPagesView: View {
         if session.pages.contains(where: { !$0.worksheet.isEmpty }) {
             switch session.navigation {
             case .continuous:
-                ContinuousPagesView(session: session, layout: layout)
+                ContinuousPagesView(
+                    session: session,
+                    layout: layout,
+                    display: PageDisplay(session.settings)
+                )
             case .paged:
-                PagedPagesView(session: session, layout: layout)
+                PagedPagesView(
+                    session: session,
+                    layout: layout,
+                    display: PageDisplay(session.settings)
+                )
             }
         } else {
             WorksheetEmptyView()
@@ -37,19 +45,26 @@ public struct WorksheetPagesView: View {
     }
 }
 
-/// Every page, in one long scroll, with a line between them.
+/// Every page, in one long scroll, with a short line between them.
 private struct ContinuousPagesView: View {
     @Bindable var session: WorksheetSession
     let layout: WorksheetLayout
+    let display: PageDisplay
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            // The pages are built as they come into view: a text with
+            // eighty-one chapters does not draw all of them at once.
+            LazyVStack(spacing: 0) {
                 ForEach(session.pages) { page in
-                    WorksheetPageView(page: page, layout: layout)
+                    WorksheetPageView(page: page, layout: layout, display: display)
                     if page.id < session.pages.count - 1 {
-                        Divider()
-                            .background(Color.secondary.opacity(0.3))
+                        // A short rule, not one that runs the width of the
+                        // window.
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.18))
+                            .frame(width: 160, height: 1)
+                            .padding(.vertical, 22)
                     }
                 }
             }
@@ -62,12 +77,13 @@ private struct ContinuousPagesView: View {
 private struct PagedPagesView: View {
     @Bindable var session: WorksheetSession
     let layout: WorksheetLayout
+    let display: PageDisplay
 
     #if canImport(UIKit)
     var body: some View {
         TabView(selection: $session.selectedPage) {
             ForEach(session.pages) { page in
-                WorksheetPageView(page: page, layout: layout)
+                WorksheetPageView(page: page, layout: layout, display: display)
                     .tag(page.id)
             }
         }
@@ -77,8 +93,12 @@ private struct PagedPagesView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                if let page = session.pages.indices.contains(session.index) ? session.pages[session.index] : nil {
-                    WorksheetPageView(page: page, layout: layout)
+                if session.pages.indices.contains(session.index) {
+                    WorksheetPageView(
+                        page: session.pages[session.index],
+                        layout: layout,
+                        display: display
+                    )
                 }
             }
             .frame(maxWidth: .infinity)
@@ -103,29 +123,44 @@ private struct PagedPagesView: View {
     #endif
 }
 
-/// One sheet of paper with the worksheet on it.
+/// One sheet of paper with the text on it.
 private struct WorksheetPageView: View {
     let page: WorksheetPage
     let layout: WorksheetLayout
+    let display: PageDisplay
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The margin above the grid, where the name of the text stands.
-            HStack(spacing: 6) {
-                if !page.title.isEmpty {
-                    Text(page.title)
-                        .font(.system(size: 12 * layout.scale, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
+            if !page.title.isEmpty {
+                Text(page.title)
+                    .font(.system(size: max(13, 14 * layout.scale), weight: .semibold))
+                    .foregroundStyle(WorksheetTheme.character.opacity(0.75))
+                    .padding(.horizontal, layout.margin * layout.scale)
+                    .padding(.top, layout.margin * layout.scale)
+                    .padding(.bottom, layout.readingLineSpacing)
             }
-            .frame(height: layout.margin * layout.scale)
-            .padding(.horizontal, layout.margin * layout.scale)
 
-            WorksheetView(worksheet: page.worksheet, layout: layout)
+            if display.showsGrid {
+                WorksheetView(worksheet: page.worksheet, layout: layout)
+            } else {
+                ReadingTextView(
+                    worksheet: page.worksheet,
+                    layout: layout,
+                    showsPinyin: display.showsPinyin,
+                    showsToneColors: display.showsToneColors
+                )
+                .frame(width: layout.readingColumnWidth, alignment: .leading)
+                .padding(.horizontal, side)
+                .padding(.bottom, layout.margin * layout.scale)
+            }
         }
         .frame(width: layout.paperSize.width * layout.scale, alignment: .top)
-        .background(WorksheetTheme.page)
+        .background(WorksheetTheme.paper)
+    }
+
+    /// The margin that centres the reading column on the page.
+    private var side: CGFloat {
+        max(0, (layout.paperSize.width * layout.scale - layout.readingColumnWidth) / 2)
     }
 }
 
@@ -133,7 +168,7 @@ private struct WorksheetPageView: View {
 private struct WorksheetEmptyView: View {
     var body: some View {
         ContentUnavailableView {
-            Label("No worksheet yet", systemImage: "character.book.closed")
+            Label("No text yet", systemImage: "character.book.closed")
         } description: {
             Text("Type or paste some Chinese, read a picture, or choose a text from the library.")
         }

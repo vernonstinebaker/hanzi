@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// The text the reader types, and the pictures they bring.
 ///
 /// The bar is a view of its own, so that typing in it does not re-evaluate
-/// the worksheet above it.
+/// the page above it.
 struct MobileTextInputView: View {
     @Bindable var model: WorksheetSession
     @Binding var pickedItem: PhotosPickerItem?
@@ -50,8 +50,8 @@ struct MobileTextInputView: View {
     }
 }
 
-/// The phone window: the worksheet fills the screen, the Chinese goes in at
-/// the bottom, and a page of Chinese can be photographed or picked from the
+/// The phone window: the text fills the screen, the Chinese goes in at the
+/// bottom, and a page of Chinese can be photographed or picked from the
 /// photo library.
 struct MobileContentView: View {
     @State private var model = WorksheetSession()
@@ -80,7 +80,7 @@ struct MobileContentView: View {
                         Button {
                             isShowingSettings = true
                         } label: {
-                            Label("Page Setup", systemImage: "printer")
+                            Label("Display", systemImage: "textformat.size")
                         }
                         if let data = model.pdfData() {
                             ShareLink(item: PDFShareItem(data: data), preview: SharePreview("Hanzi Worksheet")) {

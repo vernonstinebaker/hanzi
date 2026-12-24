@@ -2,92 +2,100 @@ import HanziCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The text the reader types, and what happened last.
+/// The text the reader types, in the toolbar.
 ///
 /// The field is a view of its own, so that typing in it does not re-evaluate
-/// the worksheet below it.
+/// the page below it.
 struct MacTextInputView: View {
     @Bindable var session: WorksheetSession
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Chinese text", text: $session.text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .font(.system(size: 15))
-                .lineLimit(1...4)
-                .onChange(of: session.text) { _, _ in session.rebuild() }
-                .frame(maxWidth: 560)
-
-            if !session.status.isEmpty {
-                Text(session.status)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(16)
+        TextField("Chinese text", text: $session.text)
+            .textFieldStyle(.roundedBorder)
+            .font(.system(size: 13))
+            .frame(width: 240)
+            .onChange(of: session.text) { _, _ in session.rebuild() }
     }
 }
 
-/// The Mac window: the Chinese goes in at the top, the worksheet comes out
-/// below, and a picture can be dropped on it.
+/// The Mac window: the text is read on the page, the display settings are in
+/// the inspector, and a picture can be dropped on it.
 struct MacContentView: View {
     @Bindable var session: WorksheetSession
     @Binding var isShowingSettings: Bool
     @Binding var isImporting: Bool
+    let printWorksheet: () -> Void
     @State private var isDropTargeted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MacTextInputView(session: session)
-            Divider()
-            output
-        }
-        .frame(minWidth: 720, minHeight: 520)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    isImporting = true
-                } label: {
-                    Label("Read a picture", systemImage: "photo.on.rectangle")
+        output
+            .frame(minWidth: 760, minHeight: 560)
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    MacTextInputView(session: session)
                 }
-                .help("Read Chinese from a picture")
 
-                Menu {
-                    ForEach(TextLibrary.builtIn) { document in
-                        Button(document.title) { session.choose(document) }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        isImporting = true
+                    } label: {
+                        Label("Read a picture", systemImage: "photo.on.rectangle")
                     }
-                    Divider()
-                    Button("Import a text file…") { isImporting = true }
-                } label: {
-                    Label("Texts", systemImage: "books.vertical")
-                }
-                .help("Choose a text to write out")
-            }
+                    .help("Read Chinese from a picture")
 
-            ToolbarItem(placement: .secondaryAction) {
-                Button {
-                    isShowingSettings = true
-                } label: {
-                    Label("Page Setup", systemImage: "printer")
+                    Menu {
+                        ForEach(TextLibrary.builtIn) { document in
+                            Button(document.title) { session.choose(document) }
+                        }
+                        Divider()
+                        Button("Import a text file…") { isImporting = true }
+                    } label: {
+                        Label("Texts", systemImage: "books.vertical")
+                    }
+                    .help("Choose a text to read")
+
+                    Button {
+                        printWorksheet()
+                    } label: {
+                        Label("Print", systemImage: "printer")
+                    }
+                    .help("Print the worksheet")
+
+                    Button {
+                        isShowingSettings.toggle()
+                    } label: {
+                        Label("Display", systemImage: "sidebar.right")
+                    }
+                    .help("Show the display settings")
                 }
-                .help("Choose the paper, the grid lines, and the size of the characters")
             }
-        }
-        .fileImporter(
-            isPresented: $isImporting,
-            allowedContentTypes: [.image, .plainText],
-            allowsMultipleSelection: false
-        ) { result in
-            if case .success(let urls) = result, let url = urls.first {
-                open(url)
+            .inspector(isPresented: $isShowingSettings) {
+                WorksheetSettingsView(session: session, showsDoneButton: false)
+                    .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
             }
-        }
-        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-            handleDrop(providers)
-        }
-        .sheet(isPresented: $isShowingSettings) {
-            WorksheetSettingsView(session: session)
-        }
+            .fileImporter(
+                isPresented: $isImporting,
+                allowedContentTypes: [.image, .plainText],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let url = urls.first {
+                    open(url)
+                }
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                handleDrop(providers)
+            }
+            .overlay(alignment: .bottom) {
+                if !session.status.isEmpty {
+                    Text(session.status)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 14)
+                }
+            }
     }
 
     private var output: some View {
@@ -95,7 +103,7 @@ struct MacContentView: View {
             .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
     }
 
-    /// Reads a file: a picture of Chinese, or a text to write out.
+    /// Reads a file: a picture of Chinese, or a text to read.
     private func open(_ url: URL) {
         switch url.pathExtension.lowercased() {
         case "png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp":

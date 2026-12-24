@@ -79,9 +79,10 @@ private final class PageRenderer {
         let top = layout.margin + cursor
         let left = layout.margin
 
-        // The cells themselves.
-        for (index, cell) in row.cells.enumerated() {
-            let x = left + CGFloat(index) * layout.cellWidth
+        // The cells themselves, and the punctuation written after the cell
+        // of the character it follows.
+        var x = left
+        for cell in row.cells {
             let rect = CGRect(
                 x: x,
                 y: layout.paperSize.height - top - layout.cellHeight,
@@ -95,11 +96,27 @@ private final class PageRenderer {
                 font: font(name: WorksheetFonts.characterFontName, size: layout.characterFontSize),
                 color: WorksheetTheme.character.drawingColor
             )
+            if !cell.trailing.isEmpty {
+                draw(
+                    text: cell.trailing,
+                    in: CGRect(
+                        x: rect.maxX,
+                        y: rect.minY,
+                        width: layout.punctuationWidth,
+                        height: layout.cellHeight * 0.6
+                    ),
+                    font: font(name: WorksheetFonts.characterFontName, size: layout.characterFontSize),
+                    color: WorksheetTheme.character.drawingColor,
+                    atLeft: true
+                )
+                x += layout.punctuationWidth
+            }
+            x += layout.cellWidth
         }
 
         // The pinyin, one under each cell.
-        for (index, cell) in row.cells.enumerated() {
-            let x = left + CGFloat(index) * layout.cellWidth
+        x = left
+        for cell in row.cells {
             draw(
                 text: cell.pinyin,
                 in: CGRect(
@@ -111,6 +128,7 @@ private final class PageRenderer {
                 font: font(name: WorksheetFonts.pinyinFontName, size: layout.pinyinFontSize),
                 color: WorksheetTheme.pinyin.drawingColor
             )
+            x += layout.cellWidth + (cell.trailing.isEmpty ? 0 : layout.punctuationWidth)
         }
 
         cursor += rowHeight

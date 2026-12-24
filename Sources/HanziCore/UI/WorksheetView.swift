@@ -17,7 +17,7 @@ public struct WorksheetCellView: View {
     public var body: some View {
         ZStack {
             Rectangle()
-                .fill(WorksheetTheme.page)
+                .fill(WorksheetTheme.paper)
                 .frame(width: layout.cellWidth, height: layout.cellHeight)
                 .overlay {
                     if layout.showsGridLines {
@@ -50,8 +50,9 @@ public struct WorksheetCellView: View {
 
 /// One worksheet row: the cells, then the pinyin written under them.
 ///
-/// The row is only as long as the text in it: there is no empty cell at the
-/// end of it.
+/// The row is only as long as the text in it, and the punctuation is written
+/// after the square of the character it follows: it has no square of its own,
+/// and it takes none of the room the pinyin needs.
 public struct WorksheetRowView: View {
     public let row: WorksheetRow
     /// The layout the row is drawn in.
@@ -67,6 +68,16 @@ public struct WorksheetRowView: View {
             HStack(spacing: 0) {
                 ForEach(row.cells, id: \.id) { cell in
                     WorksheetCellView(cell: cell, layout: layout)
+                    if !cell.trailing.isEmpty {
+                        Text(cell.trailing)
+                            .font(WorksheetFonts.character(size: layout.characterFontSize))
+                            .foregroundStyle(WorksheetTheme.character)
+                            .frame(
+                                width: layout.punctuationWidth,
+                                height: layout.cellHeight,
+                                alignment: .bottomLeading
+                            )
+                    }
                 }
             }
             HStack(spacing: 0) {
@@ -77,6 +88,10 @@ public struct WorksheetRowView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .frame(width: layout.cellWidth, height: layout.pinyinHeight)
+                    if !cell.trailing.isEmpty {
+                        Color.clear
+                            .frame(width: layout.punctuationWidth, height: layout.pinyinHeight)
+                    }
                 }
             }
         }
@@ -123,6 +138,5 @@ public struct WorksheetView: View {
         }
         .padding(.horizontal, layout.margin * layout.scale)
         .padding(.bottom, layout.margin * layout.scale)
-        .background(WorksheetTheme.page)
     }
 }

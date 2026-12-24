@@ -29,6 +29,9 @@ public enum WorksheetTheme {
     public static let character = Color(red: 0.10, green: 0.10, blue: 0.12)
     /// The colour of the page behind the worksheet.
     public static let page = Color.white
+    /// The colour of the page a text is read on: the warm off-white of a
+    /// book rather than the white of office paper.
+    public static let paper = Color(red: 0.98, green: 0.976, blue: 0.965)
     /// The colour of the empty practice cells.
     public static let empty = Color(red: 0.72, green: 0.72, blue: 0.74)
 }

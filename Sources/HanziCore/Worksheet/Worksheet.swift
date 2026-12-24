@@ -13,6 +13,20 @@ public struct WorksheetCell: Identifiable, Hashable, Sendable {
     public let isPolyphonic: Bool
     /// The text around the character.
     public let context: String
+    /// The punctuation written after the character.
+    ///
+    /// A comma or a full stop belongs to the character before it. It is
+    /// written with that character rather than in a cell of its own, so it
+    /// never stands alone at the start of a row, and it does not reserve the
+    /// room a character needs for its pinyin.
+    public var trailing: String = ""
+}
+
+/// A line of the text, as it is read: the characters with the punctuation
+/// that follows each of them.
+public struct WorksheetLine: Identifiable, Hashable, Sendable {
+    public let id: Int
+    public let cells: [WorksheetCell]
 }
 
 /// A run of cells, one worksheet row.
@@ -39,6 +53,9 @@ public struct WorksheetGroup: Identifiable, Hashable, Sendable {
 /// A finished worksheet, ready to render.
 public struct Worksheet: Hashable, Sendable {
     public let groups: [WorksheetGroup]
+    /// The text as it is read: one line for each line of the text, with the
+    /// punctuation written after the character it follows.
+    public let lines: [WorksheetLine]
     public let characters: [AnnotatedCharacter]
     /// The text the worksheet was built from.
     public let source: String
@@ -108,55 +125,113 @@ public struct WorksheetBuilder: Sendable {
                 return WorksheetGroup(id: groupIndex, group: group, rows: rows)
             }
 
-        return Worksheet(groups: groups, characters: chinese, source: text)
+        return Worksheet(
+            groups: groups,
+            lines: lines(of: annotated).enumerated().map { WorksheetLine(id: $0.offset, cells: $0.element) },
+            characters: chinese,
+            source: text
+        )
+    }
+
+    /// Reads every character of the text, with the reading chosen for it.
+    ///
+    /// Reading the text is the slow part of laying it out, so a reader that
+    /// lays the same text out again keeps what it has read.
+    public func annotate(_ text: String) -> [AnnotatedCharacter] {
+        resolver.annotate(text)
     }
 
     /// Builds a worksheet that keeps the source order, with the punctuation.
+    public func buildUngrouped(from text: String) -> Worksheet {
+        worksheet(from: annotate(text), source: text)
+    }
+
+    /// Builds a worksheet from characters that have already been read.
     ///
     /// The rows are cut to the width of the paper, and a line of the text
     /// starts a new row, so the shape of the text is kept. No cell is left
     /// empty: a row is only as long as the text in it.
-    public func buildUngrouped(from text: String) -> Worksheet {
-        let annotated = resolver.annotate(text)
+    public func worksheet(
+        from annotated: [AnnotatedCharacter],
+        charactersPerRow: Int? = nil,
+        source: String = ""
+    ) -> Worksheet {
+        let perRow = charactersPerRow ?? self.charactersPerRow
         let chinese = annotated.filter { $0.syllable != nil }
+        let lines = lines(of: annotated)
 
+        // The rows of the worksheet are cut from the lines, to the width of
+        // the paper. A punctuation mark takes half the room of a character,
+        // so a row with commas holds fewer squares.
         var rows: [[WorksheetCell]] = []
-        var row: [WorksheetCell] = []
-
-        for item in annotated {
-            // A line of the text starts a new row.
-            if item.character.isNewline {
-                if !row.isEmpty {
+        for line in lines {
+            var row: [WorksheetCell] = []
+            var used = 0.0
+            for cell in line {
+                row.append(cell)
+                used += 1 + Double(cell.trailing.count) * 0.5
+                if used >= Double(perRow) {
                     rows.append(row)
                     row = []
+                    used = 0
                 }
-                continue
             }
-            // The Chinese and the punctuation are written out. The pinyin
-            // Vision reads above the characters, and the spaces it leaves
-            // between the cells, are not.
-            guard item.syllable != nil || item.character.isChinesePunctuation else { continue }
-            row.append(WorksheetCell(
-                id: item.id,
-                character: item.character,
-                pinyin: item.syllable?.spelling ?? "",
-                syllable: item.syllable,
-                isPolyphonic: item.isPolyphonic,
-                context: item.context
-            ))
-            if row.count == charactersPerRow {
-                rows.append(row)
-                row = []
-            }
+            if !row.isEmpty { rows.append(row) }
         }
-        if !row.isEmpty { rows.append(row) }
 
         // The worksheet keeps the source order, so it is not filed under any
         // medial.
         let group = WorksheetGroup(id: 0, group: .plain, rows: rows.enumerated().map { rowIndex, cells in
             WorksheetRow(id: rowIndex, cells: cells)
         })
-        return Worksheet(groups: [group], characters: chinese, source: text)
+        return Worksheet(
+            groups: [group],
+            lines: lines.enumerated().map { WorksheetLine(id: $0.offset, cells: $0.element) },
+            characters: chinese,
+            source: source
+        )
+    }
+
+    /// The lines of the text, with the punctuation written after the
+    /// character it follows.
+    ///
+    /// The Chinese and the punctuation are written out. The pinyin Vision
+    /// reads above the characters, and the spaces it leaves between the
+    /// cells, are not.
+    private func lines(of annotated: [AnnotatedCharacter]) -> [[WorksheetCell]] {
+        var lines: [[WorksheetCell]] = []
+        var line: [WorksheetCell] = []
+
+        for item in annotated {
+            // A line of the text ends the line of the worksheet.
+            if item.character.isNewline {
+                if !line.isEmpty {
+                    lines.append(line)
+                    line = []
+                }
+                continue
+            }
+            if item.syllable != nil {
+                line.append(WorksheetCell(
+                    id: item.id,
+                    character: item.character,
+                    pinyin: item.syllable?.spelling ?? "",
+                    syllable: item.syllable,
+                    isPolyphonic: item.isPolyphonic,
+                    context: item.context
+                ))
+            } else if item.character.isChinesePunctuation {
+                // A comma belongs to the character before it, even when a
+                // line break falls between them.
+                if !line.isEmpty {
+                    line[line.count - 1].trailing += String(item.character)
+                } else if let last = lines.indices.last, !lines[last].isEmpty {
+                    lines[last][lines[last].count - 1].trailing += String(item.character)
+                }
+            }
+        }
+        if !line.isEmpty { lines.append(line) }
+        return lines
     }
 
     /// The same builder, with a different number of characters on a row.

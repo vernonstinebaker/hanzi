@@ -35,6 +35,12 @@ public final class WorksheetSession {
     private let builder: WorksheetBuilder
     private let reader: WorksheetReader
     private let store: SettingsStore
+    /// The reading of every character of every page.
+    ///
+    /// Reading the text is slow, and laying it out again does not need it
+    /// read again: a change of paper or of character size only cuts the rows
+    /// a different way.
+    private var annotatedPages: [[AnnotatedCharacter]] = []
 
     public init(
         text: String = "天下田鸟家小桥片",
@@ -48,6 +54,7 @@ public final class WorksheetSession {
         self.store = store
         self.settings = store.load()
         self.document = TextDocument.make(id: "typed", title: "", text: text)
+        annotatePages()
         buildWorksheets()
     }
 
@@ -84,6 +91,7 @@ public final class WorksheetSession {
     public func rebuild() {
         document = TextDocument.make(id: "typed", title: "", text: text)
         index = 0
+        annotatePages()
         buildWorksheets()
         if worksheet?.isEmpty == true { status = "" }
     }
@@ -97,6 +105,7 @@ public final class WorksheetSession {
     public func choose(_ document: TextDocument) {
         self.document = document
         index = 0
+        annotatePages()
         buildWorksheets()
         status = ""
     }
@@ -184,12 +193,17 @@ public final class WorksheetSession {
     /// rows are cut to fit the paper, and nothing is moved to another row.
     private func buildWorksheets() {
         let rowBuilder = builder.withCharactersPerRow(layout.cellsPerRow)
-        pages = document.pages.map { page in
+        pages = document.pages.enumerated().map { number, page in
             WorksheetPage(
                 id: page.id,
                 title: page.title,
-                worksheet: rowBuilder.buildUngrouped(from: page.text)
+                worksheet: rowBuilder.worksheet(from: annotatedPages[number])
             )
         }
+    }
+
+    /// Reads every character of every page.
+    private func annotatePages() {
+        annotatedPages = document.pages.map { builder.annotate($0.text) }
     }
 }
