@@ -184,6 +184,25 @@ struct WorksheetSessionTests {
         #expect(store.load().paperSize == .a5)
     }
 
+    @Test("the window is named after the text and the page")
+    func theWindowIsNamedAfterTheText() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+
+        #expect(session.windowTitle == "道德经 · 第1章")
+
+        session.turnToNextPage()
+
+        #expect(session.windowTitle == "道德经 · 第2章")
+    }
+
+    @Test("a text that was typed has no name of its own")
+    func aTypedTextHasNoName() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(session.windowTitle == "Untitled Document")
+    }
+
     /// A store of its own, so that no two tests share their settings, and
     /// the settings of a reader are never touched.
     private func makeStore() -> SettingsStore {

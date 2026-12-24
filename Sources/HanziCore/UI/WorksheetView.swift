@@ -34,7 +34,7 @@ public struct WorksheetCellView: View {
                             path.move(to: CGPoint(x: 0, y: layout.cellHeight / 2))
                             path.addLine(to: CGPoint(x: layout.cellWidth, y: layout.cellHeight / 2))
                         }
-                        .stroke(WorksheetTheme.grid.opacity(0.55), style: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
+                        .stroke(WorksheetTheme.grid.opacity(0.45), style: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
                     }
                 }
 

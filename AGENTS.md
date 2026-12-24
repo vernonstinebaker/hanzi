@@ -42,7 +42,11 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   own, it keeps no room for a pinyin it does not have, and it never opens a row.
 - **The window:** the Mac keeps the text field in the toolbar, its actions on the trailing side, and
   the display settings in an inspector (`.inspector(isPresented:)`); the View menu carries the same
-  toggles. The phone keeps the input in a bar at the bottom and the settings in a sheet.
+  toggles. The window is named after the text and the page being read
+  (`WorksheetSession.windowTitle`), never after the settings: the settings view sets no title of its
+  own, and the sheet on the phone names itself. The inspector pane is opaque, so that nothing behind
+  the window can colour the edge between the page and the settings, and it only carries the worksheet
+  section while the squares are on. No border between the page and the inspector is drawn by hand.
 - **SwiftUI guidance:** the views follow Apple's guidance in `~/.agents/skills/swiftui-specialist`:
   every `ForEach` element has a stable identity of its own (never the offset), every section is a
   view type of its own, bindings are made from key paths rather than closures, and a name the reader
@@ -62,8 +66,14 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 - **OCR:** Vision `VNRecognizeTextRequest`, `.accurate`, `zh-Hans` and `zh-Hant`,
   `minimumTextHeight = 0.01`. On-device, no network, no third-party service.
 - **Appearance:** characters in `Kaiti SC` when the system has it, with a system
-  fallback; pinyin under each character in a rounded system face. Grid green
-  `#C8DACA`, white page. No margin labels: no medial, no 介音.
+  fallback; pinyin under each character in a rounded system face. The page a text is read on is the
+  warm `#FAF8F5`; the lines of the grid are the quiet green `#CCE0CC`; the PDF that is printed stays
+  white. The pinyin of the reading column is black at 55%, so the character is what the eye lands on.
+  No margin labels: no medial, no 介音.
+- **The page is a sheet:** a page is drawn as tall as the paper it will be printed on, with rounded
+  corners and a soft shadow, on a canvas that leaves room around it (`WorksheetPagesView.canvasPadding`).
+  In `Turn pages` the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is
+  fitted to the width and the pages run down one scroll.
 - **Printing:** the Mac prints through the system print panel (PDFKit's
   `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
   PDF. There is no separate export button, because printing is the way a worksheet leaves the

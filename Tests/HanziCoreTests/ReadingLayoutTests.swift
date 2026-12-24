@@ -45,4 +45,20 @@ struct ReadingLayoutTests {
         // The page of a book is not a sheet of office paper.
         #expect(WorksheetTheme.paper != WorksheetTheme.page)
     }
+
+    @Test("a clause is set off from the character that follows it")
+    func aClauseIsSetOff() {
+        let layout = WorksheetLayout.standard
+
+        // The gap after a comma or a full stop is bigger than the gap
+        // between two characters of a word.
+        #expect(layout.readingClauseSpacing > layout.readingSpacing)
+    }
+
+    @Test("the lines of a page are further apart than the characters of one")
+    func theLinesAreFurtherApart() {
+        let layout = WorksheetLayout.standard
+
+        #expect(layout.readingLineSpacing >= layout.characterFontSize * 0.6)
+    }
 }

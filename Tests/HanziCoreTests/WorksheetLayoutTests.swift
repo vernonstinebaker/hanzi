@@ -46,4 +46,31 @@ struct WorksheetLayoutTests {
         #expect(small.cellWidth < layout.cellWidth)
         #expect(small.cellsPerRow == layout.cellsPerRow)
     }
+
+    @Test("the rows have room between them")
+    func theRowsHaveRoomBetweenThem() {
+        let layout = WorksheetLayout.standard
+
+        // The pinyin of a row belongs to the characters above it: the gap
+        // down to the next row is bigger than the line of pinyin itself.
+        #expect(layout.rowSpacing >= 12)
+    }
+
+    @Test("the whole sheet can be drawn to fit a window")
+    func theSheetCanBeDrawnToFitAWindow() {
+        let layout = WorksheetLayout(paperSize: .a4)
+
+        let small = layout.scaled(toFit: CGSize(width: 400, height: 300))
+
+        #expect(small.paperSize.width * small.scale <= 400)
+        #expect(small.paperSize.height * small.scale <= 300)
+        #expect(small.cellsPerRow == layout.cellsPerRow)
+    }
+
+    @Test("a sheet is never drawn larger than the paper")
+    func aSheetIsNeverDrawnLarger() {
+        let layout = WorksheetLayout(paperSize: .a4)
+
+        #expect(layout.scaled(toFit: CGSize(width: 4000, height: 4000)).scale == 1)
+    }
 }

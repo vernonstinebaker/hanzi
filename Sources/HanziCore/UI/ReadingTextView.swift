@@ -90,13 +90,16 @@ struct ReadingUnitView: View {
                 )
                 .opacity(showsPinyin && !cell.pinyin.isEmpty ? 1 : 0)
         }
+        // The clause that ends with this character is set off from the one
+        // that follows it, the way the clauses of a line are read.
+        .padding(.trailing, cell.trailing.isEmpty ? 0 : layout.readingClauseSpacing)
     }
 
     /// The colour of the pinyin: the tone colour when the reader has asked
     /// for it, and otherwise the quiet grey that leaves the character the
     /// thing the eye lands on.
     private var pinyinColor: Color {
-        guard showsToneColors, let syllable = cell.syllable else { return .secondary }
+        guard showsToneColors, let syllable = cell.syllable else { return WorksheetTheme.readingPinyin }
         return ReadingTextView.toneColor(syllable.tone)
     }
 }

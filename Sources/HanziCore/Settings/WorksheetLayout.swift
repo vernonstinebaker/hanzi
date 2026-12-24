@@ -48,8 +48,13 @@ public struct WorksheetLayout: Sendable, Equatable {
     public var cellHeight: CGFloat { characterSize * scale }
     /// The height of the pinyin line under a row, as drawn.
     public var pinyinHeight: CGFloat { characterSize * 0.435 * scale }
+    /// The space left between two rows on the paper, in points.
+    ///
+    /// It is wider than the pinyin line under a row, so that the pinyin
+    /// belongs to the characters above it and not to the row below.
+    public var rowGap: CGFloat { 14 }
     /// The space left between two rows, as drawn.
-    public var rowSpacing: CGFloat { 8 * scale }
+    public var rowSpacing: CGFloat { rowGap * scale }
     /// The size of the character in its cell, as drawn.
     public var characterFontSize: CGFloat { characterSize * 0.6 * scale }
     /// The size of the pinyin, as drawn.
@@ -65,7 +70,9 @@ public struct WorksheetLayout: Sendable, Equatable {
     ///
     /// It is far larger than the space between a character and its own
     /// pinyin, so the eye pairs each syllable with the character above it.
-    public var readingLineSpacing: CGFloat { characterFontSize * 0.55 }
+    public var readingLineSpacing: CGFloat { characterFontSize * 0.7 }
+    /// The room after a clause, so that the eye reads the clauses of a line.
+    public var readingClauseSpacing: CGFloat { characterFontSize * 0.32 }
     /// The width of the reading column.
     public var readingColumnWidth: CGFloat { min(printableWidth, 720) * scale }
     /// The width a punctuation mark takes after the cell of its character.
@@ -78,7 +85,7 @@ public struct WorksheetLayout: Sendable, Equatable {
 
     /// The height of one row, with the pinyin under it, on the paper.
     public var rowHeight: CGFloat {
-        characterSize + characterSize * 0.435 + 8
+        characterSize + characterSize * 0.435 + rowGap
     }
 
     /// How many rows fit on a page of the paper.
@@ -93,13 +100,32 @@ public struct WorksheetLayout: Sendable, Equatable {
         return layout
     }
 
+    /// The smallest a sheet is drawn on the screen.
+    private static let smallestScale: CGFloat = 0.2
+
     /// The layout drawn to fit a width on the screen.
     ///
     /// The layout keeps the same number of cells on a row: the page is drawn
     /// smaller, not with more of it.
     public func scaled(toFit width: CGFloat) -> WorksheetLayout {
         var layout = self
-        layout.scale = min(1, width / paperSize.width)
+        layout.scale = min(1, max(Self.smallestScale, width / paperSize.width))
+        return layout
+    }
+
+    /// The layout drawn to fit a size on the screen: the whole sheet is seen.
+    ///
+    /// The sheet keeps the shape of the paper, so a page that is turned to
+    /// is seen whole, with the canvas around it.
+    public func scaled(toFit size: CGSize) -> WorksheetLayout {
+        var layout = self
+        layout.scale = min(
+            1,
+            max(
+                Self.smallestScale,
+                min(size.width / paperSize.width, size.height / paperSize.height)
+            )
+        )
         return layout
     }
 }

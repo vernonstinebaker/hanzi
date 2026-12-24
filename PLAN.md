@@ -18,11 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 16` (the reading app)
-- Current objective: The app reads a text first and writes a worksheet second: the characters on a
-  warm page with the pinyin under them, and the squares of the worksheet as a mode the reader turns on.
-- Next recommended action: Read a long text through the app on both platforms, and try the practice
-  worksheet, the tone colours, and the size slider against a printed sheet.
+- Current phase: `Phase 17` (the sheet of paper)
+- Current objective: The page is a sheet of paper that floats on a canvas, the window is named after
+  the text, and the inspector only sets up what the reader is looking at.
+- Next recommended action: Read a long text through the app on both platforms, print a sheet from
+  the Mac, and check the print panel after a relaunch through LaunchServices.
 
 ## Deliverables
 
@@ -228,6 +228,25 @@ Phase status: `[x]` completed
       a sheet
 - [x] The pinyin is muted, or coloured by its tone when the reader asks for it
 - [x] 124 tests green; mutation checks on the punctuation and the reading layout
+
+## Phase 17. The sheet of paper
+
+Phase status: `[x]` completed
+
+- [x] The page is a sheet of the paper that was chosen: as tall as the paper, with rounded corners
+      and a soft shadow, floating on a canvas with room around it
+- [x] A page that is turned to is fitted to the window, so that the whole sheet is seen
+- [x] The window is named after the text and the page (道德经 · 第1章), not after the settings
+- [x] The inspector is the native one and opaque, with room in it; the worksheet section is only
+      there when the squares are on
+- [x] The paper is `#FAF8F5`, the lines of the grid are quieter, the rows have more room between
+      them, and the heading of a page is bigger and starts where the first square starts
+- [x] The reading column sets its clauses off, mutes the pinyin to black at 55%, and opens its lines
+- [x] The shadow belongs to the sheet and not to the text written on it; a page with no heading of
+      its own still starts below the margin, and a short row starts at the left margin
+- [x] 138 tests green with `swift test`, 127 of them on the iOS simulator; mutation checks on the row
+      gap, the fit, the clause spacing, the line spacing, the paper, the grid, the pinyin, the sheet,
+      the corners, the margins, and the name of the window
 
 ## Phase 15. The sheet as it should be written
 

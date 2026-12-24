@@ -173,7 +173,7 @@ private final class PageRenderer {
         context.stroke(rect.insetBy(dx: 0.5, dy: 0.5))
 
         context.saveGState()
-        context.setStrokeColor(WorksheetTheme.grid.drawingColor.copy(alpha: 0.55)!)
+        context.setStrokeColor(WorksheetTheme.grid.drawingColor.copy(alpha: 0.45)!)
         context.setLineWidth(0.5)
         context.setLineDash(phase: 0, lengths: [2, 2])
         context.move(to: CGPoint(x: rect.midX, y: rect.minY))

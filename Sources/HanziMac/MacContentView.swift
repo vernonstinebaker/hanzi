@@ -10,10 +10,11 @@ struct MacTextInputView: View {
     @Bindable var session: WorksheetSession
 
     var body: some View {
-        TextField("Chinese text", text: $session.text)
+        TextField("Type or paste Chinese…", text: $session.text)
             .textFieldStyle(.roundedBorder)
             .font(.system(size: 13))
-            .frame(width: 240)
+            .frame(width: 320)
+            .help("Type or paste the Chinese text to read")
             .onChange(of: session.text) { _, _ in session.rebuild() }
     }
 }
@@ -30,6 +31,9 @@ struct MacContentView: View {
     var body: some View {
         output
             .frame(minWidth: 760, minHeight: 560)
+            // The window is named after the text being read, not after the
+            // settings beside it.
+            .navigationTitle(session.windowTitle)
             .toolbar {
                 ToolbarItem(placement: .navigation) {
                     MacTextInputView(session: session)
@@ -72,6 +76,9 @@ struct MacContentView: View {
             .inspector(isPresented: $isShowingSettings) {
                 WorksheetSettingsView(session: session, showsDoneButton: false)
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
+                    // The pane is opaque, so that nothing behind the window
+                    // can colour the edge between the page and the settings.
+                    .background(Color(nsColor: .windowBackgroundColor))
             }
             .fileImporter(
                 isPresented: $isImporting,

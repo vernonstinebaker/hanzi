@@ -22,65 +22,20 @@ public struct WorksheetSettingsView: View {
 
     public var body: some View {
         Form {
-            Section("Paper") {
-                Picker("Paper", selection: $session.settings.paperSize) {
-                    ForEach(PaperSize.allCases) { paper in
-                        Text(paper.name).tag(paper)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+            PaperSection(session: session)
+            DisplaySection(session: session)
+
+            // The squares are only set up when the reader is writing in them.
+            if session.settings.showsGrid {
+                WorksheetSection(session: session, characterSize: $characterSize)
             }
 
-            Section("Display") {
-                Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
-                Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
-                Toggle("Tone colours", isOn: $session.settings.showsToneColors)
-            }
-
-            Section("Worksheet") {
-                Toggle("Show grid lines", isOn: $session.settings.showsGridLines)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Character size")
-                        Spacer()
-                        Text("\(Int(characterSize)) pt")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(
-                        value: $characterSize,
-                        in: WorksheetLayout.characterSizeRange,
-                        step: 2,
-                        onEditingChanged: { editing in
-                            // The pages are laid out again when the drag
-                            // ends, not at every step of it.
-                            if !editing { session.settings.characterSize = characterSize }
-                        }
-                    )
-                }
-
-                LabeledContent("Across the page", value: "\(preview.cellsPerRow)")
-                LabeledContent("Rows on a page", value: "\(preview.rowsPerPage)")
-            }
-
-            Section("Pages") {
-                Picker("Show", selection: $session.settings.navigation) {
-                    ForEach(NavigationMode.allCases) { mode in
-                        Text(mode.name).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-
-                #if os(macOS)
-                Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
-                #endif
-            }
+            PagesSection(session: session)
         }
         .formStyle(.grouped)
-        .navigationTitle("Page Setup")
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+        .frame(minWidth: 300, minHeight: 280)
         .toolbar {
             if showsDoneButton {
                 ToolbarItem(placement: .confirmationAction) {
@@ -89,8 +44,80 @@ public struct WorksheetSettingsView: View {
                 }
             }
         }
-        .frame(minWidth: 300, minHeight: 280)
         .onAppear { characterSize = session.settings.characterSize }
+    }
+}
+
+/// The paper the worksheet is printed on.
+private struct PaperSection: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        Section("Paper") {
+            Picker("Paper", selection: $session.settings.paperSize) {
+                ForEach(PaperSize.allCases) { paper in
+                    Text(paper.name).tag(paper)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+        }
+    }
+}
+
+/// What a page shows: the pinyin, the squares, the colours of the tones.
+private struct DisplaySection: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        Section("Display") {
+            Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
+            Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
+            Toggle("Tone colours", isOn: $session.settings.showsToneColors)
+        }
+    }
+}
+
+/// The squares of the worksheet: their lines, and how big they are.
+private struct WorksheetSection: View {
+    @Bindable var session: WorksheetSession
+    @Binding var characterSize: CGFloat
+
+    var body: some View {
+        Section("Worksheet") {
+            Toggle("Show grid lines", isOn: $session.settings.showsGridLines)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Character size")
+                    Spacer()
+                    Text("\(Int(characterSize)) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(
+                    value: $characterSize,
+                    in: WorksheetLayout.characterSizeRange,
+                    step: 2,
+                    onEditingChanged: { editing in
+                        // The pages are laid out again when the drag
+                        // ends, not at every step of it.
+                        if !editing { session.settings.characterSize = characterSize }
+                    }
+                )
+                .controlSize(.small)
+            }
+
+            LabeledContent("Across the page") {
+                Text("\(preview.cellsPerRow)")
+                    .monospacedDigit()
+            }
+            LabeledContent("Rows on a page") {
+                Text("\(preview.rowsPerPage)")
+                    .monospacedDigit()
+            }
+        }
     }
 
     /// The layout the chosen size would make, before it is set.
@@ -100,5 +127,27 @@ public struct WorksheetSettingsView: View {
             characterSize: characterSize,
             showsGridLines: session.settings.showsGridLines
         )
+    }
+}
+
+/// How the pages are shown.
+private struct PagesSection: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        Section("Pages") {
+            Picker("Show", selection: $session.settings.navigation) {
+                ForEach(NavigationMode.allCases) { mode in
+                    Text(mode.name).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+
+            #if os(macOS)
+            Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
+            #endif
+        }
     }
 }

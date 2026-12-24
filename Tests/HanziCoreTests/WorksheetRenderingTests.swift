@@ -151,6 +151,111 @@ struct WorksheetRenderingTests {
         #expect(bitmap.hasInkAnywhere())
     }
 
+
+    // MARK: - The sheet
+
+    @Test("a page is a sheet of paper, not a strip of it")
+    func aPageIsASheetOfPaper() throws {
+        let page = WorksheetPage(
+            id: 0,
+            title: "第1章",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+        let layout = WorksheetLayout.standard
+        let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay()))
+
+        let sheet = try #require(bitmap.paperBounds())
+
+        // Two characters would fill a strip: the page is the whole sheet.
+        #expect(abs(sheet.width - layout.paperSize.width) < 3)
+        #expect(sheet.height >= layout.paperSize.height - 3)
+    }
+
+    @Test("the corners of the sheet are rounded")
+    func theCornersOfTheSheetAreRounded() throws {
+        let page = WorksheetPage(
+            id: 0,
+            title: "",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+        let bitmap = render(WorksheetPageView(page: page, layout: .standard, display: PageDisplay()))
+
+        let sheet = try #require(bitmap.paperBounds())
+
+        // The very corner of the sheet is cut away.
+        #expect(!bitmap.isPaper(x: sheet.x + 0.5, y: sheet.y + 0.5))
+        // A little way in, the paper is there.
+        #expect(bitmap.isPaper(x: sheet.x + 20, y: sheet.y + 20))
+    }
+
+    @Test("the sheet leaves a margin above the text")
+    func theSheetLeavesAMarginAboveTheText() throws {
+        let page = WorksheetPage(
+            id: 0,
+            title: "",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+        let layout = WorksheetLayout.standard
+        let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay(showsGrid: true)))
+        let sheet = try #require(bitmap.paperBounds())
+
+        // Nothing is written in the margin at the top of the sheet.
+        let top = Rect(x: sheet.x, y: sheet.y, width: sheet.width, height: layout.margin - 6)
+        #expect(!bitmap.hasInk(in: top))
+        #expect(!bitmap.hasGreen(in: top))
+    }
+
+    @Test("the text of a short page starts at the left margin")
+    func theTextStartsAtTheLeftMargin() throws {
+        let page = WorksheetPage(
+            id: 0,
+            title: "",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+        let layout = WorksheetLayout.standard
+        let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay(showsGrid: true)))
+        let sheet = try #require(bitmap.paperBounds())
+
+        // The margin at the left of the sheet is left plain…
+        let margin = Rect(x: sheet.x, y: sheet.y, width: layout.margin - 6, height: sheet.height)
+        #expect(!bitmap.hasGreen(in: margin))
+        #expect(!bitmap.hasInk(in: margin))
+
+        // …and the first square starts where the margin ends.
+        let firstSquare = Rect(x: sheet.x + layout.margin - 2, y: sheet.y, width: 8, height: sheet.height)
+        #expect(bitmap.hasGreen(in: firstSquare))
+    }
+
+    @Test("the paper is the warm off-white of a book")
+    func thePaperIsWarmOffWhite() {
+        let (r, g, b) = components(WorksheetTheme.paper)
+
+        // The colour is a token of the design: `#FAF8F5`, to the digit.
+        #expect(abs(r - 250.0 / 255) < 0.002)
+        #expect(abs(g - 248.0 / 255) < 0.002)
+        #expect(abs(b - 245.0 / 255) < 0.002)
+    }
+
+    @Test("the lines of the grid are quiet against the paper")
+    func theGridIsQuiet() {
+        let (r, g, b) = components(WorksheetTheme.grid)
+        let paper = components(WorksheetTheme.paper)
+
+        // The border of a square sits close to the paper it is drawn on: the
+        // squares are there to write in, not to shout.
+        #expect(abs(r - paper.r) < 0.19)
+        #expect(abs(g - paper.g) < 0.12)
+        #expect(abs(b - paper.b) < 0.19)
+    }
+
+    @Test("the pinyin of the reading column is muted")
+    func theReadingPinyinIsMuted() {
+        let (r, g, b, a) = rgba(WorksheetTheme.readingPinyin)
+
+        #expect(r < 0.05 && g < 0.05 && b < 0.05)
+        #expect(abs(a - 0.55) < 0.02)
+    }
+
     // MARK: - The row
 
     @Test("the pinyin is written below the character")
@@ -219,15 +324,26 @@ struct WorksheetRenderingTests {
 
     /// The red, green, and blue of a colour, in the sRGB space.
     private func components(_ color: Color) -> (r: Double, g: Double, b: Double) {
+        let (r, g, b, _) = rgba(color)
+        return (r, g, b)
+    }
+
+    /// The red, green, blue, and alpha of a colour, in the sRGB space.
+    private func rgba(_ color: Color) -> (r: Double, g: Double, b: Double, a: Double) {
         #if canImport(UIKit)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
-        return (Double(r), Double(g), Double(b))
+        return (Double(r), Double(g), Double(b), Double(a))
         #elseif canImport(AppKit)
         let converted = NSColor(color).usingColorSpace(.sRGB) ?? .white
-        return (Double(converted.redComponent), Double(converted.greenComponent), Double(converted.blueComponent))
+        return (
+            Double(converted.redComponent),
+            Double(converted.greenComponent),
+            Double(converted.blueComponent),
+            Double(converted.alphaComponent)
+        )
         #else
-        return (0, 0, 0)
+        return (0, 0, 0, 1)
         #endif
     }
 
@@ -307,6 +423,37 @@ private struct Bitmap {
     func isRed(x: Double, y: Double) -> Bool {
         let (r, g, b, a) = at(x, y)
         return a > 200 && r > g + 25 && r > b + 15
+    }
+
+    /// Whether a pixel carries the warm paper of the sheet.
+    func isPaper(x: Double, y: Double) -> Bool {
+        let (r, g, b, a) = at(x, y)
+        return a > 200 && abs(r - 250) <= 8 && abs(g - 248) <= 8 && abs(b - 245) <= 8
+    }
+
+    /// The bounds of the pixels that carry the paper of the sheet.
+    func paperBounds() -> Rect? {
+        var minX = Double(width), minY = Double(height), maxX = -1.0, maxY = -1.0
+        for py in 0..<height {
+            for px in 0..<width {
+                let offset = (py * width + px) * 4
+                let r = Int(pixels[offset]), g = Int(pixels[offset + 1])
+                let b = Int(pixels[offset + 2]), a = Int(pixels[offset + 3])
+                guard a > 200, abs(r - 250) <= 8, abs(g - 248) <= 8, abs(b - 245) <= 8 else { continue }
+                let x = Double(px) / scale, y = Double(py) / scale
+                minX = min(minX, x)
+                minY = min(minY, y)
+                maxX = max(maxX, x)
+                maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= 0 else { return nil }
+        return Rect(
+            x: minX,
+            y: minY,
+            width: maxX - minX + 1 / scale,
+            height: maxY - minY + 1 / scale
+        )
     }
 
     /// Whether a pixel carries ink. A transparent pixel carries no colour at

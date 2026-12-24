@@ -1,6 +1,8 @@
 import SwiftUI
 #if os(macOS)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
 #endif
 
 extension Color {
@@ -22,7 +24,10 @@ extension Color {
 /// the worksheet is printed on.
 public enum WorksheetTheme {
     /// The green of the grid lines in a printed worksheet.
-    public static let grid = Color(red: 0.78, green: 0.86, blue: 0.78)
+    ///
+    /// The lines are quiet: the squares are there to be written in, and the
+    /// character is the thing the eye lands on.
+    public static let grid = Color(red: 0.80, green: 0.88, blue: 0.80)
     /// The colour of the pinyin written under each character.
     public static let pinyin = Color(red: 0.20, green: 0.20, blue: 0.22)
     /// The colour of the character in the cell.
@@ -30,8 +35,21 @@ public enum WorksheetTheme {
     /// The colour of the page behind the worksheet.
     public static let page = Color.white
     /// The colour of the page a text is read on: the warm off-white of a
-    /// book rather than the white of office paper.
-    public static let paper = Color(red: 0.98, green: 0.976, blue: 0.965)
+    /// book rather than the white of office paper, `#FAF8F5`.
+    public static let paper = Color(red: 250 / 255, green: 248 / 255, blue: 245 / 255)
+    /// The colour of the pinyin under a character of the reading column: it
+    /// sits back from the character it belongs to.
+    public static let readingPinyin = Color.black.opacity(0.55)
+    /// The colour of the canvas the sheet of paper lies on.
+    public static var canvas: Color {
+        #if os(macOS)
+        Color(nsColor: .underPageBackgroundColor)
+        #elseif canImport(UIKit)
+        Color(uiColor: .systemGroupedBackground)
+        #else
+        Color.gray.opacity(0.2)
+        #endif
+    }
     /// The colour of the empty practice cells.
     public static let empty = Color(red: 0.72, green: 0.72, blue: 0.74)
 }

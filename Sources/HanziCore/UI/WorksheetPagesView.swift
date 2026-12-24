@@ -2,14 +2,20 @@ import SwiftUI
 
 /// The pages of the text being written out.
 ///
-/// Every page is a sheet of paper: as wide as the paper the reader has
-/// chosen, and drawn smaller when the screen is narrower than the paper.
-/// In continuous mode every page is in one long scroll, with a short line
-/// between them. In paged mode one page is shown at a time: the reader turns
-/// the pages with the arrow keys on the Mac, or with a swipe on the phone.
+/// Every page is a sheet of paper: as wide and as tall as the paper the
+/// reader has chosen, and drawn smaller when the window is smaller than the
+/// paper. The sheet floats over the canvas with room around it. In continuous
+/// mode every page is in one long scroll, with a short line between them. In
+/// paged mode one page is shown at a time, whole: the reader turns the pages
+/// with the arrow keys on the Mac, or with a swipe on the phone.
 public struct WorksheetPagesView: View {
     /// The model the pages come from.
     @Bindable var session: WorksheetSession
+
+    /// The room between the sheet of paper and the edge of the canvas.
+    public static let canvasPadding: CGFloat = 40
+    /// The corner of the sheet of paper.
+    public static let sheetCornerRadius: CGFloat = 5
 
     public init(session: WorksheetSession) {
         self.session = session
@@ -17,31 +23,41 @@ public struct WorksheetPagesView: View {
 
     public var body: some View {
         GeometryReader { proxy in
-            content(layout: session.layout.scaled(toFit: proxy.size.width))
+            content(in: proxy.size)
         }
+        .background(WorksheetTheme.canvas)
     }
 
     /// The pages, or the reason there are none.
     @ViewBuilder
-    private func content(layout: WorksheetLayout) -> some View {
+    private func content(in size: CGSize) -> some View {
         if session.pages.contains(where: { !$0.worksheet.isEmpty }) {
             switch session.navigation {
             case .continuous:
                 ContinuousPagesView(
                     session: session,
-                    layout: layout,
+                    layout: session.layout.scaled(toFit: room(in: size).width),
                     display: PageDisplay(session.settings)
                 )
             case .paged:
                 PagedPagesView(
                     session: session,
-                    layout: layout,
-                    display: PageDisplay(session.settings)
+                    layout: session.layout.scaled(toFit: room(in: size)),
+                    display: PageDisplay(session.settings),
+                    room: room(in: size)
                 )
             }
         } else {
             WorksheetEmptyView()
         }
+    }
+
+    /// The room a sheet has on a canvas of that size.
+    private func room(in size: CGSize) -> CGSize {
+        CGSize(
+            width: max(1, size.width - Self.canvasPadding * 2),
+            height: max(1, size.height - Self.canvasPadding * 2)
+        )
     }
 }
 
@@ -69,21 +85,26 @@ private struct ContinuousPagesView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            .padding(WorksheetPagesView.canvasPadding)
         }
     }
 }
 
-/// One page at a time.
+/// One page at a time, whole.
 private struct PagedPagesView: View {
     @Bindable var session: WorksheetSession
     let layout: WorksheetLayout
     let display: PageDisplay
+    /// The room the sheet has on the canvas.
+    let room: CGSize
 
     #if canImport(UIKit)
     var body: some View {
         TabView(selection: $session.selectedPage) {
             ForEach(session.pages) { page in
                 WorksheetPageView(page: page, layout: layout, display: display)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(WorksheetPagesView.canvasPadding)
                     .tag(page.id)
             }
         }
@@ -101,7 +122,10 @@ private struct PagedPagesView: View {
                     )
                 }
             }
-            .frame(maxWidth: .infinity)
+            // The sheet is centred on the canvas when it is smaller than the
+            // window, and scrolls when it is taller.
+            .frame(maxWidth: .infinity, minHeight: room.height, alignment: .center)
+            .padding(WorksheetPagesView.canvasPadding)
         }
         .focusable()
         .onKeyPress(.leftArrow) {
@@ -124,20 +148,33 @@ private struct PagedPagesView: View {
 }
 
 /// One sheet of paper with the text on it.
-private struct WorksheetPageView: View {
+struct WorksheetPageView: View {
     let page: WorksheetPage
     let layout: WorksheetLayout
     let display: PageDisplay
 
     var body: some View {
+        text
+            // The text starts at the margin of the sheet, however short it is.
+            .frame(width: layout.paperSize.width * layout.scale, alignment: .topLeading)
+            // The page is a sheet of paper, not a strip of one: a text that
+            // is shorter than the paper leaves the rest of the sheet empty.
+            .frame(minHeight: layout.paperSize.height * layout.scale, alignment: .topLeading)
+            .clipShape(sheet)
+            .background {
+                // The shadow belongs to the sheet itself, so that it is the
+                // sheet that casts it and not the text written on it.
+                sheet
+                    .fill(WorksheetTheme.paper)
+                    .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+            }
+    }
+
+    /// The text of the page, with the margins of the sheet around it.
+    private var text: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !page.title.isEmpty {
-                Text(page.title)
-                    .font(.system(size: max(13, 14 * layout.scale), weight: .semibold))
-                    .foregroundStyle(WorksheetTheme.character.opacity(0.75))
-                    .padding(.horizontal, layout.margin * layout.scale)
-                    .padding(.top, layout.margin * layout.scale)
-                    .padding(.bottom, layout.readingLineSpacing)
+                PageHeading(title: page.title, layout: layout)
             }
 
             if display.showsGrid {
@@ -154,13 +191,37 @@ private struct WorksheetPageView: View {
                 .padding(.bottom, layout.margin * layout.scale)
             }
         }
-        .frame(width: layout.paperSize.width * layout.scale, alignment: .top)
-        .background(WorksheetTheme.paper)
+        // A page with no heading of its own still starts below the margin.
+        .padding(.top, page.title.isEmpty ? layout.margin * layout.scale : 0)
+    }
+
+    /// The shape of the sheet: the corners of a sheet of paper.
+    private var sheet: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: WorksheetPagesView.sheetCornerRadius,
+            style: .continuous
+        )
     }
 
     /// The margin that centres the reading column on the page.
     private var side: CGFloat {
         max(0, (layout.paperSize.width * layout.scale - layout.readingColumnWidth) / 2)
+    }
+}
+
+/// The heading of a page: the chapter it holds.
+struct PageHeading: View {
+    let title: String
+    let layout: WorksheetLayout
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: max(15, 17 * layout.scale), weight: .semibold))
+            .foregroundStyle(WorksheetTheme.character.opacity(0.8))
+            // The heading starts where the first square of the grid starts.
+            .padding(.leading, layout.margin * layout.scale)
+            .padding(.top, layout.margin * layout.scale)
+            .padding(.bottom, max(20, 22 * layout.scale))
     }
 }
 

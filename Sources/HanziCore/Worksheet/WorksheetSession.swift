@@ -73,6 +73,15 @@ public final class WorksheetSession {
         pages.indices.contains(index) ? pages[index].title : nil
     }
 
+    /// The name of the window: the text being read, and the page of it.
+    public var windowTitle: String {
+        let name = document.title.isEmpty
+            ? String(localized: "Untitled Document")
+            : document.title
+        guard let pageTitle, !pageTitle.isEmpty, pageTitle != name else { return name }
+        return "\(name) · \(pageTitle)"
+    }
+
     /// The page being shown.
     ///
     /// Setting it turns to that page, keeping inside the text.

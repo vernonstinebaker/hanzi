@@ -22,6 +22,9 @@ printed on.
   squares to fill in.
 - **A page setup.** A4, Letter, A5, or Legal; the grid is fitted to the paper, the lines of the
   grid can be hidden, and the size of the characters can be changed — the rows follow it.
+- **A page is a sheet of paper.** It is as tall as the paper it will be printed on, it floats on a
+  canvas with room around it, and a page that is turned to is fitted to the window so the whole
+  sheet is seen. The window is named after the text and the page — 道德经 · 第1章.
 - **On-device OCR.** A photo of a Chinese page is read with Apple's Vision framework in
   Simplified or Traditional Chinese. Nothing leaves the machine.
 - **A text library.** The Dao De Jing comes with the app, one chapter to a page, and a text of

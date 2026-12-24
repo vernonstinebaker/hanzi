@@ -118,6 +118,7 @@ struct MobileContentView: View {
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
                 WorksheetSettingsView(session: model)
+                    .navigationTitle("Page Setup")
             }
         }
     }
