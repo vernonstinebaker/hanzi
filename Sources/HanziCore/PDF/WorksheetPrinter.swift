@@ -42,6 +42,20 @@ public enum WorksheetPrinter {
         return info
     }
 
+    /// Shows the system page setup panel, and returns the paper that was
+    /// chosen there, when a worksheet can be laid out on it.
+    ///
+    /// The panel is the one every Mac app uses. Hanzi lays worksheets out on
+    /// four papers, so a paper it does not know is not adopted.
+    @MainActor
+    public static func choosePaper() -> PaperSize? {
+        NSApp.runPageLayout(nil)
+        let size = NSPrintInfo.shared.paperSize
+        return PaperSize.allCases.first {
+            abs($0.size.width - size.width) < 1 && abs($0.size.height - size.height) < 1
+        }
+    }
+
     /// A print operation for the worksheet, with the system print panel in
     /// front of it.
     public static func printOperation(

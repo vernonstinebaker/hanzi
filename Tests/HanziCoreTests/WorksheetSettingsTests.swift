@@ -64,6 +64,38 @@ struct WorksheetSettingsTests {
         #expect(store.load().showsGridLines == false)
     }
 
+    @Test("the zoom is remembered")
+    func theZoomIsRemembered() {
+        let store = makeStore()
+        var settings = WorksheetSettings.standard
+        settings.zoom = 1.5
+
+        store.save(settings)
+
+        #expect(store.load().zoom == 1.5)
+    }
+
+    @Test("settings written before there was a zoom still load")
+    func oldSettingsStillLoad() throws {
+        let key = "hanzi.tests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: key))
+        // The settings as they were written before the page could be zoomed.
+        let old = """
+        {"navigation":"paged","swipesTurnPages":false,"paperSize":"letter",\
+        "characterSize":48,"showsGridLines":false,"showsGrid":true,\
+        "showsPinyin":false,"showsToneColors":true}
+        """
+        defaults.set(Data(old.utf8), forKey: key)
+
+        let settings = SettingsStore(defaults: defaults, key: key).load()
+
+        #expect(settings.paperSize == .letter)
+        #expect(settings.characterSize == 48)
+        #expect(settings.showsGrid)
+        #expect(!settings.showsPinyin)
+        #expect(settings.zoom == nil)
+    }
+
     /// A store of its own, so that no two tests share their settings.
     private func makeStore() -> SettingsStore {
         let key = "hanzi.tests." + UUID().uuidString

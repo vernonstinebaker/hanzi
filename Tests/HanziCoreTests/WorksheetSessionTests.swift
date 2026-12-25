@@ -2,6 +2,9 @@ import CoreGraphics
 import SwiftUI
 import Testing
 @testable import HanziCore
+#if os(macOS)
+import AppKit
+#endif
 
 @Suite("The worksheet session")
 @MainActor
@@ -217,5 +220,96 @@ struct WorksheetSessionTests {
         let data = try #require(session.pdfData())
 
         #expect(String(decoding: data.prefix(5), as: UTF8.self) == "%PDF-")
+    }
+
+    // MARK: - The zoom
+
+    @Test("the page is fitted to the window until it is zoomed")
+    func thePageIsFittedUntilZoomed() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(session.settings.zoom == nil)
+
+        session.zoomIn()
+        #expect(session.settings.zoom == 1.25)
+
+        session.zoomToActualSize()
+        #expect(session.settings.zoom == 1)
+
+        session.zoomToFit()
+        #expect(session.settings.zoom == nil)
+    }
+
+    @Test("the zoom stops at the biggest and the smallest page")
+    func theZoomStopsAtItsEnds() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        for _ in 0..<20 { session.zoomIn() }
+        #expect(session.settings.zoom == 4)
+
+        for _ in 0..<40 { session.zoomOut() }
+        #expect(session.settings.zoom == 0.25)
+    }
+
+    // MARK: - The files a reader brings in
+
+    @Test("a file is known by its extension")
+    func aFileIsKnownByItsExtension() {
+        #expect(TextImporter.kind(of: URL(fileURLWithPath: "/tmp/a.pdf")) == .pdf)
+        #expect(TextImporter.kind(of: URL(fileURLWithPath: "/tmp/a.DOCX")) == .word)
+        #expect(TextImporter.kind(of: URL(fileURLWithPath: "/tmp/a.jpg")) == .image)
+        #expect(TextImporter.kind(of: URL(fileURLWithPath: "/tmp/a.txt")) == .text)
+    }
+
+    @Test("a PDF is opened and the Chinese in it read")
+    func aPDFIsOpened() async throws {
+        let written = WorksheetSession(text: "天下田鸟", store: makeStore())
+        let data = try #require(written.pdfData())
+        let url = try write(data, as: "pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.worksheet?.characterCount == 4)
+        #expect(session.document.title == url.deletingPathExtension().lastPathComponent)
+    }
+
+    @Test("a text file is opened as it was written")
+    func aTextFileIsOpened() async throws {
+        let url = try write(Data("天下田鸟家小桥片".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.worksheet?.characterCount == 8)
+    }
+
+    #if os(macOS)
+    @Test("a Word document is opened and the Chinese in it read")
+    func aWordDocumentIsOpened() async throws {
+        let attributed = NSAttributedString(string: "天下田鸟家小桥片")
+        let data = try attributed.data(
+            from: NSRange(location: 0, length: attributed.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.docFormat]
+        )
+        let url = try write(data, as: "doc")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.worksheet?.characterCount == 8)
+    }
+    #endif
+
+    /// Writes a file to a place of its own, and takes it away afterwards.
+    private func write(_ data: Data, as ext: String) throws -> URL {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("hanzi-tests-" + UUID().uuidString)
+            .appendingPathExtension(ext)
+        try data.write(to: url)
+        return url
     }
 }

@@ -38,6 +38,9 @@ public struct WorksheetSettings: Sendable, Equatable, Codable {
     public var showsPinyin: Bool
     /// Whether the pinyin is coloured by its tone.
     public var showsToneColors: Bool
+    /// How much the page is magnified, or `nil` when the whole page is
+    /// fitted to the window.
+    public var zoom: CGFloat?
 
     public init(
         navigation: NavigationMode = .continuous,
@@ -47,7 +50,8 @@ public struct WorksheetSettings: Sendable, Equatable, Codable {
         showsGridLines: Bool = true,
         showsGrid: Bool = false,
         showsPinyin: Bool = true,
-        showsToneColors: Bool = false
+        showsToneColors: Bool = false,
+        zoom: CGFloat? = nil
     ) {
         self.navigation = navigation
         self.swipesTurnPages = swipesTurnPages
@@ -57,6 +61,7 @@ public struct WorksheetSettings: Sendable, Equatable, Codable {
         self.showsGrid = showsGrid
         self.showsPinyin = showsPinyin
         self.showsToneColors = showsToneColors
+        self.zoom = zoom
     }
 
     /// The layout these settings describe.

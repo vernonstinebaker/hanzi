@@ -70,10 +70,19 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   warm `#FAF8F5`; the lines of the grid are the quiet green `#CCE0CC`; the PDF that is printed stays
   white. The pinyin of the reading column is black at 55%, so the character is what the eye lands on.
   No margin labels: no medial, no 介音.
-- **The page is a sheet:** a page is drawn as tall as the paper it will be printed on, with rounded
+- **The page is a sheet:** a page is drawn as wide as the paper it will be printed on, with rounded
   corners and a soft shadow, on a canvas that leaves room around it (`WorksheetPagesView.canvasPadding`).
-  In `Turn pages` the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is
-  fitted to the width and the pages run down one scroll.
+  A worksheet page is the whole sheet, because the sheet is what is printed; a page to read is only
+  as tall as the text on it, so a short text is not a few characters on a blank page. In `Turn pages`
+  the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is fitted to the
+  width and the pages run down one scroll.
+- **The zoom:** the page is fitted to the window until the reader zooms (`settings.zoom`, `nil` for
+  fit). A zoom is the size of the page against the paper it is printed on, and the window does not
+  hold it back: the page scrolls. View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0), Zoom to Fit
+  (⌘9).
+- **The canvas:** in the light appearance the canvas is a shade darker than the paper
+  (`WorksheetTheme.canvasLight`), so that the sheet stands out from it; in the dark appearance it is
+  the system's under-page colour.
 - **Printing:** the Mac prints through the system print panel (PDFKit's
   `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
   PDF. The operation always carries a print info of its own
@@ -82,10 +91,20 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   (`PJCSessionHasApplicationSetPrinter`) as the panel opens. There is no separate export button,
   because printing is the way a worksheet leaves the app. The phone has no print panel, so it
   shares the PDF instead.
-- **Platform conventions:** the Mac keeps its actions in the window toolbar and its commands in
-  the menu bar (Open, Page Setup…, Print…, Settings…). The phone fills the screen with the
-  worksheet and keeps the input in a bar at the bottom. Both show a `ContentUnavailableView`
-  when there is no worksheet yet, and the page setup is the same form on both.
+- **Page setup:** File ▸ Page Setup… (⇧⌘P) shows the system page layout panel
+  (`WorksheetPrinter.choosePaper()`), and the worksheet is laid out on the paper chosen there when it
+  is one Hanzi knows: A4, Letter, A5 or Legal.
+- **The files a reader brings in:** `TextImporter` knows a file by its extension. A text file is
+  taken as it is; a PDF is taken from the text it carries, and a scan is read as the pictures of its
+  pages; a Word document is read with AppKit's own reader on the Mac; a picture is read with Vision.
+  `WorksheetSession.open(file:)` is the one way in.
+- **Platform conventions:** the Mac keeps its actions in the window toolbar and its commands in the
+  menu bar, and the commands go into the menus the system owns (`CommandGroup` placements): a
+  `CommandMenu` of the app's own would be a second File or a second View beside the real one. ⌘,
+  opens the `Settings` scene, as it does in every Mac app, and it holds what the page itself does not
+  decide. The phone fills the screen with the worksheet and keeps the input in a bar at the bottom.
+  Both show a `ContentUnavailableView` when there is no worksheet yet, and the page setup is the same
+  form on both.
 - **Versioning:** the fleet convention. An `Inject Git Version` build phase writes
   `CFBundleShortVersionString` (commit date as `YYYY.M.D`), `CFBundleVersion`
   (`YYYYMMDDNN`, NN counting commits on that date) and `GitCommit` (short hash) into

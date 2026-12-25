@@ -18,10 +18,11 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 18` (printing that does not crash)
-- Current objective: The system print panel opens on the Mac instead of crashing the app.
-- Next recommended action: Print a sheet from the Mac on a paper other than the one the system last
-  used, and read a long text through the app on both platforms.
+- Current phase: `Phase 19` (the Mac app the way a Mac app is)
+- Current objective: The app follows the conventions of macOS: one File menu, one View menu, ⌘,
+  opening Settings, the system Page Setup, a zoom, and documents a reader can bring in.
+- Next recommended action: Press ⌘, ⇧⌘P and ⌘= in the Mac app, and open a PDF and a Word document
+  from the toolbar.
 
 ## Deliverables
 
@@ -275,3 +276,21 @@ Phase status: `[x]` completed
 - [x] 142 tests green with `swift test`; mutation checks on the print info passed as `nil`, on the
       paper left as the system's, and on the shared print info handed out — all caught
 - [x] Checked in the Mac app itself: ⌘P opens the panel, and the app stays up
+
+## Phase 19. The Mac app the way a Mac app is
+
+Phase status: `[x]` completed
+
+- [x] The commands go into the menus the system owns: one File, one View, in the order a Mac app
+      puts them (a `CommandMenu` of the app's own had made a second View and moved File after it)
+- [x] ⌘, opens a Settings window, which holds the page-turn preference that was in the inspector
+- [x] Page Setup… shows the system page layout panel, and the worksheet is laid out on the paper
+      chosen there; the panel was checked with the probe app that found the print crash
+- [x] View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0) and Zoom to Fit (⌘9); the page is fitted
+      to the window until the reader zooms
+- [x] A PDF, a Word document, a text file and a picture all open through `WorksheetSession.open(file:)`;
+      a scanned PDF is read as the pictures of its pages
+- [x] The text field is a plain toolbar field, the canvas is a shade darker than the paper, and a
+      page to read is only as tall as the text on it
+- [x] 154 tests green with `swift test`, 147 on the Mac and 138 on the iOS simulator; mutation
+      checks on the zoom, the zoom limit, the reading card, the kind of a file and the canvas

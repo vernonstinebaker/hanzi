@@ -73,4 +73,29 @@ struct WorksheetLayoutTests {
 
         #expect(layout.scaled(toFit: CGSize(width: 4000, height: 4000)).scale == 1)
     }
+
+    @Test("a page can be drawn at a zoom instead of fitted to the window")
+    func aPageCanBeDrawnAtAZoom() {
+        let layout = WorksheetLayout(paperSize: .a4)
+        let room = CGSize(width: 400, height: 300)
+
+        // No zoom: the whole page is fitted to the room.
+        #expect(layout.fitted(to: room, zoom: nil).scale == layout.scaled(toFit: room).scale)
+
+        // A zoom is the size of the page against the paper it is printed on,
+        // and the window does not hold it back: the page scrolls instead.
+        #expect(layout.fitted(to: room, zoom: 1).scale == 1)
+        #expect(layout.fitted(to: room, zoom: 2).scale == 2)
+        #expect(layout.fitted(to: room, zoom: 2).paperSize.width * 2 > room.width)
+    }
+
+    @Test("a zoom is the size of the page against the paper")
+    func aZoomIsTheSizeOfThePaper() {
+        let layout = WorksheetLayout(paperSize: .letter)
+
+        let actual = layout.fitted(toWidth: 300, zoom: 1)
+
+        #expect(actual.paperSize.width * actual.scale == 612)
+        #expect(layout.fitted(toWidth: 300, zoom: nil).scale == layout.scaled(toFit: 300).scale)
+    }
 }

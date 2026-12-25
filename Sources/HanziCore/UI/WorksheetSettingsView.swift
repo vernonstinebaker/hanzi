@@ -144,10 +144,6 @@ private struct PagesSection: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.small)
-
-            #if os(macOS)
-            Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
-            #endif
         }
     }
 }

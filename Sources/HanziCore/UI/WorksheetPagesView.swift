@@ -36,13 +36,19 @@ public struct WorksheetPagesView: View {
             case .continuous:
                 ContinuousPagesView(
                     session: session,
-                    layout: session.layout.scaled(toFit: room(in: size).width),
+                    layout: session.layout.fitted(
+                        toWidth: room(in: size).width,
+                        zoom: session.settings.zoom
+                    ),
                     display: PageDisplay(session.settings)
                 )
             case .paged:
                 PagedPagesView(
                     session: session,
-                    layout: session.layout.scaled(toFit: room(in: size)),
+                    layout: session.layout.fitted(
+                        to: room(in: size),
+                        zoom: session.settings.zoom
+                    ),
                     display: PageDisplay(session.settings),
                     room: room(in: size)
                 )
@@ -157,9 +163,13 @@ struct WorksheetPageView: View {
         text
             // The text starts at the margin of the sheet, however short it is.
             .frame(width: layout.paperSize.width * layout.scale, alignment: .topLeading)
-            // The page is a sheet of paper, not a strip of one: a text that
-            // is shorter than the paper leaves the rest of the sheet empty.
-            .frame(minHeight: layout.paperSize.height * layout.scale, alignment: .topLeading)
+            // A worksheet is written on the whole sheet, however short the
+            // text is. A page to read is only as tall as the text on it, so
+            // that a short text is not a few characters on a blank page.
+            .frame(
+                minHeight: display.showsGrid ? layout.paperSize.height * layout.scale : 0,
+                alignment: .topLeading
+            )
             .clipShape(sheet)
             .background {
                 // The shadow belongs to the sheet itself, so that it is the

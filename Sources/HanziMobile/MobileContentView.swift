@@ -91,11 +91,11 @@ struct MobileContentView: View {
                 }
                 .fileImporter(
                     isPresented: $isImporting,
-                    allowedContentTypes: [.plainText],
+                    allowedContentTypes: ImportableFiles.contentTypes,
                     allowsMultipleSelection: false
                 ) { result in
                     if case .success(let urls) = result, let url = urls.first {
-                        model.importText(from: url)
+                        Task { await model.open(file: url) }
                     }
                 }
                 .fullScreenCover(isPresented: $isTakingAPicture) {

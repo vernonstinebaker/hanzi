@@ -18,36 +18,51 @@ struct HanziMacApp: App {
         }
         .defaultSize(width: 1040, height: 760)
         .commands {
-            CommandGroup(replacing: .newItem) {}
-
-            CommandGroup(after: .appInfo) {
-                Button("Settings…") { isShowingSettings = true }
-                    .keyboardShortcut(",", modifiers: .command)
-            }
-
-            CommandMenu("File") {
+            // The items go into the menus the system owns, in the places a
+            // Mac app puts them: a menu of the app's own would be a second
+            // File or a second View beside the real one.
+            CommandGroup(replacing: .newItem) {
                 Button("Open…") { isImporting = true }
                     .keyboardShortcut("o")
-                Button("Page Setup…") { isShowingSettings = true }
+            }
+
+            CommandGroup(after: .importExport) {
+                Button("Page Setup…") { pageSetup() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
-                Divider()
-                Button("Print Worksheet…") { printWorksheet() }
+            }
+
+            CommandGroup(replacing: .printItem) {
+                Button("Print…") { printWorksheet() }
                     .keyboardShortcut("p")
                     .disabled(session.worksheet == nil)
             }
 
-            CommandMenu("View") {
+            CommandGroup(after: .sidebar) {
                 Picker("Show Pages", selection: $session.navigation) {
                     ForEach(NavigationMode.allCases) { mode in
                         Text(mode.name).tag(mode)
                     }
                 }
-                Divider()
+
                 Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
                 Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
                 Toggle("Tone colours", isOn: $session.settings.showsToneColors)
+
                 Divider()
-                Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
+
+                Toggle("Show Inspector", isOn: $isShowingSettings)
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+            }
+
+            CommandGroup(after: .toolbar) {
+                Button("Zoom In") { session.zoomIn() }
+                    .keyboardShortcut("=", modifiers: .command)
+                Button("Zoom Out") { session.zoomOut() }
+                    .keyboardShortcut("-", modifiers: .command)
+                Button("Actual Size") { session.zoomToActualSize() }
+                    .keyboardShortcut("0", modifiers: .command)
+                Button("Zoom to Fit") { session.zoomToFit() }
+                    .keyboardShortcut("9", modifiers: .command)
             }
 
             CommandMenu("Go") {
@@ -58,6 +73,11 @@ struct HanziMacApp: App {
                     .keyboardShortcut(.rightArrow, modifiers: .command)
                     .disabled(session.navigation != .paged)
             }
+        }
+
+        // ⌘, opens the preferences of the app, as it does in every Mac app.
+        Settings {
+            MacSettingsView(session: session)
         }
     }
 
@@ -72,5 +92,33 @@ struct HanziMacApp: App {
         } catch {
             session.status = "The worksheet could not be printed: \(error.localizedDescription)"
         }
+    }
+
+    /// Shows the system page setup, and lays the worksheet out on the paper
+    /// that was chosen there.
+    private func pageSetup() {
+        guard let paper = WorksheetPrinter.choosePaper() else {
+            session.status = "Hanzi lays worksheets out on A4, Letter, A5 and Legal: the paper was left as it was."
+            return
+        }
+        session.settings.paperSize = paper
+        session.status = "The paper is now \(String(localized: paper.name))."
+    }
+}
+
+/// The preferences of the app: what the Mac does that the page itself does
+/// not decide.
+struct MacSettingsView: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        Form {
+            Section("Reading") {
+                Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 380)
+        .padding(.vertical, 8)
     }
 }

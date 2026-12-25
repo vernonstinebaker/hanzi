@@ -41,15 +41,25 @@ public enum WorksheetTheme {
     /// sits back from the character it belongs to.
     public static let readingPinyin = Color.black.opacity(0.55)
     /// The colour of the canvas the sheet of paper lies on.
+    ///
+    /// In the light appearance the canvas is a shade darker than the paper,
+    /// so that the sheet stands out from it instead of melting into it.
     public static var canvas: Color {
         #if os(macOS)
-        Color(nsColor: .underPageBackgroundColor)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor.underPageBackgroundColor
+                : NSColor(red: 0.914, green: 0.910, blue: 0.898, alpha: 1)
+        })
         #elseif canImport(UIKit)
         Color(uiColor: .systemGroupedBackground)
         #else
         Color.gray.opacity(0.2)
         #endif
     }
+    /// The canvas of the light appearance, as a colour of its own so that it
+    /// can be looked at.
+    public static let canvasLight = Color(red: 0.914, green: 0.910, blue: 0.898)
     /// The colour of the empty practice cells.
     public static let empty = Color(red: 0.72, green: 0.72, blue: 0.74)
 }

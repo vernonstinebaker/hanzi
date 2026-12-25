@@ -185,6 +185,91 @@ public final class WorksheetSession {
         }
     }
 
+    /// Opens a file the reader chose: a picture to read, a PDF, a Word
+    /// document, or a text.
+    public func open(file url: URL) async {
+        switch TextImporter.kind(of: url) {
+        case .image:
+            await read(file: url)
+        case .text:
+            importText(from: url)
+        case .pdf:
+            await openPDF(url)
+        case .word:
+            openWord(url)
+        }
+    }
+
+    /// Shows the page a quarter bigger.
+    public func zoomIn() {
+        settings.zoom = min(Self.largestZoom, (settings.zoom ?? 1) * 1.25)
+    }
+
+    /// Shows the page a quarter smaller.
+    public func zoomOut() {
+        settings.zoom = max(Self.smallestZoom, (settings.zoom ?? 1) / 1.25)
+    }
+
+    /// Shows the page at the size it is printed.
+    public func zoomToActualSize() {
+        settings.zoom = 1
+    }
+
+    /// Shows the whole page, fitted to the window.
+    public func zoomToFit() {
+        settings.zoom = nil
+    }
+
+    /// The most the page can be magnified.
+    private static let largestZoom: CGFloat = 4
+    /// The least the page can be shrunk.
+    private static let smallestZoom: CGFloat = 0.25
+
+    /// Opens a PDF: the text it carries, or the pictures of its pages when
+    /// it is a scan.
+    private func openPDF(_ url: URL) async {
+        let title = url.deletingPathExtension().lastPathComponent
+        if let text = try? TextImporter.text(of: url), text.contains(where: \.isChinese) {
+            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
+            status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+            return
+        }
+        await read(pdf: url)
+    }
+
+    /// Reads the pages of a PDF as pictures.
+    private func read(pdf url: URL) async {
+        isReading = true
+        defer { isReading = false }
+        do {
+            var lines: [String] = []
+            for image in try TextImporter.pageImages(of: url) {
+                let read = try await reader.read(from: image)
+                if !read.text.isEmpty { lines.append(read.text) }
+            }
+            let text = lines.joined(separator: "\n")
+            let title = url.deletingPathExtension().lastPathComponent
+            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
+            status = text.isEmpty
+                ? "No Chinese characters were found in that document."
+                : "Read \(pages.count) pages from \(url.lastPathComponent)."
+        } catch {
+            status = "That document could not be read: \(error.localizedDescription)"
+        }
+    }
+
+    /// Opens a Word document.
+    private func openWord(_ url: URL) {
+        do {
+            let text = try TextImporter.text(of: url)
+            let title = url.deletingPathExtension().lastPathComponent
+            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
+            status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+        } catch {
+            status = "That document could not be read: \(error.localizedDescription)"
+        }
+    }
+
     /// The worksheet as a PDF.
     public func pdfData() -> Data? {
         guard let worksheet else { return nil }

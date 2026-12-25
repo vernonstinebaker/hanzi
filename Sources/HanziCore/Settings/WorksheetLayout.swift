@@ -100,6 +100,28 @@ public struct WorksheetLayout: Sendable, Equatable {
         return layout
     }
 
+    /// The layout as it is drawn in a room: fitted to the room, or at the
+    /// zoom the reader has chosen.
+    ///
+    /// A zoom is the size of the page against the paper it is printed on, so
+    /// `1` is the page as it comes out of the printer, and a zoom is never
+    /// held back by the size of the window: the page scrolls instead.
+    public func fitted(to room: CGSize, zoom: CGFloat?) -> WorksheetLayout {
+        guard let zoom else { return scaled(toFit: room) }
+        var layout = self
+        layout.scale = zoom
+        return layout
+    }
+
+    /// The layout as it is drawn across a width: fitted to the width, or at
+    /// the zoom the reader has chosen.
+    public func fitted(toWidth width: CGFloat, zoom: CGFloat?) -> WorksheetLayout {
+        guard let zoom else { return scaled(toFit: width) }
+        var layout = self
+        layout.scale = zoom
+        return layout
+    }
+
     /// The smallest a sheet is drawn on the screen.
     private static let smallestScale: CGFloat = 0.2
 

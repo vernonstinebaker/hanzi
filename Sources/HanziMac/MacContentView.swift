@@ -11,8 +11,11 @@ struct MacTextInputView: View {
 
     var body: some View {
         TextField("Type or paste Chinese…", text: $session.text)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.plain)
             .font(.system(size: 13))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 7))
             .frame(width: 320)
             .help("Type or paste the Chinese text to read")
             .onChange(of: session.text) { _, _ in session.rebuild() }
@@ -52,7 +55,7 @@ struct MacContentView: View {
                             Button(document.title) { session.choose(document) }
                         }
                         Divider()
-                        Button("Import a text file…") { isImporting = true }
+                        Button("Open a file…") { isImporting = true }
                     } label: {
                         Label("Texts", systemImage: "books.vertical")
                     }
@@ -82,11 +85,11 @@ struct MacContentView: View {
             }
             .fileImporter(
                 isPresented: $isImporting,
-                allowedContentTypes: [.image, .plainText],
+                allowedContentTypes: ImportableFiles.contentTypes,
                 allowsMultipleSelection: false
             ) { result in
                 if case .success(let urls) = result, let url = urls.first {
-                    open(url)
+                    Task { await session.open(file: url) }
                 }
             }
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
@@ -110,28 +113,13 @@ struct MacContentView: View {
             .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
     }
 
-    /// Reads a file: a picture of Chinese, or a text to read.
-    private func open(_ url: URL) {
-        switch url.pathExtension.lowercased() {
-        case "png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp":
-            Task { await session.read(file: url) }
-        default:
-            session.importText(from: url)
-        }
-    }
-
-    /// Reads the picture that was dropped on the window.
+    /// Reads a file that was dropped on the window.
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
         _ = provider.loadObject(ofClass: URL.self) { url, _ in
             guard let url else { return }
             Task { @MainActor in
-                switch url.pathExtension.lowercased() {
-                case "png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp", "webp":
-                    await session.read(file: url)
-                default:
-                    session.importText(from: url)
-                }
+                await session.open(file: url)
             }
         }
         return true

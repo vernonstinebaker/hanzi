@@ -154,11 +154,29 @@ struct WorksheetRenderingTests {
 
     // MARK: - The sheet
 
-    @Test("a page is a sheet of paper, not a strip of it")
-    func aPageIsASheetOfPaper() throws {
+    @Test("a worksheet page is the whole sheet of paper, not a strip of it")
+    func aWorksheetPageIsASheetOfPaper() throws {
         let page = WorksheetPage(
             id: 0,
             title: "第1章",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+        let layout = WorksheetLayout.standard
+        let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay(showsGrid: true)))
+
+        let sheet = try #require(bitmap.paperBounds())
+
+        // Two characters would fill a strip: the worksheet is the whole
+        // sheet, because the sheet is what is printed.
+        #expect(abs(sheet.width - layout.paperSize.width) < 3)
+        #expect(sheet.height >= layout.paperSize.height - 3)
+    }
+
+    @Test("a page to read is only as tall as the text on it")
+    func aReadingPageIsAsTallAsItsText() throws {
+        let page = WorksheetPage(
+            id: 0,
+            title: "",
             worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
         )
         let layout = WorksheetLayout.standard
@@ -166,9 +184,11 @@ struct WorksheetRenderingTests {
 
         let sheet = try #require(bitmap.paperBounds())
 
-        // Two characters would fill a strip: the page is the whole sheet.
+        // The page is as wide as the paper it would be printed on, and no
+        // taller than the text: a short text is not a few characters on a
+        // blank page.
         #expect(abs(sheet.width - layout.paperSize.width) < 3)
-        #expect(sheet.height >= layout.paperSize.height - 3)
+        #expect(sheet.height < layout.paperSize.height / 2)
     }
 
     @Test("the corners of the sheet are rounded")
@@ -246,6 +266,19 @@ struct WorksheetRenderingTests {
         #expect(abs(r - paper.r) < 0.19)
         #expect(abs(g - paper.g) < 0.12)
         #expect(abs(b - paper.b) < 0.19)
+    }
+
+    @Test("the canvas of the light appearance is a shade darker than the paper")
+    func theCanvasIsDarkerThanThePaper() {
+        let canvas = components(WorksheetTheme.canvasLight)
+        let paper = components(WorksheetTheme.paper)
+
+        // The sheet stands out from the canvas it lies on…
+        #expect(canvas.r < paper.r)
+        #expect(canvas.g < paper.g)
+        #expect(canvas.b < paper.b)
+        // …and the canvas is still a light one, not a grey wall.
+        #expect(canvas.r > 0.85)
     }
 
     @Test("the pinyin of the reading column is muted")
