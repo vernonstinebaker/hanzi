@@ -20,8 +20,8 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 - Current phase: `Phase 18` (printing that does not crash)
 - Current objective: The system print panel opens on the Mac instead of crashing the app.
-- Next recommended action: Press ⌘P in the Mac app on the real window, and print a sheet on A4 and
-  on Letter.
+- Next recommended action: Print a sheet from the Mac on a paper other than the one the system last
+  used, and read a long text through the app on both platforms.
 
 ## Deliverables
 
@@ -274,3 +274,4 @@ Phase status: `[x]` completed
       whole pages of the paper that was chosen
 - [x] 142 tests green with `swift test`; mutation checks on the print info passed as `nil`, on the
       paper left as the system's, and on the shared print info handed out — all caught
+- [x] Checked in the Mac app itself: ⌘P opens the panel, and the app stays up
