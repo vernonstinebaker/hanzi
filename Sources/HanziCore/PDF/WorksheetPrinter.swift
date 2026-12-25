@@ -27,6 +27,21 @@ public enum WorksheetPrinter {
         return document
     }
 
+    /// The print info a worksheet is printed with.
+    ///
+    /// The worksheet brings a print info of its own. An operation made
+    /// without one crashes inside PrintCore as the system print panel opens,
+    /// so the panel is never asked to print with nothing in its hands.
+    ///
+    /// The info keeps the printer and the choices of the system, on the
+    /// paper the worksheet was laid out for, so the sheet that comes out of
+    /// the printer is the sheet that was drawn.
+    public static func printInfo(for layout: WorksheetLayout = .standard) -> NSPrintInfo {
+        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
+        info.paperSize = layout.paperSize.size
+        return info
+    }
+
     /// A print operation for the worksheet, with the system print panel in
     /// front of it.
     public static func printOperation(
@@ -35,7 +50,11 @@ public enum WorksheetPrinter {
         title: String? = nil
     ) throws -> NSPrintOperation {
         let worksheetDocument = try document(for: worksheet, layout: layout, title: title)
-        guard let operation = worksheetDocument.printOperation(for: nil, scalingMode: .pageScaleNone, autoRotate: false) else {
+        guard let operation = worksheetDocument.printOperation(
+            for: printInfo(for: layout),
+            scalingMode: .pageScaleNone,
+            autoRotate: false
+        ) else {
             throw Failure.cannotPrint
         }
         operation.showsPrintPanel = true

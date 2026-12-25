@@ -18,11 +18,10 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 17` (the sheet of paper)
-- Current objective: The page is a sheet of paper that floats on a canvas, the window is named after
-  the text, and the inspector only sets up what the reader is looking at.
-- Next recommended action: Read a long text through the app on both platforms, print a sheet from
-  the Mac, and check the print panel after a relaunch through LaunchServices.
+- Current phase: `Phase 18` (printing that does not crash)
+- Current objective: The system print panel opens on the Mac instead of crashing the app.
+- Next recommended action: Press ⌘P in the Mac app on the real window, and print a sheet on A4 and
+  on Letter.
 
 ## Deliverables
 
@@ -260,3 +259,18 @@ Phase status: `[x]` completed
 - [x] Mutation checks: the punctuation dropped, the lines ignored, the rows never cut to the width,
       the row padded with empty cells, the picture grouped by the medial again, the text of a picture
       taken from the grouped worksheet, the punctuation of a picture dropped — all caught
+
+## Phase 18. Printing that does not crash
+
+Phase status: `[x]` completed
+
+- [x] The print panel no longer crashes: the print operation is made with a print info of its own,
+      a copy of the system's on the paper the worksheet was laid out for
+- [x] The crash was inside PrintCore (`PJCSessionHasApplicationSetPrinter`, `EXC_BAD_ACCESS` at
+      0x148) as the print panel loaded its window, and only when the operation was made with `nil`
+      for its print info: not the debug dylib, not the sandbox, not the printers
+- [x] Found with a probe app that links `HanziCore` and prints a real worksheet: the old path
+      crashes every time, the new path opens the panel on A4 and on Letter, and a save job writes
+      whole pages of the paper that was chosen
+- [x] 142 tests green with `swift test`; mutation checks on the print info passed as `nil`, on the
+      paper left as the system's, and on the shared print info handed out — all caught

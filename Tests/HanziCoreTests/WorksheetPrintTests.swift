@@ -31,5 +31,52 @@ struct WorksheetPrintTests {
 
         #expect(document.pageCount > 1)
     }
+
+    /// The system print panel crashes inside PrintCore when the print
+    /// operation is made without a print info of its own, so the worksheet
+    /// always brings one.
+    ///
+    /// AppKit keeps the paper in the units of the printer, so the size read
+    /// back is the size asked for to within a hundredth of a point.
+    @Test("the print info is on the paper of the worksheet")
+    func thePrintInfoIsOnTheWorksheetPaper() throws {
+        for paper in PaperSize.allCases {
+            let layout = WorksheetLayout(paperSize: paper)
+
+            let info = WorksheetPrinter.printInfo(for: layout)
+
+            #expect(abs(info.paperSize.width - paper.width) < 0.05)
+            #expect(abs(info.paperSize.height - paper.height) < 0.05)
+        }
+    }
+
+    @Test("the print operation prints on the paper of the worksheet")
+    func theOperationPrintsOnTheWorksheetPaper() throws {
+        let operation = try WorksheetPrinter.printOperation(
+            for: sheet,
+            layout: WorksheetLayout(paperSize: .legal)
+        )
+
+        #expect(abs(operation.printInfo.paperSize.width - PaperSize.legal.width) < 0.05)
+        #expect(abs(operation.printInfo.paperSize.height - PaperSize.legal.height) < 0.05)
+    }
+
+    @Test("the print info keeps the printer of the system")
+    func thePrintInfoKeepsTheSystemPrinter() throws {
+        let info = WorksheetPrinter.printInfo(for: .standard)
+
+        #expect(info.printer.name == NSPrintInfo.shared.printer.name)
+    }
+
+    @Test("the print info is the app's own, not the shared one")
+    func thePrintInfoIsNotTheSharedOne() throws {
+        let shared = NSPrintInfo.shared
+        let margin = shared.leftMargin
+
+        let info = WorksheetPrinter.printInfo(for: .standard)
+        info.leftMargin = margin + 10
+
+        #expect(shared.leftMargin == margin)
+    }
 }
 #endif

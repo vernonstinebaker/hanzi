@@ -76,8 +76,12 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   fitted to the width and the pages run down one scroll.
 - **Printing:** the Mac prints through the system print panel (PDFKit's
   `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
-  PDF. There is no separate export button, because printing is the way a worksheet leaves the
-  app. The phone has no print panel, so it shares the PDF instead.
+  PDF. The operation always carries a print info of its own
+  (`WorksheetPrinter.printInfo(for:)`): a copy of the system's, on the paper the worksheet was laid
+  out for. An operation made with `nil` crashes inside PrintCore
+  (`PJCSessionHasApplicationSetPrinter`) as the panel opens. There is no separate export button,
+  because printing is the way a worksheet leaves the app. The phone has no print panel, so it
+  shares the PDF instead.
 - **Platform conventions:** the Mac keeps its actions in the window toolbar and its commands in
   the menu bar (Open, Page Setup…, Print…, Settings…). The phone fills the screen with the
   worksheet and keeps the input in a bar at the bottom. Both show a `ContentUnavailableView`
