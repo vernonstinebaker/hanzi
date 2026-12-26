@@ -185,6 +185,24 @@ the tests rather than two calls in the middle of `open(file:)`.
 Whether a file picked in the real panel opens on a real phone has not been seen: the panel
 cannot be driven from a script. It is in `NEEDS_HUMAN.md`.
 
+## A page bigger than the screen
+
+A zoom is the size of the page against the paper it is printed on, so a page at actual size is
+wider than a phone. It was drawn centred and cut off at both edges, and on the phone there was
+no way to move it: the first character of every line was out of sight.
+
+The scroll of the pages now moves both ways, and a page that is bigger than the room it is
+drawn in is panned in a scroll of its own. In paged mode the scroll is only there when the page
+does not fit: a page that fits is shown exactly as it was, so that a swipe still turns the page,
+and a swipe is something no script can send, so a change to it could not have been seen. When
+the page is zoomed bigger than the screen, a drag moves the page and the reader fits the page
+again to turn it.
+
+A step up from fit is taken from the page the reader is looking at, and not from the printed
+page. The canvas tells the session the scale it fitted at (`fittedScale`); that scale is what
+this window fits and is not a setting, so it is not saved. Until a canvas has fitted a page the
+step is taken from the printed page, as it was.
+
 ## The camera prompt and the phone rounds
 
 On the Simulator the camera button raises the system permission prompt, and nobody can answer it

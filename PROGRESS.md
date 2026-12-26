@@ -92,3 +92,15 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | The suite that hung | `swift test` hung when the tests ran in parallel, on the Air and then on this Mac: several Vision readings at once left one waiting for an engine that never came back. A gate in the tests now lets one test read a picture at a time (issue 27) |
 | Tests | `swift test` 181 green in 18 suites, three runs in a row, about three seconds each |
 
+## Rounds 2 and 3 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| Mac, round 2 | 14 pictures: zoom in, fit and actual size on a page of a long text; paper and character-size changes; a small window; a file of one page and a file of 134 pages; a PDF with a text layer; a scanned PDF; a picture of Chinese. All three imports read back: "Read 1 page from good.pdf.", "Read 1 page from scan.pdf." (the OCR path) and "Read 16 characters from the picture." At most 121.2 % of one core and 276 MB |
+| Phone, round 2 | 12 pictures: the same three imports, actual size, zoom out, fit, dark reading, a paged worksheet and its next page, Page Setup on a late page, and typing after a chosen text |
+| Tablet, round 2 | 12 pictures of the same steps on the iPad Pro 13-inch |
+| Found | On the phone at actual size the page is wider than the screen and cannot be moved: the first character of every line is out of sight. And the first step up from fit goes to 125 % of the printed page, which is more than twice the page that was on the screen (issue 31) |
+| Mac, round 3 | 9 pictures: one long line, a poem of short lines, mixed text, the inspector on, after a change and off, the menu bar, and a small window at fit and at actual size. The menu bar was read back item by item: one File, one View, and a Go menu whose page items are disabled in scroll mode, as they are meant to be |
+| Phone, round 3 | 10 pictures: the same three texts, the last and the first page in paged mode, and four with the largest accessibility text size: reading, Page Setup, a status line and the empty canvas. The field grows to two lines and "Practice worksheet" wraps; nothing is cut off |
+| Issue 31 | Fixed by TDD: five tests, seven mutations caught, `swift test` 196 green in 18 suites. The fix has not been seen in the app yet: round 4 runs with it |
+

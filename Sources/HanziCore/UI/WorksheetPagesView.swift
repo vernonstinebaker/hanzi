@@ -24,8 +24,26 @@ public struct WorksheetPagesView: View {
     public var body: some View {
         GeometryReader { proxy in
             content(in: proxy.size)
+                // The session is told what a fitted page was drawn at, so
+                // that a step up from fit starts from the page the reader
+                // is looking at.
+                .onChange(of: fittedScale(in: proxy.size), initial: true) { _, scale in
+                    session.fittedScale = scale
+                }
         }
         .background(WorksheetTheme.canvas)
+    }
+
+    /// The scale a page is drawn at when the reader has chosen no zoom.
+    private func fittedScale(in size: CGSize) -> CGFloat {
+        switch session.navigation {
+        case .continuous:
+            session.layout.scaled(toFit: room(in: size).width).scale
+        case .paged:
+            session.layout
+                .scaled(toFit: room(in: size), contentHeight: sheetHeight)
+                .scale
+        }
     }
 
     /// The pages, or the reason there are none.
@@ -40,7 +58,8 @@ public struct WorksheetPagesView: View {
                         toWidth: room(in: size).width,
                         zoom: session.settings.zoom
                     ),
-                    display: PageDisplay(session.settings)
+                    display: PageDisplay(session.settings),
+                    room: room(in: size)
                 )
             case .paged:
                 PagedPagesView(
@@ -51,7 +70,8 @@ public struct WorksheetPagesView: View {
                         zoom: session.settings.zoom
                     ),
                     display: PageDisplay(session.settings),
-                    room: room(in: size)
+                    room: room(in: size),
+                    sheetHeight: sheetHeight
                 )
             }
         } else {
@@ -87,9 +107,13 @@ private struct ContinuousPagesView: View {
     @Bindable var session: WorksheetSession
     let layout: WorksheetLayout
     let display: PageDisplay
+    /// The room a sheet has on the canvas.
+    let room: CGSize
 
     var body: some View {
-        ScrollView {
+        // Both ways: a page zoomed wider than the window is panned across,
+        // and not cut off at both edges.
+        ScrollView([.vertical, .horizontal]) {
             // The pages are built as they come into view: a text with
             // eighty-one chapters does not draw all of them at once.
             LazyVStack(spacing: 0) {
@@ -105,7 +129,9 @@ private struct ContinuousPagesView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity)
+            // The pages are centred when they are narrower than the window,
+            // and start where the window starts when they are wider.
+            .frame(minWidth: room.width, alignment: .center)
             .padding(WorksheetPagesView.canvasPadding)
         }
         // The page at the top of the scroll is the page being read: the
@@ -124,18 +150,50 @@ private struct PagedPagesView: View {
     let display: PageDisplay
     /// The room the sheet has on the canvas.
     let room: CGSize
+    /// How tall the sheet is on the paper.
+    let sheetHeight: CGFloat
+
+    /// The sheet as it is drawn, in the room it is drawn in.
+    private var sheet: CGSize {
+        CGSize(
+            width: layout.paperSize.width * layout.scale,
+            height: sheetHeight * layout.scale
+        )
+    }
 
     #if canImport(UIKit)
     var body: some View {
         TabView(selection: $session.selectedPage) {
             ForEach(session.pages) { page in
-                WorksheetPageView(page: page, layout: layout, display: display)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                    .padding(WorksheetPagesView.canvasPadding)
+                pageView(page)
                     .tag(page.id)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+    }
+
+    /// One page, panned when it is bigger than the screen.
+    ///
+    /// A page that fits is shown exactly as it was before, so that a swipe
+    /// still turns the page. A page zoomed bigger than the screen is the
+    /// one the reader has to move around in, and a drag moves it: the page
+    /// is turned to again when it is fitted to the screen.
+    @ViewBuilder
+    private func pageView(_ page: WorksheetPage) -> some View {
+        if WorksheetPanning.isNeeded(sheet: sheet, in: room) {
+            ScrollView([.vertical, .horizontal]) {
+                centred(page)
+            }
+        } else {
+            centred(page)
+        }
+    }
+
+    /// The page, centred on the canvas when it is smaller than the screen.
+    private func centred(_ page: WorksheetPage) -> some View {
+        WorksheetPageView(page: page, layout: layout, display: display)
+            .frame(minWidth: room.width, minHeight: room.height, alignment: .center)
+            .padding(WorksheetPagesView.canvasPadding)
     }
     #else
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -272,6 +330,17 @@ struct PageHeading: View {
             .padding(.leading, layout.margin * layout.scale)
             .padding(.top, layout.margin * layout.scale)
             .padding(.bottom, layout.headingGap * layout.scale)
+    }
+}
+
+/// Whether a sheet that size has to be panned in a room that size.
+///
+/// A page zoomed bigger than the window cannot be seen whole: it is moved
+/// around in a scroll of its own, and the edges of it are not cut off.
+public struct WorksheetPanning {
+    /// Whether the sheet is wider or taller than the room it is drawn in.
+    public static func isNeeded(sheet: CGSize, in room: CGSize) -> Bool {
+        sheet.width > room.width || sheet.height > room.height
     }
 }
 

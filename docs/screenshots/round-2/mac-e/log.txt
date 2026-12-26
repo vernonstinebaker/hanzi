@@ -1,0 +1,32 @@
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 50-page-3-in-scroll size=1060x760 bytes=329891
+key cmd+= handled=true
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=Optional(1.25) paper=a4 grid=false nav=continuous status= windows=1
+capture 51-page-3-zoomed-in size=1060x760 bytes=320111
+key cmd+9 handled=true
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 52-page-3-fit size=1060x760 bytes=329891
+title=道德经 · 第1章（2） pages=262 index=1 rows=4 lines=4 zoom=nil paper=letter grid=true nav=continuous status= windows=1
+capture 53-after-paper-and-size-change size=1060x760 bytes=311186
+title=道德经 · 第1章 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=false nav=continuous status= windows=1
+capture 54-after-a5-small size=1060x760 bytes=321434
+title=道德经 · 第9章 pages=118 index=10 rows=5 lines=4 zoom=nil paper=a5 grid=false nav=continuous status= windows=1
+capture 55-page-10-in-scroll size=1060x760 bytes=326138
+key cmd+0 handled=true
+title=道德经 · 第9章 pages=118 index=10 rows=5 lines=4 zoom=Optional(1.0) paper=a5 grid=false nav=continuous status= windows=1
+capture 56-page-10-actual-size size=1060x760 bytes=326138
+title=道德经 · 第1章 pages=192 index=0 rows=6 lines=6 zoom=nil paper=legal grid=true nav=continuous status= windows=1
+capture 57-small-window-fit size=1060x664 bytes=292107
+key cmd+0 handled=true
+title=道德经 · 第1章 pages=192 index=0 rows=6 lines=6 zoom=Optional(1.0) paper=legal grid=true nav=continuous status= windows=1
+capture 58-small-window-actual-size size=1060x664 bytes=292107
+title=gb18030 pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 page from gb18030.txt. windows=1
+capture 59-one-page-message size=1060x760 bytes=188578
+title=long pages=134 index=0 rows=6 lines=4 zoom=nil paper=a4 grid=false nav=continuous status=Read 134 pages from long.txt. windows=1
+capture 60-many-pages-message size=1060x760 bytes=367550
+title=good pages=1 index=0 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 page from good.pdf. windows=1
+capture 61-pdf-with-a-text-layer size=1060x760 bytes=202752
+title=scan pages=1 index=0 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 page from scan.pdf. windows=1
+capture 62-scanned-pdf size=1060x760 bytes=217236
+title=Untitled Document pages=1 index=0 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=continuous status=Read 16 characters from the picture. windows=1
+capture 63-picture-of-chinese size=1060x760 bytes=216675

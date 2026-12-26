@@ -257,6 +257,45 @@ struct WorksheetSessionTests {
         #expect(session.settings.zoom == 0.25)
     }
 
+    @Test("a step from fit is taken from the page the reader is looking at")
+    func aStepFromFitIsTakenFromTheFittedPage() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        // The canvas drew the page at half its printed size to fit the
+        // window: a step up from fit is a quarter bigger than what the
+        // reader is looking at, not a quarter bigger than the printed page.
+        session.fittedScale = 0.5
+
+        session.zoomIn()
+        #expect(session.settings.zoom == 0.625)
+
+        session.zoomToFit()
+        session.zoomOut()
+        #expect(abs((session.settings.zoom ?? 0) - 0.4) < 0.0001)
+    }
+
+    @Test("a step from a zoom is taken from the zoom")
+    func aStepFromAZoomIsTakenFromTheZoom() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        session.fittedScale = 0.5
+        session.zoomToActualSize()
+
+        session.zoomIn()
+        #expect(session.settings.zoom == 1.25)
+
+        session.zoomOut()
+        #expect(session.settings.zoom == 1)
+    }
+
+    @Test("a step from fit is taken from the printed page until the canvas has fitted one")
+    func aStepFromFitWithoutACanvas() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(session.fittedScale == nil)
+
+        session.zoomIn()
+        #expect(session.settings.zoom == 1.25)
+    }
+
     // MARK: - The files a reader brings in
 
     @Test("a file is known by its extension")

@@ -1,0 +1,83 @@
+title=Untitled Document pages=58 index=0 rows=7 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 70-one-long-line size=1060x760 bytes=372143
+title=poem pages=1 index=0 rows=5 lines=5 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 page from poem.txt. windows=1
+capture 71-a-poem-of-short-lines size=1060x760 bytes=214758
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 72-mixed-text size=1060x760 bytes=153734
+title=道德经 · 第1章 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 73-inspector-on size=1060x760 bytes=311623
+title=道德经 · 第1章 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status= windows=1
+capture 74-inspector-after-a-change size=1060x760 bytes=308972
+title=道德经 · 第1章 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status= windows=1
+capture 75-inspector-off size=1060x760 bytes=248077
+menu Hanzi
+  About Hanzi
+   (disabled)
+  Settings… [⌘,]
+   (disabled)
+  Services
+   (disabled)
+  Hide Hanzi [⌘h]
+  Hide Others [⌥⌘h]
+  Show All
+   (disabled)
+  Quit Hanzi [⌘q]
+menu File
+  Open… [⌘o]
+   (disabled)
+   (disabled)
+  Close [⌘w]
+  Close All [⌥⌘w]
+   (disabled)
+  Page Setup… [⇧⌘p]
+   (disabled)
+  Print… [⌘p]
+menu Edit
+  Undo [⌘z]
+  Redo [⇧⌘z]
+   (disabled)
+  Cut [⌘x]
+  Copy [⌘c]
+  Paste [⌘v]
+  Delete
+  Select All [⌘a]
+   (disabled)
+  Writing Tools
+   (disabled)
+  AutoFill
+  Start Dictation…
+  Start Dictation… [d]
+  Emoji & Symbols [⌘ ]
+  Emoji & Symbols [⌃⌘ ]
+  Emoji & Symbols [e]
+menu View
+  Zoom In [⌘=]
+  Zoom Out [⌘-]
+  Actual Size [⌘0]
+  Zoom to Fit [⌘9]
+   (disabled)
+  Show Pages
+  Show pinyin
+  Practice worksheet
+  Tone colours
+   (disabled)
+  Show Inspector [⌥⌘i]
+menu Go
+  Previous Page [⌘] (disabled)
+  Next Page [⌘] (disabled)
+menu Window
+  Minimize [⌘m]
+  Zoom
+   (disabled)
+  Bring All to Front
+   (disabled)
+  道德经 · 第1章
+menu Help
+  Hanzi Help [⌘?]
+  Toggle Sidebar [⌥⌘s]
+capture 76-menus size=1060x760 bytes=248077
+title=道德经 · 第1章 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status= windows=1
+capture 77-small-window-fit size=800x664 bytes=207058
+key cmd+0 handled=true
+title=道德经 · 第1章 pages=118 index=0 rows=7 lines=6 zoom=Optional(1.0) paper=a5 grid=true nav=continuous status= windows=1
+capture 78-small-window-actual-size size=800x664 bytes=207058

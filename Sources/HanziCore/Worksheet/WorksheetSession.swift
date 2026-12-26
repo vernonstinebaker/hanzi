@@ -291,14 +291,30 @@ public final class WorksheetSession {
         }
     }
 
+    /// The scale the canvas last drew a fitted page at.
+    ///
+    /// The canvas says what it fitted, so that a step up from fit is a
+    /// quarter bigger than the page the reader is looking at, and not a
+    /// quarter bigger than the printed page: on a phone a fitted page is
+    /// about half its printed size, and a first step to 125 % would be more
+    /// than twice as big as what was on the screen. It is not saved: it is
+    /// what the window on this screen fits, and no setting.
+    public var fittedScale: CGFloat?
+
     /// Shows the page a quarter bigger.
     public func zoomIn() {
-        settings.zoom = min(Self.largestZoom, (settings.zoom ?? 1) * 1.25)
+        settings.zoom = min(Self.largestZoom, steppedZoom * 1.25)
     }
 
     /// Shows the page a quarter smaller.
     public func zoomOut() {
-        settings.zoom = max(Self.smallestZoom, (settings.zoom ?? 1) / 1.25)
+        settings.zoom = max(Self.smallestZoom, steppedZoom / 1.25)
+    }
+
+    /// The zoom a step is taken from: the zoom the reader chose, or the
+    /// page the canvas fitted when they chose none.
+    private var steppedZoom: CGFloat {
+        settings.zoom ?? fittedScale ?? 1
     }
 
     /// Shows the page at the size it is printed.

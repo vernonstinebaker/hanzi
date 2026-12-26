@@ -424,6 +424,25 @@ struct WorksheetRenderingTests {
         #expect(state.message.contains("no reading"))
     }
 
+    // MARK: - A page that is bigger than the room
+
+    @Test("a page bigger than the room has to be panned")
+    func aPageBiggerThanTheRoomIsPanned() {
+        let room = CGSize(width: 300, height: 500)
+
+        #expect(WorksheetPanning.isNeeded(sheet: CGSize(width: 301, height: 400), in: room))
+        #expect(WorksheetPanning.isNeeded(sheet: CGSize(width: 200, height: 501), in: room))
+        #expect(WorksheetPanning.isNeeded(sheet: CGSize(width: 600, height: 900), in: room))
+    }
+
+    @Test("a page that fits in the room is not panned")
+    func aPageThatFitsIsNotPanned() {
+        let room = CGSize(width: 300, height: 500)
+
+        #expect(!WorksheetPanning.isNeeded(sheet: CGSize(width: 300, height: 500), in: room))
+        #expect(!WorksheetPanning.isNeeded(sheet: CGSize(width: 200, height: 400), in: room))
+    }
+
     // MARK: - Helpers
 
     /// A cell whose pinyin carries the first tone, which is drawn red.
