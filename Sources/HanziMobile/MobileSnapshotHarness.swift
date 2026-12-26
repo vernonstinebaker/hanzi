@@ -7,8 +7,8 @@ import UIKit
 ///
 /// The app is launched with `--hanzi-script <path>` and a file of steps, one
 /// to a line: `text 天下`, `document dao-de-jing`, `settings {…}`,
-/// `page 3`, `sheet on`, `camera`, `wait 1`, `state`, `shot name`,
-/// `quit`.
+/// `page 3`, `sheet on`, `camera`, `open <path>`, `appearance dark`,
+/// `wait 1`, `state`, `shot name`, `quit`.
 ///
 /// A `shot` step stops until the script outside the app has captured the
 /// screen of the Simulator. Nothing of this is in a Release build.
@@ -83,6 +83,18 @@ enum MobileSnapshotHarness {
             setShowingSettings(value == "on")
         case "camera":
             takeAPicture()
+        case "open":
+            await model.open(file: URL(fileURLWithPath: value))
+        case "appearance":
+            // The whole device is put into dark or light by the script
+            // outside; this puts the windows of the app there, so that a
+            // picture taken while the script is still running shows it.
+            let style: UIUserInterfaceStyle = value == "dark" ? .dark : .light
+            for scene in UIApplication.shared.connectedScenes {
+                for window in (scene as? UIWindowScene)?.windows ?? [] {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
         case "wait":
             try? await Task.sleep(for: .seconds(Double(value) ?? 1))
         case "state":

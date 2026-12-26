@@ -1,0 +1,95 @@
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 01-first-launch-reading size=1060x760 bytes=176145
+title=道德经 · 第1章（2） pages=151 index=1 rows=3 lines=2 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 02-reading-chapter-1 size=1060x760 bytes=322528
+title=道德经 · 第2章 pages=151 index=2 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 03-reading-chapter-2 size=1060x760 bytes=335806
+title=道德经 · 第2章 pages=151 index=2 rows=6 lines=6 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 04-practice-worksheet size=1060x760 bytes=367371
+capture 05-worksheet-tone-colours size=1060x760 bytes=384716
+capture 06-worksheet-no-pinyin size=1060x760 bytes=315209
+capture 07-worksheet-no-grid-lines size=1060x760 bytes=338740
+title=道德经 · 第1章 pages=81 index=0 rows=5 lines=4 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 08-worksheet-small-characters size=1060x760 bytes=255198
+title=道德经 · 第1章 pages=262 index=0 rows=4 lines=4 zoom=nil paper=letter grid=true nav=continuous status= windows=1
+capture 09-letter-large-characters size=1060x760 bytes=296544
+title=道德经 · 第1章（2） pages=200 index=1 rows=5 lines=4 zoom=nil paper=a5 grid=false nav=paged status= windows=1
+capture 10-a5-paged-reading size=1060x760 bytes=247157
+key cmd+= handled=true
+title=道德经 · 第1章（2） pages=200 index=1 rows=5 lines=4 zoom=Optional(1.25) paper=a5 grid=false nav=paged status= windows=1
+capture 11-zoomed-in size=1060x760 bytes=273493
+key cmd+0 handled=true
+title=道德经 · 第1章（2） pages=200 index=1 rows=5 lines=4 zoom=Optional(1.0) paper=a5 grid=false nav=paged status= windows=1
+capture 12-actual-size size=1060x760 bytes=247157
+key cmd+9 handled=true
+title=道德经 · 第1章（2） pages=200 index=1 rows=5 lines=4 zoom=nil paper=a5 grid=false nav=paged status= windows=1
+capture 13-zoom-to-fit size=1060x760 bytes=247157
+capture 14-no-inspector size=1060x760 bytes=212819
+capture 15-dark-appearance size=1060x760 bytes=194282
+capture 16-dark-worksheet-tone-colours size=1060x760 bytes=295533
+menu Hanzi
+  About Hanzi
+   (disabled)
+  Settings… [⌘,]
+   (disabled)
+  Services
+   (disabled)
+  Hide Hanzi [⌘h]
+  Hide Others [⌥⌘h]
+  Show All (disabled)
+   (disabled)
+  Quit Hanzi [⌘q]
+menu File
+  Open… [⌘o]
+   (disabled)
+   (disabled)
+  Close [⌘w]
+  Close All [⌥⌘w]
+   (disabled)
+  Page Setup… [⇧⌘p]
+   (disabled)
+  Print… [⌘p]
+menu Edit
+  Undo [⌘z] (disabled)
+  Redo [⇧⌘z] (disabled)
+   (disabled)
+  Cut [⌘x] (disabled)
+  Copy [⌘c] (disabled)
+  Paste [⌘v] (disabled)
+  Delete (disabled)
+  Select All [⌘a] (disabled)
+   (disabled)
+  Writing Tools
+   (disabled)
+  AutoFill
+  Start Dictation… [🎤]
+  Start Dictation… [d]
+  Emoji & Symbols [⌘ ]
+  Emoji & Symbols [⌃⌘ ]
+  Emoji & Symbols [e]
+menu View
+  Zoom In [⌘=]
+  Zoom Out [⌘-]
+  Actual Size [⌘0]
+  Zoom to Fit [⌘9]
+   (disabled)
+  Show Pages
+  Show pinyin
+  Practice worksheet
+  Tone colours
+   (disabled)
+  Show Inspector [⌥⌘i]
+menu Go
+  Previous Page [⌘] (disabled)
+  Next Page [⌘] (disabled)
+menu Window
+  Minimize [⌘m]
+  Zoom
+   (disabled)
+  Bring All to Front
+   (disabled)
+  道德经 · 第1章
+menu Help
+  Hanzi Help [⌘?]
+  Toggle Sidebar [⌥⌘s]
+title=道德经 · 第1章 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=true nav=continuous status= windows=1

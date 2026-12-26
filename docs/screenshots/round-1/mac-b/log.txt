@@ -1,0 +1,30 @@
+title=Untitled Document pages=0 index=0 rows=0 lines=0 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 20-empty-text size=1060x760 bytes=150224
+title=Untitled Document pages=0 index=0 rows=0 lines=0 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 21-english-emoji-punctuation size=1060x760 bytes=151162
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 22-punctuation-only-text size=1060x760 bytes=175589
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=No Chinese characters were found in no-chinese.txt. windows=1
+capture 23-file-with-no-chinese size=1060x760 bytes=183256
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=empty.txt is empty. windows=1
+capture 24-empty-file size=1060x760 bytes=179845
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=That file is not a picture. windows=1
+capture 25-corrupt-image size=1060x760 bytes=180827
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=corrupt.pdf could not be read. windows=1
+capture 26-corrupt-pdf size=1060x760 bytes=181291
+title=gb18030 pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 pages from gb18030.txt. windows=1
+capture 27-gb18030-text size=1060x760 bytes=188755
+title=utf16 pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=Read 1 pages from utf16.txt. windows=1
+capture 28-utf16-text size=1060x760 bytes=183032
+title=long pages=134 index=0 rows=6 lines=4 zoom=nil paper=a4 grid=false nav=continuous status=Read 134 pages from long.txt. windows=1
+capture 29-very-long-text size=1060x760 bytes=367550
+title=long · long（41） pages=134 index=40 rows=6 lines=4 zoom=nil paper=a4 grid=false nav=continuous status=Read 134 pages from long.txt. windows=1
+capture 30-long-text-page-40 size=1060x760 bytes=404369
+title=long · long（41） pages=134 index=40 rows=6 lines=4 zoom=nil paper=a4 grid=false nav=continuous status=Read 134 pages from long.txt. windows=1
+capture 31-tiny-window size=1060x664 bytes=355564
+title=long · long（41） pages=134 index=40 rows=6 lines=4 zoom=nil paper=a4 grid=false nav=continuous status=Read 134 pages from long.txt. windows=1
+capture 32-huge-window size=1800x923 bytes=542285
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a5 grid=false nav=continuous status= windows=1
+capture 33-after-rapid-switching size=1060x760 bytes=159496
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=a5 grid=false nav=continuous status= windows=1
+capture 34-rapid-then-page-3 size=1060x760 bytes=159496

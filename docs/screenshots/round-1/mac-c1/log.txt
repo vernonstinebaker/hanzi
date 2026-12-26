@@ -1,0 +1,1 @@
+title=Untitled Document pages=1 index=0 rows=1 lines=1 zoom=nil paper=letter grid=true nav=paged status= windows=1

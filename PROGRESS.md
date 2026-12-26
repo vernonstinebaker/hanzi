@@ -34,14 +34,18 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
   nothing take over the screen of the machine they are working on. Nothing of the run is
   left open on this Mac (no app, no Simulator, no booted device).
 
-## Round 1, started here and finished on the Air (26 December 2026)
+## Round 1, first on this Mac and then redone on the Air (26 December 2026)
 
 | Step | Result |
 | --- | --- |
-| Mac, screens and states | 16 pictures of the real window: reading, worksheet, tone colours, no pinyin, no grid lines, 32 pt and 80 pt characters, Letter, A5 paged, zoom in, actual size, zoom to fit, no inspector, dark appearance, dark worksheet with tone colours. Every state was read back from the app as well |
-| Mac, CPU and memory | No crash. At most 90% of one core while the Dao De Jing was laid out again at 80 pt on Letter (262 sheets), and 204 MB |
-| Found | The inspector's character-size readout went stale (issue 23), and a picture could be drawn before the window was in front (issue 24). Both fixed |
-| Moved | The break-it cases, the persistence check and everything after them run on the MacBook Air |
+| First attempt, on this Mac | 16 pictures of the real window. Two things were wrong: the inspector's character-size readout went stale (issue 23), and a picture could be drawn before the window was in front (issue 24). Both fixed, and the round was then moved to the Air at the user's request |
+| Driving the Air | An SSH login lands in launchd's `Background` domain, where nothing can draw. Every job that needs a window runs in the console user's Aqua session, through a throwaway LaunchAgent in `gui/501` that is removed when the job ends |
+| Starting the app | The binary is started directly, not with `open -a`. An app started by `open` from a launchd job never becomes the active application: its window is drawn as one that is not in use, and SwiftUI put off the changes that reshape the window, so the inspector did not close and the picture of it was the picture before. Started directly, the same app is active and every step lands |
+| Mac, screens and states | 16 pictures of the real window with the window in front: reading, worksheet, tone colours, no pinyin, no grid lines, 32 pt and 80 pt characters, Letter, A5 paged, zoom in, actual size, zoom to fit, no inspector, dark appearance, dark worksheet with tone colours. Every state was read back from the app as well |
+| Mac, break-it | 15 pictures: empty text, English and emoji, punctuation only, a file with no Chinese, an empty file, a file that is not a picture, a PDF that cannot be read, GB18030, UTF-16, a text of 134 pages, a page beyond the end, a tiny window, a huge window, and rapid switching. No crash; 91.6% of one core and 256 MB at most |
+| Mac, persistence | The settings of one launch were the settings of the next (Letter, 48 pt, practice worksheet, pinyin, tone colours, turn pages) |
+| Found | The status after reading a file says "Read 1 pages", and after a picture with one character "Read 1 characters" (issue 25) |
+| Not yet done | The phone and the tablet half of round 1 |
 ## The worksheet settings that were dead, and the icon (26 December 2026)
 
 | Step | Result |

@@ -10,9 +10,10 @@ that impossible to do by hand on this machine:
 
 - `osascript` and System Events are refused (`-1728`, `-600`), so no script can click a button or
   send a keystroke, and no script can resize a window.
-- The MacBook Air that was named as the foreground test machine cannot be driven over SSH:
-  `screencapture` fails with "could not create image from display" and System Events reports
-  `-1719`. Its test suites also hang.
+- The MacBook Air that was named as the foreground test machine could not be driven from an
+  SSH login alone: `screencapture` fails with "could not create image from display" and System
+  Events reports `-1719`. It can be driven from its own Aqua session, which is how the rounds
+  are run there now; see "How the MacBook Air is driven".
 
 The user is away for the whole run, so the apps are launched on this Mac and captured with
 `screencapture`, which does work. Shortcuts are sent from inside the app, through the real menu
@@ -125,3 +126,23 @@ not a change to the artwork.
 The reading column wraps a line to the width of the page, and a line could end with a single
 character on a row of its own. The last two rows of a line are now balanced when the last holds
 fewer than three characters.
+
+## How the MacBook Air is driven
+
+An SSH login to the Air lands in launchd's `Background` domain. Nothing can draw there, and a
+test process blocks in the font registry. Every job that needs a window is therefore run inside
+the console user's Aqua session, by bootstrapping a throwaway LaunchAgent into `gui/501` and
+removing it when the job has finished. The Air's screen is not locked and its display is awake,
+so the app runs there as it would for a reader, and nothing of the run touches this Mac.
+
+The app is started by running its binary, not with `open -a`. An app started by `open` from a
+launchd job never becomes the active application: its window is drawn as one that is not in use,
+and SwiftUI put off the changes that reshape the window, so the inspector did not close and the
+picture taken of it was the picture before. Started directly, the same app is active and every
+step lands. This is a property of how the app was started, not of the app: on this Mac, started
+the same way from a session of the user, it is active.
+
+`swift test` on the Air builds and then stalls when swift-testing runs the tests in parallel:
+`ImageRenderer` waits for a turn on the main actor that never comes while other main-actor
+tests are queued. The same test passes on its own, so the suite is run there without parallel
+tests.
