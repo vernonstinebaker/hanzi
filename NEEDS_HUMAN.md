@@ -1,0 +1,31 @@
+# NEEDS_HUMAN.md
+
+What the unattended run could not do, and what a person has to do or decide. Nothing here is
+a defect in the app: it is work that needs a hand, an eye, or a device the run did not have.
+
+## Needs a device or a person at the screen
+
+| What | Why it was not done |
+| --- | --- |
+| The camera, on a phone | The app asks for the camera before it opens it, and on the iPhone 17 Pro Max Simulator the system prompt came up with the app's own words under it. Nobody can answer that prompt from the run, so what happens after it — the camera itself, a photographed page read end to end, and the alert that offers Settings when the camera has been refused — needs a person with a phone. |
+| The photo library | The phone's photo picker was never opened: the harness hands the app a picture directly. |
+| The open panel, on both apps | The file open panel was not driven. Files were opened by path through the same code the panel calls, so what the panel offers (and the types it lists on each platform) has not been looked at. |
+| Printing | Neither machine used for the rounds had a printer available; the MacBook Air has none at all. The system print panel, Page Setup… and a sheet of paper coming out of a printer were not seen. The PDF that Share writes is drawn by the same code and was checked. |
+| A finger on the keys and on the screen | The Mac harness sends key equivalents through the real menu bar, and the phone harness sets the state of the app directly. No person pressed ⌘= or swiped a page, so the feel of the page-turn swipe and of the scroll is unjudged. |
+| VoiceOver | The accessibility labels are tested as strings. Nobody has listened to them with VoiceOver in either app. |
+| Reduce Motion | The system setting was not changed on either machine, because changing a system setting is out of bounds for the run. The reduced-motion path is covered by tests of `WorksheetMotion.pageTurn(reduceMotion:)` only. |
+
+## Needs a decision
+
+| What | The question |
+| --- | --- |
+| Pinch to zoom on the phone | The phone and the tablet have a Zoom section in Page Setup instead of a pinch gesture, because a pinch on the page would fight the swipe that turns the page. Should a pinch zoom the page, and if so which gesture wins? |
+| Shipping | No team ID is committed. A person has to fill in `Config/Local.xcconfig` to sign a build, and decide whether Hanzi goes to the App Store. |
+
+## What the run did instead
+
+The real apps were launched on both platforms and driven by a debug-only harness: on the Mac
+it sends the real menu key equivalents and draws the real window into a picture; on the phone
+and the tablet it sets the state of the app and the picture is taken from the Simulator. The
+states were read back from the running app as well as looked at in the pictures. What that
+cannot show is listed above.
