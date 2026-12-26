@@ -36,6 +36,7 @@ struct MacContentView: View {
     var body: some View {
         output
             .frame(minWidth: 760, minHeight: 560)
+            .safeAreaInset(edge: .bottom) { statusBanner }
             // The window is named after the text being read, not after the
             // settings beside it.
             .navigationTitle(session.windowTitle)
@@ -48,16 +49,14 @@ struct MacContentView: View {
                     Button {
                         isImporting = true
                     } label: {
-                        Label("Read a picture", systemImage: "photo.on.rectangle")
+                        Label("Open a file…", systemImage: "folder")
                     }
-                    .help("Read Chinese from a picture")
+                    .help("Open a picture, a PDF, a Word document or a text file")
 
                     Menu {
                         ForEach(TextLibrary.builtIn) { document in
                             Button(document.title) { session.choose(document) }
                         }
-                        Divider()
-                        Button("Open a file…") { isImporting = true }
                     } label: {
                         Label("Texts", systemImage: "books.vertical")
                     }
@@ -69,13 +68,17 @@ struct MacContentView: View {
                         Label("Print", systemImage: "printer")
                     }
                     .help("Print the worksheet")
+                    // The menu item for the same command is disabled when
+                    // there is no worksheet: the toolbar button says so too,
+                    // rather than looking as though it will do something.
+                    .disabled(session.worksheet == nil)
 
                     Button {
                         isShowingSettings.toggle()
                     } label: {
-                        Label("Display", systemImage: "sidebar.right")
+                        Label("Page setup", systemImage: "sidebar.right")
                     }
-                    .help("Show the display settings")
+                    .help("Show the page setup")
                 }
             }
             .inspector(isPresented: $isShowingSettings) {
@@ -97,17 +100,38 @@ struct MacContentView: View {
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                 handleDrop(providers)
             }
-            .overlay(alignment: .bottom) {
-                if !session.status.isEmpty {
-                    Text(session.status)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.bottom, 14)
+    }
+
+    /// What the app says about what just happened, in a banner under the
+    /// page.
+    ///
+    /// The banner has a room of its own, so that it never lies over the
+    /// sheet the reader is reading, and it stays until it is dismissed or
+    /// something else happens: a message that goes away by itself can go
+    /// before it has been read.
+    @ViewBuilder
+    private var statusBanner: some View {
+        if !session.status.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(session.status)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 12)
+                Button {
+                    session.status = ""
+                } label: {
+                    Label("Dismiss", systemImage: "xmark")
                 }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .controlSize(.small)
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+        }
     }
 
     private var output: some View {

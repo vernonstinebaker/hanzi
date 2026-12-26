@@ -87,6 +87,27 @@ struct WorksheetPaginationTests {
         #expect(session.pages[1].title != session.pages[0].title)
     }
 
+    @Test("the heading of a continued sheet says which sheet of how many it is")
+    func theHeadingOfAContinuedSheetSaysWhich() throws {
+        let document = TextDocument.make(id: "t", title: "T", text: "第1章\n" + Self.longText)
+        let session = session("")
+        session.choose(document)
+
+        let sheets = session.pages.filter { $0.title.hasPrefix("第1章") }
+        #expect(sheets.count > 1)
+        #expect(sheets[0].title == "第1章")
+        #expect(sheets[1].title == "第1章（2/\(sheets.count)）")
+        #expect(sheets.last?.title == "第1章（\(sheets.count)/\(sheets.count)）")
+    }
+
+    @Test("a text with no heading of its own carries none on any sheet")
+    func aTextWithNoHeadingCarriesNone() {
+        let session = session(Self.longText)
+
+        #expect(session.pages.count > 1)
+        #expect(session.pages.allSatisfy { $0.title.isEmpty })
+    }
+
     @Test("the printed document has a page for every sheet")
     func thePrintedDocumentHasAPageForEverySheet() throws {
         let session = session(Self.longText)

@@ -3,7 +3,8 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The text the reader types, and the pictures they bring.
+/// The text the reader types, the pictures they bring, and the two things
+/// the app does with them.
 ///
 /// The bar is a view of its own, so that typing in it does not re-evaluate
 /// the page above it.
@@ -14,6 +15,15 @@ struct MobileTextInputView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // The page to read and the worksheet to write in are the two
+            // things the app does, and they are said in words here: a
+            // reader should not have to find them behind an icon.
+            Picker("Show", selection: $model.settings.showsGrid) {
+                Text("Read").tag(false)
+                Text("Worksheet").tag(true)
+            }
+            .pickerStyle(.segmented)
+
             if !model.status.isEmpty {
                 Text(model.status)
                     .font(.footnote)
@@ -29,20 +39,25 @@ struct MobileTextInputView: View {
                 .lineLimit(1...3)
 
                 PhotosPicker(selection: $pickedItem, matching: .images) {
-                    Image(systemName: "photo")
+                    Label("Choose a photo of Chinese text", systemImage: "photo")
+                        .labelStyle(.iconOnly)
                 }
-                .labelStyle(.iconOnly)
 
                 Button {
                     takeAPicture()
                 } label: {
-                    Image(systemName: "camera")
+                    Label("Take a photo of a page of Chinese", systemImage: "camera")
+                        .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Take a photo of a page of Chinese")
             }
         }
         .padding(12)
+        // On a tablet the field and the two buttons stay a comfortable
+        // width, and are centred: a phone bar stretched across a tablet
+        // sends the eye from one edge of the screen to the other.
+        .frame(maxWidth: 680)
+        .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay {
             if model.isReading {
@@ -57,7 +72,9 @@ struct MobileTextInputView: View {
 /// bottom, and a page of Chinese can be photographed or picked from the
 /// photo library.
 struct MobileContentView: View {
-    @State private var model = WorksheetSession()
+    // The app starts with nothing on the page: the empty canvas says what
+    // the app is for and what to do first.
+    @State private var model = WorksheetSession(text: "")
     @State private var pickedItem: PhotosPickerItem?
     @State private var isTakingAPicture = false
     @State private var isImporting = false
@@ -67,7 +84,9 @@ struct MobileContentView: View {
     var body: some View {
         NavigationStack {
             output
-                .navigationTitle("Hanzi")
+                // The name of the text being read, so that a reader who has
+                // opened one knows which it is.
+                .navigationTitle(model.documentName)
                 .navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom) {
                     MobileTextInputView(
@@ -84,11 +103,11 @@ struct MobileContentView: View {
                         Button {
                             isShowingSettings = true
                         } label: {
-                            Label("Display", systemImage: "textformat.size")
+                            Label("Page setup", systemImage: "slider.horizontal.3")
                         }
                         if let data = model.pdfData() {
                             ShareLink(item: PDFShareItem(data: data), preview: SharePreview("Hanzi Worksheet")) {
-                                Label("Share", systemImage: "square.and.arrow.up")
+                                Label("Share or print the worksheet as a PDF", systemImage: "square.and.arrow.up")
                             }
                         }
                     }
@@ -160,14 +179,17 @@ struct MobileContentView: View {
         }
     }
 
-    /// The texts the reader can choose from.
+    /// The texts the reader can choose from, and the files they can open.
     private var texts: some View {
         Menu {
             ForEach(TextLibrary.builtIn) { document in
                 Button(document.title) { model.choose(document) }
             }
             Divider()
-            Button("Import a text file…") { isImporting = true }
+            // One name for opening a file, and it says what a file may be:
+            // the reader who has a PDF or a photo has no reason to look for
+            // it under a name that says text.
+            Button("Open a file…") { isImporting = true }
         } label: {
             Label("Texts", systemImage: "books.vertical")
         }

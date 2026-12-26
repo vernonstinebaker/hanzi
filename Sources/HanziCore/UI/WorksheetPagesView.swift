@@ -7,13 +7,23 @@ import SwiftUI
 /// paper. The sheet floats over the canvas with room around it. In continuous
 /// mode every page is in one long scroll, with a short line between them. In
 /// paged mode one page is shown at a time, whole: the reader turns the pages
-/// with the arrow keys on the Mac, or with a swipe on the phone.
+/// with the arrow keys on the Mac, with a swipe on the phone, or with the bar
+/// under the page on either.
 public struct WorksheetPagesView: View {
     /// The model the pages come from.
     @Bindable var session: WorksheetSession
+    /// The text size the reader has chosen for the system.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// The room between the sheet of paper and the edge of the canvas.
+    /// The room between the sheet of paper and the edge of a wide canvas.
     public static let canvasPadding: CGFloat = 40
+    /// The room between the sheet of paper and the edge of a narrow canvas.
+    ///
+    /// A phone has little to spare: 40 pt of canvas on each side would take
+    /// a fifth of the width of the screen.
+    public static let narrowCanvasPadding: CGFloat = 16
+    /// The height of the bar that turns the pages.
+    public static let pageBarHeight: CGFloat = 40
     /// The corner of the sheet of paper.
     public static let sheetCornerRadius: CGFloat = 5
 
@@ -23,54 +33,73 @@ public struct WorksheetPagesView: View {
 
     public var body: some View {
         GeometryReader { proxy in
-            content(in: proxy.size)
-                // The session is told what a fitted page was drawn at, so
-                // that a step up from fit starts from the page the reader
-                // is looking at.
-                .onChange(of: fittedScale(in: proxy.size), initial: true) { _, scale in
-                    session.fittedScale = scale
+            VStack(spacing: 0) {
+                content(in: proxy.size)
+
+                // The bar is under the page, in a room of its own, so that
+                // it never lies over the sheet it is turning.
+                if showsPageBar {
+                    PageTurnBar(session: session)
                 }
+            }
+            // The session is told what a fitted page was drawn at, so
+            // that a step up from fit starts from the page the reader
+            // is looking at.
+            .onChange(of: fittedScale(in: proxy.size), initial: true) { _, scale in
+                session.fittedScale = scale
+            }
         }
         .background(WorksheetTheme.canvas)
     }
 
+    /// Whether the bar that turns the pages is shown.
+    ///
+    /// A text of one page has nowhere else to be, and a bar that says so
+    /// would only take room from the page.
+    private var showsPageBar: Bool {
+        session.pages.count > 1
+    }
+
     /// The scale a page is drawn at when the reader has chosen no zoom.
     private func fittedScale(in size: CGSize) -> CGFloat {
-        switch session.navigation {
-        case .continuous:
-            session.layout.scaled(toFit: room(in: size).width).scale
-        case .paged:
-            session.layout
-                .scaled(toFit: room(in: size), contentHeight: sheetHeight)
-                .scale
-        }
+        WorksheetFitting.scale(
+            layout: session.layout,
+            room: room(in: size),
+            canvas: size,
+            sheetHeight: sheetHeight,
+            showsGrid: session.settings.showsGrid,
+            fitsHeight: session.navigation == .paged,
+            typeScale: WorksheetTypeScale.multiplier(for: typeSize)
+        )
     }
 
     /// The pages, or the reason there are none.
     @ViewBuilder
     private func content(in size: CGSize) -> some View {
         if session.pages.contains(where: { !$0.worksheet.isEmpty }) {
+            // A zoom the reader chose is the size of the page against the
+            // paper; a page they left to fit is drawn at what the canvas
+            // fitted, with the reading size of the screen taken into
+            // account.
+            let layout = session.layout.drawn(at: session.settings.zoom ?? fittedScale(in: size))
+            let display = PageDisplay(session.settings)
+
             switch session.navigation {
             case .continuous:
                 ContinuousPagesView(
                     session: session,
-                    layout: session.layout.fitted(
-                        toWidth: room(in: size).width,
-                        zoom: session.settings.zoom
-                    ),
-                    display: PageDisplay(session.settings),
-                    room: room(in: size)
+                    layout: layout,
+                    display: display,
+                    room: room(in: size),
+                    padding: padding(for: size)
                 )
             case .paged:
                 PagedPagesView(
                     session: session,
-                    layout: session.layout.fitted(
-                        to: room(in: size),
-                        contentHeight: sheetHeight,
-                        zoom: session.settings.zoom
-                    ),
-                    display: PageDisplay(session.settings),
+                    layout: layout,
+                    display: display,
                     room: room(in: size),
+                    padding: padding(for: size),
                     sheetHeight: sheetHeight
                 )
             }
@@ -95,10 +124,16 @@ public struct WorksheetPagesView: View {
 
     /// The room a sheet has on a canvas of that size.
     private func room(in size: CGSize) -> CGSize {
-        CGSize(
-            width: max(1, size.width - Self.canvasPadding * 2),
-            height: max(1, size.height - Self.canvasPadding * 2)
+        let padding = padding(for: size)
+        return CGSize(
+            width: max(1, size.width - padding * 2),
+            height: max(1, size.height - padding * 2 - (showsPageBar ? Self.pageBarHeight : 0))
         )
+    }
+
+    /// The room between the sheet and the edge of the canvas.
+    private func padding(for size: CGSize) -> CGFloat {
+        size.width >= 600 ? Self.canvasPadding : Self.narrowCanvasPadding
     }
 }
 
@@ -109,6 +144,8 @@ private struct ContinuousPagesView: View {
     let display: PageDisplay
     /// The room a sheet has on the canvas.
     let room: CGSize
+    /// The room between the sheet and the edge of the canvas.
+    let padding: CGFloat
 
     var body: some View {
         // Both ways: a page zoomed wider than the window is panned across,
@@ -132,7 +169,10 @@ private struct ContinuousPagesView: View {
             // The pages are centred when they are narrower than the window,
             // and start where the window starts when they are wider.
             .frame(minWidth: room.width, alignment: .center)
-            .padding(WorksheetPagesView.canvasPadding)
+            // A sheet that reaches the edges of the canvas has no room to
+            // spare at its sides: the room is kept above and below it.
+            .padding(.horizontal, sheetWidth >= room.width ? 0 : padding)
+            .padding(.vertical, padding)
         }
         // The page at the top of the scroll is the page being read: the
         // window is named after it, and it is the page that is printed.
@@ -140,6 +180,11 @@ private struct ContinuousPagesView: View {
             get: { session.selectedPage },
             set: { if let page = $0 { session.selectedPage = page } }
         ))
+    }
+
+    /// How wide the sheet is drawn.
+    private var sheetWidth: CGFloat {
+        layout.paperSize.width * layout.scale
     }
 }
 
@@ -150,6 +195,8 @@ private struct PagedPagesView: View {
     let display: PageDisplay
     /// The room the sheet has on the canvas.
     let room: CGSize
+    /// The room between the sheet and the edge of the canvas.
+    let padding: CGFloat
     /// How tall the sheet is on the paper.
     let sheetHeight: CGFloat
 
@@ -177,7 +224,8 @@ private struct PagedPagesView: View {
     /// A page that fits is shown exactly as it was before, so that a swipe
     /// still turns the page. A page zoomed bigger than the screen is the
     /// one the reader has to move around in, and a drag moves it: the page
-    /// is turned to again when it is fitted to the screen.
+    /// is turned to with the bar under it, or fitted to the screen again
+    /// and swiped.
     @ViewBuilder
     private func pageView(_ page: WorksheetPage) -> some View {
         if WorksheetPanning.isNeeded(sheet: sheet, in: room) {
@@ -193,7 +241,8 @@ private struct PagedPagesView: View {
     private func centred(_ page: WorksheetPage) -> some View {
         WorksheetPageView(page: page, layout: layout, display: display)
             .frame(minWidth: room.width, minHeight: room.height, alignment: .center)
-            .padding(WorksheetPagesView.canvasPadding)
+            .padding(.horizontal, sheet.width >= room.width ? 0 : padding)
+            .padding(.vertical, padding)
     }
     #else
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -221,7 +270,7 @@ private struct PagedPagesView: View {
             // The sheet is centred on the canvas when it is smaller than the
             // window, and scrolls when it is taller.
             .frame(maxWidth: .infinity, minHeight: room.height, alignment: .center)
-            .padding(WorksheetPagesView.canvasPadding)
+            .padding(padding)
         }
         .focusable()
         .onKeyPress(.leftArrow) {
@@ -241,6 +290,49 @@ private struct PagedPagesView: View {
         }
     }
     #endif
+}
+
+/// The bar that turns the pages: where the reader is in the text, and the
+/// two buttons that move through it.
+///
+/// The bar is there in both ways of showing the pages, so that a page can
+/// always be turned without a gesture: a swipe is not the only way to turn
+/// one, and a page that has been zoomed bigger than the screen is moved
+/// around in a scroll of its own that would otherwise take every drag.
+struct PageTurnBar: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        HStack {
+            Button {
+                session.turnToPreviousPage()
+            } label: {
+                Label("Previous page", systemImage: "chevron.left")
+            }
+            .labelStyle(.iconOnly)
+            .disabled(session.index == 0)
+
+            Spacer()
+
+            Text(session.pagePosition)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button {
+                session.turnToNextPage()
+            } label: {
+                Label("Next page", systemImage: "chevron.right")
+            }
+            .labelStyle(.iconOnly)
+            .disabled(session.index >= session.pages.count - 1)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: WorksheetPagesView.pageBarHeight)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
 }
 
 /// One sheet of paper with the text on it.
@@ -344,6 +436,99 @@ public struct WorksheetPanning {
     }
 }
 
+/// How much larger a page is drawn for a reader who has chosen a larger
+/// text size.
+///
+/// The page is the printed page, whose sizes are the paper's and do not
+/// follow the system. A reader who has asked the system for larger text is
+/// asking for larger text on the screen: the page is drawn larger, and is
+/// moved around in the window when it no longer fits. What comes out of the
+/// printer is not touched.
+public enum WorksheetTypeScale {
+    /// How much larger than the fitted page a page is drawn.
+    public static func multiplier(for size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall, .small, .medium, .large:
+            return 1
+        case .accessibility1:
+            return 1.25
+        case .accessibility2:
+            return 1.4
+        case .accessibility3:
+            return 1.6
+        case .accessibility4:
+            return 1.8
+        case .accessibility5:
+            return 2
+        default:
+            // The sizes between large and the accessibility sizes belong to
+            // the phone: they are a little larger, not a lot.
+            return size > .large ? 1.1 : 1
+        }
+    }
+}
+
+/// How large a page is drawn when the reader has chosen no zoom.
+///
+/// A page is fitted to the window, so that the whole of it is seen. A page
+/// of reading text is then raised until its pinyin can be read: on a phone
+/// the whole page fits at a size that makes the pinyin under each character
+/// a little under 9 pt, which is too small to be the point of the app. The
+/// sheet may reach the edges of the canvas to get there, and no further.
+public enum WorksheetFitting {
+    /// The least the pinyin of the reading column is drawn at on a screen.
+    public static let smallestReadingPinyin: CGFloat = 11
+
+    /// The scale a page is drawn at in a room.
+    ///
+    /// - Parameters:
+    ///   - layout: the layout of the page on the paper.
+    ///   - room: the room the sheet has on the canvas.
+    ///   - canvas: the canvas itself, which the sheet may reach the edges of.
+    ///   - sheetHeight: how tall the sheet is on the paper.
+    ///   - showsGrid: whether the page is a worksheet of squares. A
+    ///     worksheet is fitted whole: its squares are written in.
+    ///   - fitsHeight: whether the sheet is fitted to the height of the
+    ///     window as well as to its width, as one page at a time is.
+    ///   - typeScale: how much larger the reader's text size draws the page.
+    public static func scale(
+        layout: WorksheetLayout,
+        room: CGSize,
+        canvas: CGSize,
+        sheetHeight: CGFloat,
+        showsGrid: Bool,
+        fitsHeight: Bool,
+        typeScale: CGFloat
+    ) -> CGFloat {
+        let fitted = fitsHeight
+            ? layout.scaled(toFit: room, contentHeight: sheetHeight).scale
+            : layout.scaled(toFit: room.width).scale
+
+        var scale = fitted
+        if !showsGrid {
+            let legible = Self.smallestReadingPinyin / layout.onPaper.readingPinyinFontSize
+            let canvasAllows = min(1, canvas.width / layout.paperSize.width)
+            scale = max(fitted, min(legible, canvasAllows))
+        }
+        return scale * typeScale
+    }
+}
+
+/// The platform the canvas is drawn on.
+public enum WorksheetPlatform: Sendable, Equatable {
+    case mac
+    case ios
+
+    /// The platform this code is running on.
+    public static var current: WorksheetPlatform {
+        #if os(macOS)
+        .mac
+        #else
+        .ios
+        #endif
+    }
+}
+
 /// What the canvas says when there is nothing to write out.
 ///
 /// The canvas is only empty in three ways, and each has its own words: the
@@ -356,13 +541,10 @@ public struct WorksheetEmptyState: Sendable, Equatable {
     /// What the reader can do about it.
     public let message: String
 
-    /// What the reader can do when there is nothing in the field to read.
-    private static let hint = "Type or paste some Chinese, read a picture, or choose a text from the library."
-
-    public init(text: String) {
+    public init(text: String, platform: WorksheetPlatform = .current) {
         if text.isEmpty {
             title = "No text yet"
-            message = Self.hint
+            message = Self.hint(platform)
         } else if text.contains(where: \.isChinese) {
             // Nothing was written out although the text is Chinese: every
             // character in it is one the pinyin table has no reading for.
@@ -370,7 +552,21 @@ public struct WorksheetEmptyState: Sendable, Equatable {
             message = "Hanzi has no reading for the characters in this text."
         } else {
             title = "No Chinese characters"
-            message = Self.hint
+            message = Self.hint(platform)
+        }
+    }
+
+    /// What the reader can do, in the words of the controls they can see.
+    ///
+    /// A hint that names a control that is not on the screen is a hint that
+    /// cannot be followed, so each platform is told about its own.
+    private static func hint(_ platform: WorksheetPlatform) -> String {
+        let what = "Hanzi writes the pinyin under each character, and can lay the text out as a worksheet of squares to print."
+        switch platform {
+        case .mac:
+            return "Type or paste Chinese in the field at the top of the window, choose a text from the Texts menu, or use Open a file… to read a PDF, a picture or a text file. \(what)"
+        case .ios:
+            return "Type or paste Chinese in the field at the bottom of the screen, tap Texts to choose a text, or tap the photo button to read a picture. \(what)"
         }
     }
 }

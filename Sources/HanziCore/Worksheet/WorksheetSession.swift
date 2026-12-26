@@ -101,13 +101,29 @@ public final class WorksheetSession {
         pages.indices.contains(index) ? pages[index].title : nil
     }
 
-    /// The name of the window: the text being read, and the page of it.
+    /// The name of the text being read, or the name of the app when the
+    /// text has none of its own.
+    public var documentName: String {
+        document.title.isEmpty ? "Hanzi" : document.title
+    }
+
+    /// The name of the window: the text being read, the page of it, and the
+    /// place in the text when the text has more than one page.
     public var windowTitle: String {
-        let name = document.title.isEmpty
-            ? String(localized: "Untitled Document")
-            : document.title
-        guard let pageTitle, !pageTitle.isEmpty, pageTitle != name else { return name }
-        return "\(name) · \(pageTitle)"
+        var parts = [documentName]
+        if let pageTitle, !pageTitle.isEmpty, pageTitle != documentName {
+            parts.append(pageTitle)
+        }
+        if pages.count > 1 {
+            parts.append("\(index + 1) of \(pages.count)")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Where the reader is in the text: "Page 4 of 151", and nothing at all
+    /// for a text of one page, which has nowhere else to be.
+    public var pagePosition: String {
+        pages.count > 1 ? "Page \(index + 1) of \(pages.count)" : ""
     }
 
     /// The page being shown.
@@ -141,13 +157,42 @@ public final class WorksheetSession {
         index = 0
         annotatePages()
         buildWorksheets(keepingPlace: false)
-        // What the reader typed is what the status speaks of. A text with no
-        // Chinese in it is said so, rather than leaving an empty page with
-        // nothing to explain it, and the news of a file that was opened
-        // earlier does not stay on while something else is typed.
-        status = text.isEmpty || text.contains(where: \.isChinese)
-            ? ""
-            : "No Chinese characters were found in what you typed."
+        // What the reader typed is what the status speaks of, and the news
+        // of a file that was opened earlier does not stay on while
+        // something else is typed.
+        status = whatWasTyped()
+    }
+
+    /// What the app says about what the reader typed.
+    ///
+    /// A text with no Chinese in it is said so, rather than leaving an empty
+    /// page with nothing to explain it. So is a text whose words are not
+    /// all on the page: words that were left out without a word about it
+    /// read as words the app has lost.
+    private func whatWasTyped() -> String {
+        if text.isEmpty { return "" }
+        guard text.contains(where: \.isChinese) else {
+            return "No Chinese characters were found in what you typed. Paste Chinese text, or choose one of the built-in texts."
+        }
+
+        let written = Set(
+            pages
+                .flatMap { $0.worksheet.groups }
+                .flatMap(\.rows)
+                .flatMap(\.cells)
+                .map(\.character)
+        )
+        // Nothing was written at all: the canvas itself says why.
+        guard !written.isEmpty else { return "" }
+
+        let leftOut = text.contains { character in
+            !character.isWhitespace
+                && !character.isPunctuation
+                && !written.contains(character)
+        }
+        return leftOut
+            ? "Only the Chinese characters are shown; the rest of what you typed was left out."
+            : ""
     }
 
     /// Lays the pages out again, with the settings the reader has chosen.
@@ -183,7 +228,7 @@ public final class WorksheetSession {
     /// reading: the app says so instead.
     private func show(text: String, from url: URL) {
         guard text.contains(where: \.isChinese) else {
-            status = "No Chinese characters were found in \(url.lastPathComponent)."
+            status = "No Chinese characters were found in \(url.lastPathComponent). Choose a file with Chinese text in it. The text on the page is unchanged."
             return
         }
         choose(TextDocument.make(
@@ -200,20 +245,24 @@ public final class WorksheetSession {
     }
 
     /// What the app says when a file cannot be read.
+    ///
+    /// Every message says what happened, what to do about it, and that the
+    /// text on the page was left as it was: a reader who is told a file
+    /// failed otherwise has no way of knowing that nothing was lost.
     private func failure(_ error: Error, in url: URL) -> String {
         let name = url.lastPathComponent
-        guard let failure = error as? TextImporter.Failure else {
-            return "\(name) could not be opened: \(error.localizedDescription)"
-        }
-        switch failure {
+        let unchanged = "The text on the page is unchanged."
+        switch error as? TextImporter.Failure {
         case .empty:
-            return "\(name) is empty."
+            return "\(name) is empty. Choose a file with text in it. \(unchanged)"
         case .notText:
-            return "\(name) is not a text file Hanzi can read."
+            return "\(name) is not a text file Hanzi can read. Hanzi reads text files, PDFs and pictures. \(unchanged)"
         case .wordIsReadOnTheMac:
-            return "Word documents are read on the Mac: \(name) was not opened."
+            return "Word documents are read on the Mac: \(name) was not opened. Save it as a PDF or as a text file and open that here. \(unchanged)"
         case .unreadable:
-            return "\(name) could not be read."
+            return "\(name) could not be read. It may be damaged or password-protected: try another file. \(unchanged)"
+        case nil:
+            return "\(name) could not be opened. Check that the file is still there, then try again. \(unchanged)"
         }
     }
 
@@ -232,6 +281,16 @@ public final class WorksheetSession {
         if index > 0 { index -= 1 }
     }
 
+    /// Turns to the first page.
+    public func turnToFirstPage() {
+        index = 0
+    }
+
+    /// Turns to the last page.
+    public func turnToLastPage() {
+        index = max(0, pages.count - 1)
+    }
+
     /// Reads the Chinese out of a picture and lays it out as a worksheet.
     public func read(image: CGImage) async {
         isReading = true
@@ -241,7 +300,7 @@ public final class WorksheetSession {
             // A picture with no Chinese in it does not replace what the
             // reader is reading.
             guard !read.worksheet.isEmpty else {
-                status = "No Chinese characters were found in that picture."
+                status = "No Chinese characters were found in that picture. Take a clearer photo, or type the text instead. The text on the page is unchanged."
                 return
             }
             // The text is kept as it was written: the punctuation and the
@@ -250,7 +309,7 @@ public final class WorksheetSession {
             rebuild()
             status = "Read \(WorksheetSession.count(read.worksheet.characterCount, "character", "characters")) from the picture."
         } catch {
-            status = "That picture could not be read: \(error.localizedDescription)"
+            status = "That picture could not be read. Try another picture, or type the text instead. The text on the page is unchanged."
         }
     }
 
@@ -260,12 +319,12 @@ public final class WorksheetSession {
             let data = try Data(contentsOf: file)
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-                status = "That file is not a picture."
+                status = "That file is not a picture. Choose a picture, a PDF or a text file. The text on the page is unchanged."
                 return
             }
             await read(image: image)
         } catch {
-            status = "That file could not be opened: \(error.localizedDescription)"
+            status = "That file could not be opened. Check that the file is still there, then try again. The text on the page is unchanged."
         }
     }
 
@@ -380,7 +439,7 @@ public final class WorksheetSession {
                 showsToneColors: settings.showsToneColors
             )
         } catch {
-            status = "The worksheet could not be written as a PDF."
+            status = "The worksheet could not be written as a PDF. Try again."
             return nil
         }
     }

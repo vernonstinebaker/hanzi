@@ -63,12 +63,9 @@ public struct TextDocument: Hashable, Sendable, Identifiable {
         }
         closePage()
 
-        // A text with no headings is a single page, named after the text.
-        if pages.count == 1, pages[0].title.isEmpty {
-            return TextDocument(id: id, title: title, pages: [
-                TextPage(id: 0, title: title, text: pages[0].text)
-            ])
-        }
+        // A text with no headings is a single page, and it carries none:
+        // the name of a text is not a heading of its pages. A file that was
+        // opened would otherwise print its name at the top of every sheet.
         return TextDocument(id: id, title: title, pages: pages)
     }
 

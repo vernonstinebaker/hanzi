@@ -44,11 +44,12 @@ struct WorksheetPaginator {
         if !current.isEmpty { sheets.append(current) }
 
         let characters = annotated.filter { $0.syllable != nil }
+        let count = sheets.count
         return sheets.enumerated().map { number, sheet in
             let ids = Set(sheet.flatMap(\.cells).map(\.id))
             return WorksheetPage(
                 id: number,
-                title: sheetTitle(title, number: number),
+                title: sheetTitle(title, number: number, of: count),
                 worksheet: Worksheet(
                     groups: [
                         WorksheetGroup(
@@ -67,11 +68,14 @@ struct WorksheetPaginator {
         }
     }
 
-    /// The heading of a sheet: the heading of the page, and the number of the
-    /// sheet when the page is cut into more than one.
-    private func sheetTitle(_ title: String, number: Int) -> String {
-        guard !title.isEmpty, number > 0 else { return title }
-        return "\(title)（\(number + 1)）"
+    /// The heading of a sheet: the heading of the page, and which sheet of
+    /// how many it is when the page is cut into more than one.
+    ///
+    /// A sheet that says only "（2）" looks as though the text was cut off:
+    /// "（2/3）" says that it goes on, and where it ends.
+    private func sheetTitle(_ title: String, number: Int, of count: Int) -> String {
+        guard !title.isEmpty, count > 1, number > 0 else { return title }
+        return "\(title)（\(number + 1)/\(count)）"
     }
 
     /// The rows of the reading column a sheet is written in: the cells of

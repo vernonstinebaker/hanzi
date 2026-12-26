@@ -193,6 +193,16 @@ public struct WorksheetLayout: Sendable, Equatable {
         max(1, Int((rowsHeight(heading: heading) / rowHeight).rounded(.down)))
     }
 
+    /// The layout as it is drawn at a scale.
+    ///
+    /// The paper is not changed: only the size the page is drawn at on the
+    /// screen is.
+    public func drawn(at scale: CGFloat) -> WorksheetLayout {
+        var layout = self
+        layout.scale = scale
+        return layout
+    }
+
     /// The layout as it is printed, with nothing scaled down.
     public var onPaper: WorksheetLayout {
         var layout = self

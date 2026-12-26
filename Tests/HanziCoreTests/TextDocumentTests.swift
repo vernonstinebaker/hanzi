@@ -26,7 +26,19 @@ struct TextDocumentTests {
 
         #expect(document.pages.count == 1)
         #expect(document.pages[0].text == "天下田鸟家小桥片")
-        #expect(document.pages[0].title == "Test")
+        // The page carries no heading of its own. The name of a text is not
+        // a heading of its pages: a file that was opened would otherwise
+        // print its name at the top of every sheet.
+        #expect(document.pages[0].title.isEmpty)
+    }
+
+    @Test("the name of a file is not printed as a heading")
+    func theNameOfAFileIsNotAHeading() throws {
+        let document = TextDocument.make(id: "long.txt", title: "long", text: "天下田鸟家小桥片")
+
+        let page = try #require(document.pages.first)
+        #expect(page.title.isEmpty)
+        #expect(document.title == "long")
     }
 
     @Test("the Dao De Jing has eighty-one chapters")

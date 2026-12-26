@@ -16,8 +16,14 @@ Everything happens on one sheet of paper.
 
 - The sheet is the paper the reader has chosen (A4, Letter, A5, Legal), drawn to scale, with
   5 pt rounded corners and a soft shadow that belongs to the sheet and not to the text on it.
-- The sheet floats on a canvas with 40 pt of room around it. In the light appearance the
-  canvas is `#E9E8E5`, a shade darker than the paper, so the sheet stands out from it.
+- The sheet floats on a canvas with room around it: 40 pt in a window 600 pt wide or wider,
+  and 16 pt in a narrower one, so that a phone is not a fifth canvas. In the light appearance
+  the canvas is `#E9E8E5` on both platforms, a shade darker than the paper, so the sheet
+  stands out from it.
+- A text of more than one page carries a bar under the page: `‹ Page 4 of 151 ›`. The bar has
+  a room of its own, so it never lies over the sheet, and it is there in both ways of showing
+  the pages: a swipe is not the only way to turn one, and a page zoomed bigger than the
+  screen is moved around in a scroll that would otherwise take every drag.
 - A page is at most one sheet in both modes. A long text is cut into as many sheets as it
   needs, and the PDF writes a page for every sheet: the screen and the printer agree.
 - A page to read is only as tall as the text on it, so a short text is not a few characters
@@ -46,12 +52,16 @@ grid, for the reader who asks for tone colours:
 | Tone | Colour |
 | --- | --- |
 | First | `#BF382B` |
-| Second | `#268757` |
+| Second | `#1F7A4C` |
 | Third | `#296BB0` |
 | Fourth | `#7A4599` |
 
 A syllable with no tone of its own keeps the colour it is written in when the colours are
 off. The same colours are used in the reading column, in the worksheet and in the PDF.
+
+Every one of the four colours, and the muted pinyin of the reading column, reaches at least
+4.5:1 against the paper: the pinyin is the smallest text on the sheet, and a colour that
+cannot be read is not a colour.
 
 ## Type
 
@@ -64,6 +74,12 @@ off. The same colours are used in the reading column, in the worksheet and in th
   (never smaller than 9 pt); the pinyin of the reading column at 38% of the character.
 - The heading of a page is 17 pt semibold, in the character colour at 80%, and starts where
   the first square starts.
+- The paper does not change with the reader's text size; the screen does. A page is drawn
+  larger for the accessibility text sizes, up to twice as large, and is moved around in the
+  window when it no longer fits. What comes out of the printer is the paper.
+- A page to read is never drawn so small that its pinyin cannot be read: it is drawn larger
+  until the pinyin is 11 pt, as far as the edges of the canvas allow. A worksheet is fitted
+  whole instead, because its squares are written in.
 
 ## The two faces
 

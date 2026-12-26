@@ -73,11 +73,24 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   white. The pinyin of the reading column is black at 55%, so the character is what the eye lands on.
   No margin labels: no medial, no 介音.
 - **The page is a sheet:** a page is drawn as wide as the paper it will be printed on, with rounded
-  corners and a soft shadow, on a canvas that leaves room around it (`WorksheetPagesView.canvasPadding`).
+  corners and a soft shadow, on a canvas that leaves room around it: 40 pt in a window 600 pt wide
+  or wider, and 16 pt in a narrower one (`WorksheetPagesView.canvasPadding`,
+  `WorksheetPagesView.narrowCanvasPadding`).
   A worksheet page is the whole sheet, because the sheet is what is printed; a page to read is only
   as tall as the text on it, so a short text is not a few characters on a blank page. In `Turn pages`
   the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is fitted to the
   width and the pages run down one scroll.
+- **How large a page is drawn:** `WorksheetFitting.scale(layout:room:canvas:sheetHeight:showsGrid:fitsHeight:typeScale:)`
+  is the one place that decides it. A page is fitted to the window; a page to read is then drawn
+  larger until the pinyin under each character is 11 pt, as far as the edges of the canvas allow
+  (a worksheet is fitted whole, because its squares are written in); and the page is drawn larger
+  again for the reader's text size (`WorksheetTypeScale.multiplier(for:)`). None of this touches
+  `WorksheetLayout.onPaper`: what comes out of the printer is the paper. A zoom the reader chose
+  (`settings.zoom`) replaces all of it.
+- **Turning pages:** a text of more than one page carries a bar under the page
+  (`PageTurnBar`): where the reader is (`WorksheetSession.pagePosition`) and the two buttons that
+  move through the text. The bar has a room of its own, so it never lies over the sheet, and it is
+  shown in both modes: a swipe is not the only way to turn a page.
 - **A page is never taller than the paper:** `WorksheetPaginator` cuts the text of a page into
   sheets. A sheet holds as many rows of the worksheet as fit on the paper, counting the room a
   heading takes, and as much of the reading column as fits beside them: whichever runs out first
@@ -94,8 +107,13 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   hold it back: the page scrolls. View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0), Zoom to Fit
   (⌘9).
 - **The canvas:** in the light appearance the canvas is a shade darker than the paper
-  (`WorksheetTheme.canvasLight`), so that the sheet stands out from it; in the dark appearance it is
-  the system's under-page colour.
+  (`WorksheetTheme.canvasLight`, `#E9E8E5`) on both platforms, so that the sheet stands out from it;
+  in the dark appearance it is the system's under-page colour on the Mac and the system's grouped
+  background on the phone.
+- **What the app says:** every message says what happened, what to do about it, and, when
+  something was refused, that the text on the page is unchanged. The words live in the model
+  (`WorksheetSession`, `WorksheetEmptyState`), so that they are tested: a view cannot be asked what
+  it says. The empty canvas names the controls that are on the screen of the platform it is on.
 - **The field the reader types in:** the toolbar field of the Mac and the bar of the phone write
   through `WorksheetSession.type(_:)`, which lays the text out again. A text chosen from the
   library empties the field directly, so the field never holds text that is not the text on the

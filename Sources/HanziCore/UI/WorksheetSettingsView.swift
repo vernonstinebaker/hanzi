@@ -82,10 +82,13 @@ private struct DisplaySection: View {
     @Bindable var session: WorksheetSession
 
     var body: some View {
-        Section("Display") {
+        Section("What the page shows") {
             Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
             Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
-            Toggle("Tone colours", isOn: $session.settings.showsToneColors)
+            Text("Squares to write the characters in, with the pinyin under each one.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Toggle("Colour pinyin by tone", isOn: $session.settings.showsToneColors)
         }
     }
 }
@@ -96,38 +99,32 @@ private struct WorksheetSection: View {
     @Binding var characterSize: CGFloat
 
     var body: some View {
-        Section("Worksheet") {
+        Section {
             Toggle("Show grid lines", isOn: $session.settings.showsGridLines)
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Character size")
-                    Spacer()
-                    Text("\(Int(characterSize)) pt")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                Slider(
-                    value: $characterSize,
-                    in: WorksheetLayout.characterSizeRange,
-                    step: 2,
-                    onEditingChanged: { editing in
-                        // The pages are laid out again when the drag
-                        // ends, not at every step of it.
-                        if !editing { session.settings.characterSize = characterSize }
-                    }
-                )
-                .controlSize(.small)
-            }
+            #if os(iOS)
+            CharacterSizeRow(characterSize: $characterSize) { session.settings.characterSize = $0 }
+            #endif
 
-            LabeledContent("Across the page") {
+            LabeledContent("Characters per row") {
                 Text("\(preview.cellsPerRow)")
                     .monospacedDigit()
             }
-            LabeledContent("Rows on a page") {
+            LabeledContent("Rows on this page") {
                 Text("\(rowsOnAPage)")
                     .monospacedDigit()
             }
+        } header: {
+            Text("Worksheet")
+        } footer: {
+            #if os(macOS)
+            // On the Mac a slider in a row of a grouped form is laid out in
+            // the column the form keeps for its controls, and in an inspector
+            // that column can be no wider than the knob of the slider. Under
+            // the section the slider has the width of the inspector.
+            CharacterSizeRow(characterSize: $characterSize) { session.settings.characterSize = $0 }
+                .padding(.top, 4)
+            #endif
         }
     }
 
@@ -147,6 +144,39 @@ private struct WorksheetSection: View {
             characterSize: characterSize,
             showsGridLines: session.settings.showsGridLines
         )
+    }
+}
+
+/// The size of the characters, and the slider that sets it.
+struct CharacterSizeRow: View {
+    @Binding var characterSize: CGFloat
+    /// What to do when the drag ends.
+    ///
+    /// The pages are laid out again when the drag ends, not at every step
+    /// of it: laying a long text out again for every step is slow.
+    let onCommit: (CGFloat) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Character size")
+                    .foregroundStyle(.primary)
+                Spacer()
+                Text("\(Int(characterSize)) pt")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+
+            Slider(
+                value: $characterSize,
+                in: WorksheetLayout.characterSizeRange,
+                step: 2,
+                onEditingChanged: { editing in
+                    if !editing { onCommit(characterSize) }
+                }
+            )
+            .frame(maxWidth: .infinity)
+        }
     }
 }
 

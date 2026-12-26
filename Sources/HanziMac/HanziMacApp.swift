@@ -3,7 +3,10 @@ import SwiftUI
 
 @main
 struct HanziMacApp: App {
-    @State private var session = WorksheetSession()
+    // The app starts with nothing on the page. A text the reader did not
+    // put there looks like a document of their own, and says nothing about
+    // what the app is for: the empty canvas says it instead.
+    @State private var session = WorksheetSession(text: "")
     @State private var isShowingSettings = true
     @State private var isImporting = false
 
@@ -55,7 +58,7 @@ struct HanziMacApp: App {
 
                 Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
                 Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
-                Toggle("Tone colours", isOn: $session.settings.showsToneColors)
+                Toggle("Colour pinyin by tone", isOn: $session.settings.showsToneColors)
 
                 Divider()
 
@@ -74,13 +77,20 @@ struct HanziMacApp: App {
                     .keyboardShortcut("9", modifiers: .command)
             }
 
+            // The pages are turned in both ways of showing them: the bar
+            // under the page and these items do the same thing, and a text
+            // of one page has nowhere else to be.
             CommandMenu("Go") {
+                Button("First Page") { session.turnToFirstPage() }
+                    .disabled(session.pages.count < 2)
                 Button("Previous Page") { session.turnToPreviousPage() }
                     .keyboardShortcut(.leftArrow, modifiers: .command)
-                    .disabled(session.navigation != .paged)
+                    .disabled(session.pages.count < 2)
                 Button("Next Page") { session.turnToNextPage() }
                     .keyboardShortcut(.rightArrow, modifiers: .command)
-                    .disabled(session.navigation != .paged)
+                    .disabled(session.pages.count < 2)
+                Button("Last Page") { session.turnToLastPage() }
+                    .disabled(session.pages.count < 2)
             }
         }
 
@@ -106,7 +116,7 @@ struct HanziMacApp: App {
                 )
                 .run()
         } catch {
-            session.status = "The worksheet could not be printed: \(error.localizedDescription)"
+            session.status = "The worksheet could not be printed. Try again, or save it as a PDF from the print panel."
         }
     }
 

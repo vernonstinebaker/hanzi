@@ -216,3 +216,95 @@ several Vision readings at once left one of them waiting for an engine that neve
 The same tests pass one at a time, and they pass in parallel when only one test reads a picture
 at a time, so a gate in the tests does that and a plain `swift test` can no longer hang. The
 app reads one picture at a time, so nothing in the app changes.
+## The two reviews with fresh eyes
+
+A first-time reader and a demanding designer were each asked to walk through the app from its
+screenshots and its source, with no brief beyond "use it as a stranger would" and "sign it off
+or do not". The reader said no; the designer said fail. Their findings are issues 32 to 43 in
+`ISSUES.md`, and all of them are fixed.
+
+Four things they asked for were not done, on purpose:
+
+- **The paper stays white in the dark appearance.** The sheet is a lit object on a desk, which
+  `DESIGN.md` and `AGENTS.md` both settle. A night mode is a feature, not a fix, and a reader
+  who wants less light has the system's own controls.
+- **"Paper" keeps its name.** The Mac prints on paper and the phone shares the same page as a
+  PDF. `PDF page size` would be right on the phone and wrong on the Mac.
+- **There is no "Go to Page…" dialog.** The bar under the page, First Page and Last Page cover
+  the common cases, and a field that takes a page number in a menu is not something macOS menus
+  do well. A reader who wants a page far away scrolls.
+- **The status banner does not go away by itself.** A message that dismisses itself can go
+  before it has been read, and a reader who comes back to the window later finds nothing. It
+  has a dismiss button, and it goes when the next thing happens.
+
+## The page follows the text size of the reader on the screen, not on the paper
+
+The reading page is the printed page, and its sizes are the paper's. A reader who has asked the
+system for larger text is asking for larger text on the screen, so the page is drawn larger for
+them: a little above the large size, and up to twice as large at the largest accessibility size.
+It is then moved around in the window, which already scrolls both ways.
+
+None of this touches `WorksheetLayout.onPaper`: what comes out of the printer is the paper, and
+the sheet on the screen is still cut the same way. `WorksheetTypeScale.multiplier(for:)` is the
+whole of it, and a zoom the reader chose replaces it.
+
+The sizes between large and the accessibility sizes do not exist on the Mac, where the system
+text size stops at large. The multiplier is written so that it does not name them.
+
+## A page that would be too small to read is drawn larger
+
+On a phone the whole page fits at about 0.6 of its printed size, and the pinyin under each
+character is then 8.8 pt. That is below the 11 pt that small text needs, and the pinyin is the
+reason the app exists.
+
+A page to read is therefore drawn larger until the pinyin is 11 pt, as far as the edges of the
+canvas allow: the sheet may reach the edges of the canvas, and no further, so it is never cut
+off. On the iPhone 17 Pro Max that is 10.8 pt instead of 8.8, and on a smaller phone the canvas
+stops it sooner. The canvas also leaves 16 pt around the sheet instead of 40 pt when it is
+narrower than 600 pt, which is a fifth of the width of a phone.
+
+A worksheet is not raised: its squares are written in, and the whole sheet is what the reader
+needs to see.
+
+## The slider of the character size on the Mac
+
+On the Mac a slider in a row of a grouped form is laid out in the column the form keeps for its
+controls. In an inspector that column can be no wider than the knob of the slider, which is what
+the designer saw: a control that could not be dragged. The slider is therefore drawn under the
+Worksheet section on the Mac, where it has the width of the inspector, and in the row on the
+phone, where a form has no such column. It is the same view in both places.
+
+The test draws the real settings view at the three widths the inspector can take and measures
+the track of the slider in the pixels; a mutation that puts the row back is caught.
+
+## Where the reader is in the text
+
+"Turn pages" showed one sheet and nothing else, so a reader could not tell a text of 151 pages
+from a text of one, or turn a page when the page had been zoomed bigger than the screen. A bar
+under the page now says `Page 4 of 151` and carries the two buttons that turn the pages. It is
+shown in both ways of showing the pages, because a swipe is not something a reader can be
+expected to discover, and only for a text of more than one page, which has nowhere else to be.
+
+A sheet continued from a chapter is headed `第1章（2/3）` instead of `第1章（2）`: the old heading
+made a short sheet look as though the text had been cut off.
+
+## What the app says when something cannot be read
+
+Every message now says what happened, what to do about it, and that the text on the page is
+unchanged. The last part matters as much as the first: a reader who is told that a file failed
+has no other way of knowing that nothing was lost.
+
+Text typed with words in it that are not Chinese says so. The builder has always dropped them,
+and dropping them in silence reads as losing them.
+
+## The app starts with nothing on the page
+
+The app used to open with eight characters of sample text in the field and on the page, under
+the title "Untitled Document". A reader who does not read Chinese cannot tell sample text from
+their own, and nothing said what the app was for. Both apps now start empty, and the empty canvas
+says what the app does and names the controls that are on the screen of the platform it is on:
+"the field at the top of the window" and "Open a file…" on the Mac, "the field at the bottom of
+the screen" and "the photo button" on the phone.
+
+A text also no longer names its pages after itself. A file that was opened printed its name as
+the heading of every sheet, and the window title repeated it: `long · long（41）`.

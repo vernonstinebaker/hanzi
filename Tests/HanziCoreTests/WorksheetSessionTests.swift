@@ -191,25 +191,83 @@ struct WorksheetSessionTests {
         #expect(store.load().paperSize == .a5)
     }
 
-    @Test("the window is named after the text and the page")
+    @Test("the window is named after the text, the page and the place in it")
     func theWindowIsNamedAfterTheText() {
         let session = WorksheetSession(text: "", store: makeStore())
         session.choose(TextLibrary.daoDeJing)
+        let pages = session.pages.count
+        let sheets = session.pages.filter { $0.title.hasPrefix("第1章") }.count
 
-        #expect(session.windowTitle == "道德经 · 第1章")
+        #expect(session.windowTitle == "道德经 · 第1章 · 1 of \(pages)")
 
-        // The second sheet of a chapter is named for the chapter and the
-        // sheet, so that two sheets are never mistaken for each other.
+        // The second sheet of a chapter is named for the chapter, and says
+        // which sheet of how many it is, so that two sheets are never
+        // mistaken for each other and a short sheet does not look cut off.
         session.turnToNextPage()
 
-        #expect(session.windowTitle == "道德经 · 第1章（2）")
+        #expect(session.windowTitle == "道德经 · 第1章（2/\(sheets)） · 2 of \(pages)")
     }
 
     @Test("a text that was typed has no name of its own")
     func aTypedTextHasNoName() {
         let session = WorksheetSession(text: "天下", store: makeStore())
 
-        #expect(session.windowTitle == "Untitled Document")
+        #expect(session.windowTitle == "Hanzi")
+        #expect(session.documentName == "Hanzi")
+    }
+
+    @Test("a text of many pages with no heading is named by its place in it")
+    func aTextOfManyPagesIsNamedByItsPlace() throws {
+        let text = String(repeating: "天下田鸟家小桥片两见江莲尖夏边校", count: 200)
+        let url = try write(Data(text.utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.importText(from: url)
+        #expect(session.pages.count > 1)
+        // The name of the file is not printed on the sheets, so the title
+        // does not say it twice.
+        #expect(session.pages.allSatisfy { $0.title.isEmpty })
+
+        session.go(to: 40)
+
+        #expect(session.windowTitle == "\(url.deletingPathExtension().lastPathComponent) · 41 of \(session.pages.count)")
+    }
+
+    // MARK: - Where the reader is in the text
+
+    @Test("the place in the text is told")
+    func thePlaceInTheTextIsTold() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let pages = session.pages.count
+
+        #expect(session.pagePosition == "Page 1 of \(pages)")
+
+        session.turnToNextPage()
+
+        #expect(session.pagePosition == "Page 2 of \(pages)")
+    }
+
+    @Test("a text of one page has no place to tell")
+    func aTextOfOnePageHasNoPlaceToTell() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(session.pagePosition == "")
+    }
+
+    @Test("the reader turns to the first and the last page")
+    func turnsToTheFirstAndTheLastPage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let last = session.pages.count - 1
+        session.go(to: 10)
+
+        session.turnToLastPage()
+        #expect(session.index == last)
+
+        session.turnToFirstPage()
+        #expect(session.index == 0)
     }
 
     /// A store of its own, so that no two tests share their settings, and
@@ -396,13 +454,43 @@ struct WorksheetSessionTests {
 
     // MARK: - What the app says about what was typed
 
-    @Test("typed text with no Chinese in it says so")
+    @Test("typed text with no Chinese in it says so, and what to do")
     func typedTextWithNoChineseSaysSo() {
         let session = WorksheetSession(text: "天下", store: makeStore())
 
         session.type("Hello, world! 🙂 。，！")
 
-        #expect(session.status == "No Chinese characters were found in what you typed.")
+        #expect(session.status == "No Chinese characters were found in what you typed. Paste Chinese text, or choose one of the built-in texts.")
+    }
+
+    @Test("text that is only Chinese says nothing")
+    func textThatIsOnlyChineseSaysNothing() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.type("天下，田鸟。")
+
+        #expect(session.status == "")
+    }
+
+    @Test("words that are not Chinese are said to have been left out")
+    func wordsThatAreNotChineseAreSaidToBeLeftOut() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.type("Hello 天下 world")
+
+        #expect(session.status == "Only the Chinese characters are shown; the rest of what you typed was left out.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("the note about what was left out goes when only Chinese is typed")
+    func theNoteAboutWhatWasLeftOutGoes() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.type("Hello 天下")
+        #expect(session.status == "Only the Chinese characters are shown; the rest of what you typed was left out.")
+
+        session.type("天下田鸟")
+        #expect(session.status == "")
     }
 
     @Test("an empty field says nothing")
@@ -419,9 +507,9 @@ struct WorksheetSessionTests {
         let session = WorksheetSession(text: "", store: makeStore())
 
         session.type("Hello")
-        #expect(session.status == "No Chinese characters were found in what you typed.")
+        #expect(session.status == "No Chinese characters were found in what you typed. Paste Chinese text, or choose one of the built-in texts.")
 
-        session.type("Hello 天下")
+        session.type("天下")
         #expect(session.status == "")
     }
 
@@ -484,6 +572,111 @@ struct WorksheetSessionTests {
         // the app can already read.
         #expect(session.worksheet?.characterCount == 4)
     }
+
+    // MARK: - What the app says when something cannot be read
+
+    @Test("a file with no Chinese in it says what to do, and leaves the page as it was")
+    func aFileWithNoChineseSaysWhatToDo() async throws {
+        let url = try write(Data("Hello, world!".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "No Chinese characters were found in \(url.lastPathComponent). Choose a file with Chinese text in it. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("an empty file says what to do, and leaves the page as it was")
+    func anEmptyFileSaysWhatToDo() async throws {
+        let url = try write(Data(), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "\(url.lastPathComponent) is empty. Choose a file with text in it. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("a file that is not text says what Hanzi reads")
+    func aFileThatIsNotTextSaysWhatHanziReads() async throws {
+        let url = try write(Data([0x00, 0x01, 0x02, 0x00]), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "\(url.lastPathComponent) is not a text file Hanzi can read. Hanzi reads text files, PDFs and pictures. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("a file that is not there says what to do")
+    func aFileThatIsNotThereSaysWhatToDo() async {
+        let url = URL(fileURLWithPath: "/tmp/hanzi-not-there-\(UUID().uuidString).txt")
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "\(url.lastPathComponent) could not be opened. Check that the file is still there, then try again. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("a file that is not a picture says what to do")
+    func aFileThatIsNotAPictureSaysWhatToDo() async throws {
+        let url = try write(Data("天下田鸟".utf8), as: "png")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "That file is not a picture. Choose a picture, a PDF or a text file. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("a picture file that cannot be opened says what to do")
+    func aPictureFileThatCannotBeOpenedSaysWhatToDo() async {
+        let url = URL(fileURLWithPath: "/tmp/hanzi-not-there-\(UUID().uuidString).png")
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "That file could not be opened. Check that the file is still there, then try again. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("a picture with no Chinese in it says what to do, and leaves the page as it was")
+    func aPictureWithNoChineseSaysWhatToDo() async throws {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        let renderer = ImageRenderer(
+            content: Text("English only")
+                .font(.system(size: 64))
+                .foregroundStyle(.black)
+                .frame(width: 700, height: 130)
+                .background(.white)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+
+        await readingOnePictureAtATime { await session.read(image: image) }
+
+        #expect(session.status == "No Chinese characters were found in that picture. Take a clearer photo, or type the text instead. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    #if os(iOS)
+    @Test("a Word document says how to open it on the phone")
+    func aWordDocumentSaysHowToOpenIt() async throws {
+        let url = try write(Data("not a Word document".utf8), as: "docx")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.status == "Word documents are read on the Mac: \(url.lastPathComponent) was not opened. Save it as a PDF or as a text file and open that here. The text on the page is unchanged.")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+    #endif
 
     #if os(macOS)
     @Test("a Word document is opened and the Chinese in it read")
