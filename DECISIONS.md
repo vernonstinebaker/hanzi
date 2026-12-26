@@ -569,3 +569,14 @@ picture can see: every picture of the mutated build is byte-identical to the rea
 sheet is drawn exactly as tall as the place it is given, so the frame only matters when the
 model of the heights is wrong, and a wrong model is caught by the tests of the library (14 of
 15 mutations). It is recorded as a missed mutation and not as a check that passed.
+
+## The pictures of a real device stay out of the repository
+
+The first run of Hanzi on real hardware was on `vdsiPhone` on 26 December 2026, and two pictures
+of the phone's screen were taken as evidence. They are not committed: the repository is mirrored
+to a public GitHub repository, and a picture of a personal phone is not something to publish
+without being asked. The states the app reported are written down in `PROGRESS.md` instead.
+
+The build that was installed is a Debug build signed for development, made from the working tree
+at `cf51018` with the team in `Config/Local.xcconfig`, which is not committed. Nothing about
+signing changed in the repository.

@@ -7,7 +7,7 @@ a defect in the app: it is work that needs a hand, an eye, or a device the run d
 
 | What | Why it was not done |
 | --- | --- |
-| The camera, on a phone | The app asks for the camera before it opens it, and on the iPhone 17 Pro Max Simulator the system prompt came up with the app's own words under it. Nobody can answer that prompt from the run, so what happens after it — the camera itself, a photographed page read end to end, and the alert that offers Settings when the camera has been refused — needs a person with a phone. |
+| The camera, on a phone | The app asks for the camera before it opens it, and on the iPhone 17 Pro Max Simulator the system prompt came up with the app's own words under it. Nobody can answer that prompt from the run, so what happens after it — the camera itself, a photographed page read end to end, and the alert that offers Settings when the camera has been refused — needs a person. A phone is here now (`vdsiPhone`, a development build of Hanzi installed on 26 December 2026), and the prompt still has to be answered by a person. |
 | The photo library | The phone's photo picker was never opened: the harness hands the app a picture directly. |
 | The open panel, on both apps | The file open panel was not driven. Files were opened by path through the same code the panel calls, so what the panel offers (and the types it lists on each platform) has not been looked at. The app now asks for the access a picked file needs and gives it back (`FileAccess`), which is tested with a spy, but whether a file picked in the real panel opens on a phone has not been seen. |
 | Printing | Neither machine used for the rounds had a printer available; the MacBook Air has none at all. The system print panel, Page Setup… and a sheet of paper coming out of a printer were not seen. The PDF that Share writes is drawn by the same code and was checked. |
@@ -21,7 +21,7 @@ a defect in the app: it is work that needs a hand, an eye, or a device the run d
 | What | The question |
 | --- | --- |
 | Pinch to zoom on the phone | The phone and the tablet have a Zoom section in Page Setup instead of a pinch gesture, because a pinch on the page would fight the swipe that turns the page. Should a pinch zoom the page, and if so which gesture wins? |
-| Shipping | No team ID is committed. A person has to fill in `Config/Local.xcconfig` to sign a build, and decide whether Hanzi goes to the App Store. |
+| Shipping | No team ID is committed; `Config/Local.xcconfig` holds it and stays out of the repository. A development-signed Debug build is installed on `vdsiPhone` (26 December 2026): it stops launching when its provisioning profile expires and has to be built and installed again from this Mac. Whether Hanzi goes to the App Store or to TestFlight is still a decision. |
 
 ## What the run did instead
 

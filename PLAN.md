@@ -92,6 +92,9 @@ Phase status: `[~]` in progress
             not
       - [x] Two reviews with fresh eyes, and what they find fixed: 12 issues (32 to 43), 31 tests,
             20 mutations caught, `swift test` 227 green in 18 suites
+- [x] Installed on a real phone: `vdsiPhone` (iPhone 18 Pro Max, iOS 27.4), a development-signed
+      Debug build from `cf51018`; the app launches, loads the Dao De Jing, turns to the last page
+      and back
 - [x] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio:
       `f8ff42e` on `orangepi` and on GitHub (`last_error` empty), and the portfolio at `5267c4c`
       with the Pages build of that commit green

@@ -240,3 +240,17 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Mutation checks | **19 of 20 caught** in the library; the one missed is the frame in the canvas itself, which the app cannot tell from the real build either |
 | Committed | `ca9486f` (the heights), `4a3be64` (the canvas laid out in full) |
 | Pictures | 13 runs copied into `docs/screenshots/round-12/`, the two mutation runs among them |
+
+## On the iPhone (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The ask | "only tested in the simulator? deploy to my iPhone" — the first run of the app on real hardware |
+| The phone | `vdsiPhone`, an iPhone 18 Pro Max on iOS 27.4, paired with this Mac and reached over the local network |
+| The build | `xcodebuild -scheme Hanzi-iOS -configuration Debug -destination id=00008160-001578D93A800036`: **BUILD SUCCEEDED**, signed with the Apple Development identity in the keychain and the team provisioning profile. No team ID is committed |
+| Installed | `devicectl device install app`: `local.hanzi.HanziMobile` is on the phone |
+| Launched | The app came up in dark mode with its empty state; the picture was taken from the phone with `devicectl device capture screenshot` |
+| Scripted run | The debug harness was given a script in the app's own container: choose the Dao De Jing, turn to the last page, turn back. The states read back from the phone: `pages=129 index=0`, then `index=128` (the last page), then `index=0` |
+| What it shows | The canvas of a real device lays out and turns pages as on the Simulator: 129 pages in worksheet mode at a fitted scale of 0.685, the last page reached and the first page reached again |
+| Not covered | Reading mode (the phone was in worksheet mode, the setting it was left in), the camera, the photo picker, Share and print, VoiceOver, and everything that needs a finger. The twelve rounds before this were run on Simulators and on the Mac |
+| Pictures | Two pictures from the phone were looked at and are not in the repository: they show a personal device |
