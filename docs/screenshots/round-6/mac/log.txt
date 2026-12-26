@@ -1,0 +1,22 @@
+title=Hanzi pages=0 index=0 rows=0 lines=0 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 90-first-launch-empty size=1060x760 bytes=176465
+title=Hanzi pages=0 index=0 rows=0 lines=0 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 91-light-empty size=1060x760 bytes=191098
+title=Hanzi pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 92-typed-text size=1060x760 bytes=185180
+title=Hanzi pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=Only the Chinese characters are shown; the rest of what you typed was left out. windows=1
+capture 93-words-left-out size=1060x1533 bytes=233183
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 94-dao-de-jing-first-page size=1060x1533 bytes=604300
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 95-page-4-of-151 size=1060x1533 bytes=617820
+title=道德经 · 第1章（2/2） · 2 of 151 pages=151 index=1 rows=3 lines=2 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 96-second-sheet-heading size=1060x1533 bytes=599367
+title=道德经 · 第81章（2/2） · 151 of 151 pages=151 index=150 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=paged status= windows=1
+capture 97-paged-last-page size=1060x1533 bytes=289345
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 lines=6 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 98-worksheet-inspector size=1060x1533 bytes=451198
+title=道德经 · 第80章（2/2） · 149 of 151 pages=151 index=148 rows=4 lines=4 zoom=nil paper=a4 grid=true nav=continuous status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged. windows=1
+capture 99-error-banner size=1060x2040 bytes=575944
+title=道德经 · 第80章（2/2） · 149 of 151 pages=151 index=148 rows=4 lines=4 zoom=nil paper=a4 grid=true nav=continuous status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged. windows=1
+capture 100-dark size=1060x2040 bytes=542185

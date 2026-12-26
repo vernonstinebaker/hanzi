@@ -1,0 +1,92 @@
+title=Hanzi pages=0 index=0 rows=0 lines=0 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 90-first-launch-empty size=1060x760 bytes=176465
+title=Hanzi pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 91-typed-text size=1060x760 bytes=164932
+title=Hanzi pages=1 index=0 rows=1 lines=1 zoom=nil paper=a4 grid=false nav=continuous status=Only the Chinese characters are shown; the rest of what you typed was left out. windows=1
+capture 92-words-left-out size=1060x1533 bytes=214695
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 93-dao-de-jing-first-page size=1060x1533 bytes=593621
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 94-page-4-of-151 size=1060x1533 bytes=589257
+title=道德经 · 第1章（2/2） · 2 of 151 pages=151 index=1 rows=3 lines=2 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 95-second-sheet-heading size=1060x1533 bytes=585840
+title=道德经 · 第81章（2/2） · 151 of 151 pages=151 index=150 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=paged status= windows=1
+capture 96-paged-last-page size=1060x1533 bytes=267311
+menu Hanzi
+  About Hanzi
+   (disabled)
+  Settings… [⌘,]
+   (disabled)
+  Services
+   (disabled)
+  Hide Hanzi [⌘h]
+  Hide Others [⌥⌘h]
+  Show All
+   (disabled)
+  Quit Hanzi [⌘q]
+menu File
+  Open… [⌘o]
+   (disabled)
+   (disabled)
+  Close [⌘w]
+  Close All [⌥⌘w]
+   (disabled)
+  Page Setup… [⇧⌘p]
+   (disabled)
+  Print… [⌘p] (disabled)
+menu Edit
+  Undo [⌘z]
+  Redo [⇧⌘z]
+   (disabled)
+  Cut [⌘x]
+  Copy [⌘c]
+  Paste [⌘v]
+  Delete
+  Select All [⌘a]
+   (disabled)
+  Writing Tools
+   (disabled)
+  AutoFill
+  Start Dictation…
+  Start Dictation… [d]
+  Emoji & Symbols [⌘ ]
+  Emoji & Symbols [⌃⌘ ]
+  Emoji & Symbols [e]
+menu View
+  Zoom In [⌘=]
+  Zoom Out [⌘-]
+  Actual Size [⌘0]
+  Zoom to Fit [⌘9]
+   (disabled)
+  Show Pages
+  Show pinyin
+  Practice worksheet
+  Colour pinyin by tone
+   (disabled)
+  Show Inspector [⌥⌘i]
+menu Go
+  First Page (disabled)
+  Previous Page [⌘] (disabled)
+  Next Page [⌘] (disabled)
+  Last Page (disabled)
+menu Window
+  Minimize [⌘m]
+  Zoom
+   (disabled)
+  Bring All to Front
+   (disabled)
+  道德经 · 第81章（2/2） · 151 of 151
+menu Help
+  Hanzi Help [⌘?]
+  Toggle Sidebar [⌥⌘s]
+title=道德经 · 第81章（2/2） · 151 of 151 pages=151 index=150 rows=2 lines=2 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 97-worksheet-inspector size=1060x1533 bytes=533413
+title=道德经 · 第1章 · 1 of 118 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status= windows=1
+capture 98-inspector-after-a-change size=1060x1533 bytes=529283
+title=道德经 · 第1章 · 1 of 118 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged. windows=1
+capture 99-error-banner size=1060x2040 bytes=637470
+title=道德经 · 第1章 · 1 of 118 pages=118 index=0 rows=7 lines=6 zoom=nil paper=a5 grid=true nav=continuous status=empty.txt is empty. Choose a file with text in it. The text on the page is unchanged. windows=1
+capture 100-empty-file-banner size=1060x2040 bytes=635015
+title=long · 1 of 80 pages=80 index=0 rows=8 lines=6 zoom=nil paper=a5 grid=true nav=continuous status=Read 80 pages from long.txt. windows=1
+capture 101-long-file-title size=1060x2040 bytes=835468
+capture 102-dark size=1060x2040 bytes=835468
