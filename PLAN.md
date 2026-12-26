@@ -22,7 +22,7 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: round 7 on the MacBook Air, which is to see the fixes of round 6 in
+- Next recommended action: round 9 on the MacBook Air, which is to see the fixes of round 8 in
   the apps, and then the portfolio.
 
 ## Deliverables
@@ -73,8 +73,12 @@ Phase status: `[~]` in progress
             16 mutations caught, `swift test` 242 green in 18 suites
       - [x] Round 6, the same four: issues 49 to 51, 5 tests, 13 mutations caught, `swift test` 247
             green in 18 suites, the window check passing on the Air
-      - [ ] Round 7, the same four: the fixes of round 6 seen in the apps, with the app-level
-            mutations
+      - [x] Round 7, the same four: issues 52 to 55, 9 tests, 12 mutations caught, `swift test` 256
+            green in 18 suites
+      - [x] Round 8, the same four: issues 56 and 57, 17 tests, 16 mutations caught, `swift test` 273
+            green in 18 suites
+      - [~] Round 9, the same four: the fixes of round 8 seen in the apps, with the app-level
+            mutations and the corrected grid and jump checks
       - [x] Two reviews with fresh eyes, and what they find fixed: 12 issues (32 to 43), 31 tests,
             20 mutations caught, `swift test` 227 green in 18 suites
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio

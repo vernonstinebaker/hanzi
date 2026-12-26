@@ -1,0 +1,4 @@
+title=Hanzi pages=0 index=0 rows=0 grid=false nav=continuous zoom=nil fitted=Optional(1.182636742373337) status=
+title=Hanzi pages=1 index=0 rows=1 grid=false nav=continuous zoom=nil fitted=Optional(1.182636742373337) status=
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(1.182636742373337) status=
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(0.6853917484209112) status=

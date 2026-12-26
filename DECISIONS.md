@@ -366,3 +366,53 @@ characters as small in the frame. What Vision is told is a fraction of the frame
 the same picture as far as the setting goes; but at 36 pixels the recogniser of the iOS
 Simulator cannot tell 鸟 from 乌 and reads the line with a confidence of 0.5, and at 72
 pixels it reads every character on both platforms.
+## At the end of the text the page being read is the last page
+
+A canvas with no text left under its last sheet cannot put that sheet at its top: it has scrolled
+as far as it can. Turning to the last page of a text then left the ask unsettled, and three and a
+half seconds later the canvas was followed to the sheet that holds the top edge, so the page bar
+went from `Page 151 of 151` back to `Page 150 of 151`, and the next message or zoom pulled the
+canvas back a page.
+
+At the end of the text the page being read is the last page. This revises the decision in
+`AGENTS.md` that the page at the top of the scroll is the page being read: a reader who has
+scrolled to the end of a text is reading its last page, not the tail of the page before it.
+
+A page near the end that the canvas cannot put at its top — the page before the last one, when
+the last sheet is short and the canvas is tall — is reported as the last page for the same reason.
+The reader can scroll up to it, and the bar follows.
+
+## A text that is chosen or typed is a canvas that has just been made
+
+A text that was just chosen on the Mac was shown 207.5 pt below the top of its first page. The
+canvas kept the scroll it had, and the scroll it was given when it was asked to show the page was
+computed from sheets that were not there yet; asking again, once the sheets had been laid out,
+did nothing. The page was at the top of the canvas and was not shown from its top.
+
+A text that is chosen or typed now replaces the canvas with a new one
+(`WorksheetSession.textGeneration`), which starts at the top of the text — where a new text is
+read from. Laying the pages out again (a paper or a character size), a zoom and a page shown
+another way keep the canvas: they are asks, and they were seen to work.
+
+## A page is shown from its top, or as far as the text goes
+
+The ask counted a page as shown when the page was at the top of the canvas, which is true
+anywhere inside its sheet: a page 207.5 pt from where it was asked for counted as shown. The ask
+now counts a page as shown when its sheet is at the top of the canvas, within a point
+(`WorksheetPageTops.isShown`), or when the canvas has run out of text below and the page is in
+sight — the one case in which the canvas cannot do what it is asked.
+
+## The checks of round 8 that were wrong
+
+The `GRID CHECK` of round 8 failed on the Mac and on the phone, and the app was right: the check
+counted `index=72` while both scripts turn to `page 73`, which the harness turns into
+`session.go(to: 73)`. The check now counts the index the scripts ask for.
+
+The app-level mutations of round 8: `follow`, `grid` and `hold` were caught by the state of the
+app, and `zoom` was caught by its picture — the page was shown from the middle of the page
+before it. `retry` and `debounce` were missed: the scenarios the harness can drive do not tell
+whether the canvas was asked again, or whether a page was followed before the canvas had stopped
+moving, because the harness cannot scroll by hand. Both stay: the retry is what put a text that
+was just chosen on its first page in round 7, and the 120 ms wait is what kept a message from
+taking the tablet from page 150 to page 148. The retry is covered by the tests of the ask; the
+120 ms wait has no test of its own, and that is in `NEEDS_HUMAN.md`.

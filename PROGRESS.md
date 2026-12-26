@@ -159,3 +159,30 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | The window, checked | On the Air at `38306e2`: every picture 1060 × 760 — **WINDOW CHECK PASS**; with the four-line cap taken out, the window grew to 1533 again — **the mutation is caught** |
 | Tests first | 3 tests for the anchor of a page wider than the canvas, and 2 for what the recogniser tells Vision. `swift test` **247 green in 18 suites**; both apps build |
 | Mutation checks | **7 of 7** for the anchor and **6 of 6** for the recogniser |
+## Round 7 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled the fixes of round 6, built both apps, ran the window check, and ran the iOS unit tests: **250 tests in 17 suites** |
+| Pictures | The window of the Mac, the phone, the phone at the largest text size and the tablet, each with the steps of the round before |
+| Found | Choosing a text landed the reader deep inside it: page 72 of 151 on the phone while the bar said page 1 (issue 52) |
+| Found | A message that took another line took the tablet from page 150 to page 148: the canvas was followed while it was being laid out again (issue 53) |
+| Found | Switching between Read and Worksheet moved the reader three pages (issue 54) |
+| Found | Zooming in on the Mac left the page shown from its middle, and a page zoomed in paged mode on the Mac could not be moved (issue 55) |
+| Tests first | 9 new tests. `swift test` **256 green in 18 suites** |
+| Mutation checks | **12 of 12 caught** |
+
+## Round 8 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled the fixes of round 7, built both apps, and ran the iOS unit tests: **250 tests in 17 suites passed** |
+| Mac | The pictures of the window, the load, the zoom, the zoomed page in paged mode and the grid; the window check: every capture 1060 × 760 — **WINDOW CHECK PASS** |
+| Phone and tablet | The same steps on both, and the phone at the largest text size; the load check on both — **LOAD CHECK PASS** |
+| Seen fixed | A text chosen, a message, Read/Worksheet and a zoom all keep the reader's place: the pictures of the phone, the tablet, the zoom and the grid show the page from its top and its leading edge |
+| Found | The page bar went back a page about three and a half seconds after the reader turned to the last page on the tablet, and whenever a banner changed the height of the canvas: `Page 151 of 151` became `Page 150 of 151` (issue 56) |
+| Found | On the Mac a text that was just chosen was shown 207.5 pt below the top of its first page (issue 57). Two instrumented runs on the Air showed the canvas landing 207.5 pt from where it was asked for, and the asks that followed doing nothing |
+| Not a bug | The `GRID CHECK` failed on the Mac and on the phone because the check counted `index=72` and both scripts turn to `page 73`: the app held the place in every state |
+| App-level mutations | `follow`, `grid` and `hold` **caught** by the state of the app; `zoom` **caught** by its picture; `retry` and `debounce` **missed** — the harness cannot scroll by hand, so the scenarios cannot tell |
+| Tests first | 17 new tests. `swift test` **273 green in 18 suites**; both apps build |
+| Mutation checks | **16 of 16 caught** |

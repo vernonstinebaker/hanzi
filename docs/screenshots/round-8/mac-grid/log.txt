@@ -1,0 +1,6 @@
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 500-reading-page-73 size=1060x760 bytes=351644
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 lines=5 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 501-worksheet-page-73 size=1060x760 bytes=369921
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 502-reading-page-73-again size=1060x760 bytes=351555
