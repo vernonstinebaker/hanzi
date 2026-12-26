@@ -1,0 +1,9 @@
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous zoom=nil fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous zoom=Optional(0.7559467813465932) fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous zoom=Optional(0.9449334766832416) fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous zoom=Optional(1.0) fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 grid=false nav=paged zoom=Optional(1.0) fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第3章 pages=151 index=4 rows=6 grid=false nav=paged zoom=Optional(1.0) fitted=Optional(0.6047574250772746) status=
+title=道德经 · 第3章 pages=151 index=4 rows=6 grid=false nav=continuous zoom=Optional(0.48380594006181965) fitted=Optional(0.6047574250772746) status=

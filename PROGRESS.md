@@ -102,5 +102,15 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Found | On the phone at actual size the page is wider than the screen and cannot be moved: the first character of every line is out of sight. And the first step up from fit goes to 125 % of the printed page, which is more than twice the page that was on the screen (issue 31) |
 | Mac, round 3 | 9 pictures: one long line, a poem of short lines, mixed text, the inspector on, after a change and off, the menu bar, and a small window at fit and at actual size. The menu bar was read back item by item: one File, one View, and a Go menu whose page items are disabled in scroll mode, as they are meant to be |
 | Phone, round 3 | 10 pictures: the same three texts, the last and the first page in paged mode, and four with the largest accessibility text size: reading, Page Setup, a status line and the empty canvas. The field grows to two lines and "Practice worksheet" wraps; nothing is cut off |
-| Issue 31 | Fixed by TDD: five tests, seven mutations caught, `swift test` 196 green in 18 suites. The fix has not been seen in the app yet: round 4 runs with it |
+| Issue 31 | Fixed by TDD: five tests, seven mutations caught, `swift test` 196 green in 18 suites. Seen in the apps in round 4 |
+
+## Round 4 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The build | Both apps rebuilt on the Air at `5bdafb1` with the fix of issue 31: **BUILD SUCCEEDED** for macOS and for the Simulator |
+| Phone | 8 pictures. The canvas reported the scale it fitted (0.605); one step up gave 0.756 and two gave 0.945; a step down from fit gave 0.484; actual size gave 1. At actual size, in scroll mode and in paged mode, the page starts at its leading edge with the first character of every line in sight, where before it was centred and cut off on both sides |
+| Tablet | 8 pictures of the same steps: the fitted scale is 1.0 on the iPad, so a step up is 1.25 and a step down is 0.8 |
+| Mac | 7 pictures: one step up from fit, a small window at fit and at actual size, 200 % and 25 %, and text typed into a small window. At 200 % the sheet starts at the left of the window and runs off the right, where before it was cut off on both sides. At most 116.8 % of one core and 215 MB |
+| Not a bug | The window asked for at 800 × 600 stayed at 1060 × 664: the step that closes the inspector came after the step that resizes the window in this script, and the inspector's own width is the minimum. The step order is wrong in the script, not in the app |
 

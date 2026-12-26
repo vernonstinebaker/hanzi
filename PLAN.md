@@ -22,8 +22,7 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: round 4 on the Air, with the fix of issue 31 in the build, and
-  whatever the two reviews find; then round 5.
+- Next recommended action: what the two reviews find, fixed by TDD and seen in round 5.
 
 ## Deliverables
 
@@ -68,7 +67,8 @@ Phase status: `[~]` in progress
             of Chinese, zoom, and a paged worksheet
       - [x] Round 3, Mac and phone: a long line, a poem, mixed text, the inspector, the menu bar,
             a small window and the largest accessibility text size
-      - [ ] Rounds 4 and 5, until a round finds nothing embarrassing
+      - [x] Round 4, Mac, phone and tablet: the fix of issue 31 seen in the apps
+      - [ ] Round 5, until a round finds nothing embarrassing
       - [ ] Two reviews with fresh eyes, and what they find fixed
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio
 

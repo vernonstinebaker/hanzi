@@ -1,0 +1,18 @@
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 90-round-4-reading size=1060x760 bytes=329946
+key cmd+= handled=true
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=Optional(1.25) paper=a4 grid=false nav=continuous status= windows=1
+capture 91-one-step-up size=1060x760 bytes=340038
+key cmd+9 handled=true
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 92-small-window-fit size=1060x664 bytes=272634
+key cmd+0 handled=true
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=Optional(1.0) paper=a4 grid=false nav=continuous status= windows=1
+capture 93-small-window-actual-size size=1060x664 bytes=272634
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=Optional(2.0) paper=a4 grid=false nav=continuous status= windows=1
+capture 94-small-window-zoom-200 size=1060x664 bytes=277360
+title=道德经 · 第2章（2） pages=151 index=3 rows=6 lines=5 zoom=Optional(0.25) paper=a4 grid=false nav=continuous status= windows=1
+capture 95-small-window-zoom-25 size=1060x664 bytes=268082
+title=Untitled Document pages=1 index=0 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+capture 96-typed-in-a-small-window size=1060x664 bytes=89040
