@@ -723,6 +723,61 @@ struct WorksheetSessionTests {
         #expect(session.scrollRequest == before)
     }
 
+    // MARK: - A canvas that has just been made
+
+    @Test("a text that is chosen is a canvas that has just been made")
+    func aChosenTextMakesANewCanvas() {
+        let session = WorksheetSession(text: "天下田鸟", store: makeStore())
+        let before = session.textGeneration
+
+        session.choose(TextLibrary.daoDeJing)
+
+        #expect(session.textGeneration == before + 1)
+    }
+
+    @Test("text that is typed is a canvas that has just been made")
+    func typedTextMakesANewCanvas() {
+        let session = WorksheetSession(text: "天下田鸟", store: makeStore())
+        let before = session.textGeneration
+
+        session.type("天下")
+
+        #expect(session.textGeneration == before + 1)
+    }
+
+    @Test("laying the pages out again keeps the canvas")
+    func layingThePagesOutAgainKeepsTheCanvas() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.textGeneration
+
+        session.settings.paperSize = .a5
+
+        #expect(session.textGeneration == before)
+    }
+
+    @Test("a zoom keeps the canvas")
+    func aZoomKeepsTheCanvas() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.textGeneration
+
+        session.zoomIn()
+
+        #expect(session.textGeneration == before)
+    }
+
+    @Test("showing the pages another way keeps the canvas")
+    func showingThePagesAnotherWayKeepsTheCanvas() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.textGeneration
+
+        session.settings.navigation = .paged
+
+        #expect(session.textGeneration == before)
+    }
+
     @Test("a text that is chosen is shown from its first page")
     func aChosenTextIsShownFromItsFirstPage() {
         let session = WorksheetSession(text: "", store: makeStore())

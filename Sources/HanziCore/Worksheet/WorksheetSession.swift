@@ -79,6 +79,14 @@ public final class WorksheetSession {
     public private(set) var scrollRequest = 0
     /// The page the canvas was last asked to show.
     public private(set) var scrollTarget = 0
+    /// How many times the text on the canvas has been replaced.
+    ///
+    /// A canvas whose text is replaced keeps the scroll it had, and the
+    /// scroll of a canvas that is asked to show a page while its sheets are
+    /// still being laid out can be left hundreds of points from the page. A
+    /// canvas that is made again starts at the top of the text, which is
+    /// where a text that has just been chosen or typed is read from.
+    public private(set) var textGeneration = 0
 
     private let builder: WorksheetBuilder
     private let reader: WorksheetReader
@@ -178,6 +186,7 @@ public final class WorksheetSession {
     public func rebuild() {
         document = TextDocument.make(id: "typed", title: "", text: text)
         index = 0
+        textGeneration += 1
         annotatePages()
         buildWorksheets(keepingPlace: false)
         askTheCanvasToShow(index)
@@ -235,6 +244,7 @@ public final class WorksheetSession {
         // emptied rather than left saying something else.
         text = ""
         index = 0
+        textGeneration += 1
         annotatePages()
         buildWorksheets(keepingPlace: false)
         askTheCanvasToShow(index)
