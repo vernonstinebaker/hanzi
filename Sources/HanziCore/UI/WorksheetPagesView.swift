@@ -151,6 +151,13 @@ private struct ContinuousPagesView: View {
     /// The room between the sheet and the edge of the canvas.
     let padding: CGFloat
 
+    /// The frames of the sheets that have been laid out, in the space of the
+    /// canvas.
+    @State private var frames: [Int: CGRect] = [:]
+    /// Whether the canvas is being laid out again, and the place it is at is
+    /// not the place the reader is at.
+    @State private var isHoldingItsPlace = false
+
     var body: some View {
         ScrollViewReader { proxy in
             // Both ways: a page zoomed wider than the window is panned across,
@@ -178,16 +185,62 @@ private struct ContinuousPagesView: View {
             .task(id: session.scrollRequest) {
                 // The sheets are laid out before the scroll is asked for.
                 await Task.yield()
-                proxy.scrollTo(session.scrollTarget, anchor: .top)
+                let target = session.scrollTarget
+                let anchor = WorksheetScrollAnchor.anchor(
+                    sheetWidth: sheetWidth,
+                    canvasWidth: room.width + padding * 2
+                )
+                // The scroll of sheets that are laid out as they come into
+                // view is an estimate until the sheets around the page have
+                // been drawn, and it can land pages away. The page is asked
+                // for again until its sheet is the one at the top.
+                for _ in 0..<5 {
+                    proxy.scrollTo(target, anchor: anchor)
+                    try? await Task.sleep(for: .milliseconds(60))
+                    if WorksheetPageTops.pageAtTop(frames) == target { break }
+                }
             }
             // The page at the top of the scroll is the page being read: the
             // window is named after it, and it is the page that is printed.
-            .onPreferenceChange(PageFramesKey.self) { frames in
-                if let page = WorksheetPageTops.pageAtTop(frames) {
+            .onPreferenceChange(PageFramesKey.self) { newFrames in
+                frames = newFrames
+                // While the canvas is laid out again it may be anywhere, and
+                // where it is says nothing about where the reader is.
+                guard !isHoldingItsPlace else { return }
+                if let page = WorksheetPageTops.pageAtTop(newFrames) {
                     session.follow(page)
                 }
             }
+            .onChange(of: room) { _, _ in
+                holdThePageBeingRead()
+            }
         }
+    }
+
+    /// Asks for the page the reader was on until the canvas has settled.
+    ///
+    /// The canvas of the phone and the tablet is given another size when a
+    /// message appears in the bar under it, and the scroll of the sheets may
+    /// then land somewhere else entirely: on the tablet a message took the
+    /// reader from page 150 to page 76. While the canvas is laid out again
+    /// the page it reports is not followed, and the page the reader was on
+    /// is asked for until the sheets have settled.
+    ///
+    /// The canvas of the Mac keeps its place when the banner under the page
+    /// appears, and is not held.
+    private func holdThePageBeingRead() {
+        #if canImport(UIKit)
+        guard !isHoldingItsPlace else { return }
+        let page = session.index
+        isHoldingItsPlace = true
+        Task { @MainActor in
+            for wait in [50, 150, 300, 500, 800] {
+                try? await Task.sleep(for: .milliseconds(wait))
+                session.go(to: page)
+            }
+            isHoldingItsPlace = false
+        }
+        #endif
     }
 
     /// One page, with the room above it that belongs to it.
@@ -233,6 +286,21 @@ struct PageFramesKey: PreferenceKey {
 
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+/// Where in the canvas a page the reader turns to is put.
+public enum WorksheetScrollAnchor {
+    /// The point of the page that is put at the same point of the canvas.
+    ///
+    /// A page that fits the canvas is centred, as it always was. A page
+    /// wider than the canvas is put at its leading edge: a page centred in
+    /// a canvas too narrow for it is cut off at both edges, and the first
+    /// character of every line is out of sight. That is what a page the
+    /// reader has zoomed is, and what a page drawn larger for a reader who
+    /// has asked the system for larger text is.
+    public static func anchor(sheetWidth: CGFloat, canvasWidth: CGFloat) -> UnitPoint {
+        sheetWidth > canvasWidth ? UnitPoint(x: 0, y: 0) : UnitPoint(x: 0.5, y: 0)
     }
 }
 

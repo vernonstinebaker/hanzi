@@ -803,6 +803,34 @@ struct WorksheetRenderingTests {
     }
     #endif
 
+    // MARK: - The page the canvas is asked to show
+
+    @Test("a page wider than the canvas is shown from its leading edge")
+    func aWidePageStartsAtItsLeadingEdge() {
+        let anchor = WorksheetScrollAnchor.anchor(sheetWidth: 704, canvasWidth: 440)
+
+        // A page centred in a canvas too narrow for it is cut off at both
+        // edges, and the first character of every line is out of sight.
+        #expect(anchor.x == 0)
+        #expect(anchor.y == 0)
+    }
+
+    @Test("a page that fits the canvas is centred")
+    func aPageThatFitsIsCentred() {
+        let anchor = WorksheetScrollAnchor.anchor(sheetWidth: 595, canvasWidth: 1024)
+
+        #expect(anchor.x == 0.5)
+        #expect(anchor.y == 0)
+    }
+
+    @Test("a page exactly as wide as the canvas is centred")
+    func aPageAsWideAsTheCanvasIsCentred() {
+        let anchor = WorksheetScrollAnchor.anchor(sheetWidth: 440, canvasWidth: 440)
+
+        #expect(anchor.x == 0.5)
+        #expect(anchor.y == 0)
+    }
+
     // MARK: - Helpers
 
     /// The contrast of one colour against another, as WCAG counts it.
