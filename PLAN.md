@@ -22,8 +22,7 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: the tone colours in the worksheet, the accessibility labels, the dead
-  code, and then the icon.
+- Next recommended action: the five rounds of tests in the real apps, with screenshots.
 
 ## Deliverables
 
@@ -57,9 +56,9 @@ Phase status: `[~]` in progress
       not text at all, and Word documents on iOS
 - [x] The camera asks for permission, explains why, and says what to do when it is refused
 - [x] A debug-only harness drives the phone app on the Simulator
-- [ ] Tone colours in the practice worksheet, accessibility labels, dead code removed, and every
-      test file registered in the Xcode test targets
-- [ ] `DESIGN.md` and a custom app icon on both targets
+- [x] Tone colours in the practice worksheet and in the PDF, accessibility labels, dead code
+      removed, and every test file registered in the Xcode test targets
+- [x] `DESIGN.md` and a custom app icon on both targets
 - [ ] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio
 

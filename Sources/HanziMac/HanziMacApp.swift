@@ -98,7 +98,12 @@ struct HanziMacApp: App {
             // The whole text is printed, as it is in every other app: the
             // page being read is not the only page of the document.
             try WorksheetPrinter
-                .printOperation(for: session.pages, layout: session.layout)
+                .printOperation(
+                    for: session.pages,
+                    layout: session.layout,
+                    showsPinyin: session.settings.showsPinyin,
+                    showsToneColors: session.settings.showsToneColors
+                )
                 .run()
         } catch {
             session.status = "The worksheet could not be printed: \(error.localizedDescription)"

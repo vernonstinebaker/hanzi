@@ -309,7 +309,14 @@ public final class WorksheetSession {
     public func pdfData() -> Data? {
         guard !pages.isEmpty else { return nil }
         do {
-            return try WorksheetPDF.data(for: pages, layout: layout)
+            // The page carries what the sheet on the screen carries: the
+            // pinyin the reader asked for, in the colours they asked for.
+            return try WorksheetPDF.data(
+                for: pages,
+                layout: layout,
+                showsPinyin: settings.showsPinyin,
+                showsToneColors: settings.showsToneColors
+            )
         } catch {
             status = "The worksheet could not be written as a PDF."
             return nil

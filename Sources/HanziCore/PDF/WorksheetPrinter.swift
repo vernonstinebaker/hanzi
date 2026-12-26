@@ -20,18 +20,32 @@ public enum WorksheetPrinter {
     public static func document(
         for worksheet: Worksheet,
         layout: WorksheetLayout = .standard,
-        title: String? = nil
+        title: String? = nil,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> PDFDocument {
-        try document(for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)], layout: layout)
+        try document(
+            for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)],
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
+        )
     }
 
     /// The sheets of a text as a document the print panel can print: a page
     /// for every sheet.
     public static func document(
         for pages: [WorksheetPage],
-        layout: WorksheetLayout = .standard
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> PDFDocument {
-        let data = try WorksheetPDF.data(for: pages, layout: layout)
+        let data = try WorksheetPDF.data(
+            for: pages,
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
+        )
         guard let document = PDFDocument(data: data) else { throw WorksheetPDF.Failure.cannotWrite }
         return document
     }
@@ -70,11 +84,15 @@ public enum WorksheetPrinter {
     public static func printOperation(
         for worksheet: Worksheet,
         layout: WorksheetLayout = .standard,
-        title: String? = nil
+        title: String? = nil,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> NSPrintOperation {
         try printOperation(
             for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)],
-            layout: layout
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
         )
     }
 
@@ -82,9 +100,16 @@ public enum WorksheetPrinter {
     /// panel in front of it.
     public static func printOperation(
         for pages: [WorksheetPage],
-        layout: WorksheetLayout = .standard
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> NSPrintOperation {
-        let worksheetDocument = try document(for: pages, layout: layout)
+        let worksheetDocument = try document(
+            for: pages,
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
+        )
         guard let operation = worksheetDocument.printOperation(
             for: printInfo(for: layout),
             scalingMode: .pageScaleNone,

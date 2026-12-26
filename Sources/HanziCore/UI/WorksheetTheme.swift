@@ -62,6 +62,22 @@ public enum WorksheetTheme {
     public static let canvasLight = Color(red: 0.914, green: 0.910, blue: 0.898)
     /// The colour of the empty practice cells.
     public static let empty = Color(red: 0.72, green: 0.72, blue: 0.74)
+
+    /// The colour of a tone, when the reader has asked for tone colours.
+    ///
+    /// The four tones are four hues that stay apart from one another and
+    /// from the green of the grid: red, green, blue and violet. A syllable
+    /// with no tone of its own keeps the colour it is written in when the
+    /// colours are off.
+    public static func tone(_ tone: Int, otherwise: Color) -> Color {
+        switch tone {
+        case 1: Color(red: 0.75, green: 0.22, blue: 0.17)
+        case 2: Color(red: 0.15, green: 0.53, blue: 0.34)
+        case 3: Color(red: 0.16, green: 0.42, blue: 0.69)
+        case 4: Color(red: 0.48, green: 0.27, blue: 0.60)
+        default: otherwise
+        }
+    }
 }
 
 /// The typeface used for characters and pinyin.

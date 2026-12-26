@@ -44,14 +44,11 @@ public struct ReadingTextView: View {
     }
 
     /// The colour of a tone, when the reader has asked for tone colours.
+    ///
+    /// The colours belong to the theme, so that the reading column and the
+    /// practice worksheet colour a tone the same way.
     public static func toneColor(_ tone: Int) -> Color {
-        switch tone {
-        case 1: Color(red: 0.75, green: 0.22, blue: 0.17)
-        case 2: Color(red: 0.15, green: 0.53, blue: 0.34)
-        case 3: Color(red: 0.16, green: 0.42, blue: 0.69)
-        case 4: Color(red: 0.48, green: 0.27, blue: 0.60)
-        default: .secondary
-        }
+        WorksheetTheme.tone(tone, otherwise: WorksheetTheme.readingPinyin)
     }
 }
 
@@ -99,6 +96,11 @@ struct ReadingUnitView: View {
             height: layout.readingUnitHeight,
             alignment: .topLeading
         )
+        // The character, the punctuation written with it and the pinyin
+        // under it are one thing to a reader, and they are said as one
+        // thing here.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WorksheetAccessibility.label(for: cell))
     }
 
     /// The colour of the pinyin: the tone colour when the reader has asked

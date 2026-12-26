@@ -69,6 +69,48 @@ The phone app opened the camera without checking, so a reader who had refused th
 black screen. The app now asks, and a refusal is answered with an alert that opens Settings
 rather than a dead end. On a device with no camera the status line says so.
 
+## The settings that were dead in the worksheet
+
+Tone colours and Show pinyin did nothing in the practice worksheet, and the PDF wrote the
+pinyin whatever the reader had chosen. Both now govern the worksheet and the paper as well
+as the reading column, and the room for the pinyin is kept when it is not written, so that
+turning it off moves no row and cuts no sheet differently. The colours of the tones live in
+the theme, so the three places that draw pinyin cannot drift apart.
+
+## What a screen reader says
+
+A character and the pinyin under it are two pieces of text, and a screen reader read them
+as two unrelated strings. They are now one element with one label: the character, the
+punctuation written with it, the pinyin, and the name of the tone. The pinyin and the
+punctuation drawn beside a square are hidden from a screen reader, because the square
+already says them.
+
+## The motion of a page turn
+
+The app had no motion of its own. A page turn on the Mac is now a short cross-fade that
+the next turn interrupts, and it is taken away when the reader has asked the system for
+less motion. Nothing else moves.
+
+## Zoom on the phone, and why there is no pinch
+
+The phone and the tablet have a Zoom section in Page Setup. A pinch gesture was left out
+on purpose: the page-by-page mode already uses a swipe to turn the page, and a pinch on
+the same view would fight it. A person has to decide which gesture wins; that is in
+`NEEDS_HUMAN.md`.
+
+## The icon
+
+Three directions were rendered and looked at: one 田字格 square with 天 in it, a sheet of
+nine squares, and the character with its pinyin. The single square was chosen: it is the
+object the app is named for, it matches the design, and it is still legible at 16 pt,
+where the sheet of nine turns to noise and the pinyin turns to a smudge.
+
+iOS carries the full-bleed master, as the system requires. macOS does not mask an icon, so
+it carries the same artwork as a rounded sheet with transparent corners; a real Mac icon
+(Calculator) occupies 83.6% of its canvas, and this one occupies 83.0%. The ten sizes the
+Mac catalog asks for were made from that master by resampling, which is a size change and
+not a change to the artwork.
+
 ## A line does not end with one character standing alone
 
 The reading column wraps a line to the width of the page, and a line could end with a single

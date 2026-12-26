@@ -138,6 +138,8 @@ private struct PagedPagesView: View {
         .tabViewStyle(.page(indexDisplayMode: .never))
     }
     #else
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -146,6 +148,15 @@ private struct PagedPagesView: View {
                         page: session.pages[session.index],
                         layout: layout,
                         display: display
+                    )
+                    // A page turn is a short cross-fade that the next turn
+                    // can interrupt. When the reader has asked the system
+                    // for less motion, the page is simply there.
+                    .id(session.index)
+                    .transition(.opacity)
+                    .animation(
+                        WorksheetMotion.pageTurn(reduceMotion: reduceMotion),
+                        value: session.index
                     )
                 }
             }
@@ -209,7 +220,12 @@ struct WorksheetPageView: View {
             }
 
             if display.showsGrid {
-                WorksheetView(worksheet: page.worksheet, layout: layout)
+                WorksheetView(
+                    worksheet: page.worksheet,
+                    layout: layout,
+                    showsPinyin: display.showsPinyin,
+                    showsToneColors: display.showsToneColors
+                )
             } else {
                 ReadingTextView(
                     worksheet: page.worksheet,

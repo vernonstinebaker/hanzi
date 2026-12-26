@@ -92,10 +92,52 @@ struct WorksheetPDFTests {
         #expect(bitmap.hasInk)
     }
 
+    @Test("the pinyin of the page is coloured by its tone when the reader asks")
+    func thePinyinOfThePageIsColouredByItsTone() throws {
+        let coloured = try document(for: sheet, showsToneColors: true)
+        let plain = try document(for: sheet)
+
+        // The page carries the same colours as the sheet on the screen: the
+        // first tone is red, and the pinyin is grey when the colours are off.
+        #expect(Bitmap(try #require(coloured.page(at: 1))).hasRed)
+        #expect(!Bitmap(try #require(plain.page(at: 1))).hasRed)
+    }
+
+    @Test("the pinyin can be left out of the page")
+    func thePinyinCanBeLeftOutOfThePage() throws {
+        let without = try document(for: sheet, showsPinyin: false)
+        let withPinyin = try document(for: sheet)
+        let page = try #require(without.page(at: 1))
+        let bitmap = Bitmap(page)
+
+        // The last green band is the bottom of the last row of cells; the
+        // dashed line through the middle of the cells is a band of its own
+        // above it.
+        let cellBottom = try #require(bitmap.greenBands().last?.bottom)
+
+        // The cells are still drawn, and nothing is written under them…
+        #expect(bitmap.hasGreen)
+        #expect(!bitmap.hasInk(below: cellBottom))
+
+        // …where the page that carries the pinyin writes it there.
+        let withBitmap = Bitmap(try #require(withPinyin.page(at: 1)))
+        #expect(withBitmap.hasInk(below: try #require(withBitmap.greenBands().last?.bottom)))
+    }
+
     // MARK: - Helpers
 
-    private func document(for worksheet: Worksheet, layout: WorksheetLayout = .standard) throws -> CGPDFDocument {
-        let data = try WorksheetPDF.data(for: worksheet, layout: layout)
+    private func document(
+        for worksheet: Worksheet,
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
+    ) throws -> CGPDFDocument {
+        let data = try WorksheetPDF.data(
+            for: worksheet,
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
+        )
         let provider = try #require(CGDataProvider(data: data as CFData))
         return try #require(CGPDFDocument(provider))
     }
@@ -165,6 +207,19 @@ private struct Bitmap {
         return false
     }
 
+    /// Whether the page carries ink below a row counted from the top.
+    func hasInk(below row: Int) -> Bool {
+        // `at(_:_:)` counts its rows from the bottom of the page, and the
+        // bands are counted from the top.
+        for top in row..<height where top % 2 == 0 {
+            for x in 0..<width where x % 2 == 0 {
+                let (r, g, b) = at(x, height - 1 - top)
+                if r < 160 && g < 160 && b < 160 { return true }
+            }
+        }
+        return false
+    }
+
     /// Whether the page carries ink.
     var hasInk: Bool {
         for y in 0..<height where y % 2 == 0 {
@@ -211,7 +266,7 @@ private struct Bitmap {
     private func bands(_ rows: [Int]) -> [(top: Int, bottom: Int)] {
         var result: [(top: Int, bottom: Int)] = []
         for row in rows {
-            if var last = result.last, row - last.bottom <= 2 {
+            if let last = result.last, row - last.bottom <= 2 {
                 result.removeLast()
                 result.append((last.top, row + 1))
             } else {

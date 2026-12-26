@@ -64,7 +64,7 @@ struct WorksheetRenderingTests {
 
     @Test("a blank practice cell draws the grid and nothing else")
     func blankCellDrawsOnlyTheGrid() {
-        let bitmap = render(WorksheetCellView(cell: nil, isPractice: true).frame(width: Double(WorksheetLayout.standard.cellWidth), height: WorksheetLayout.standard.cellHeight))
+        let bitmap = render(WorksheetCellView(cell: nil).frame(width: Double(WorksheetLayout.standard.cellWidth), height: WorksheetLayout.standard.cellHeight))
 
         #expect(bitmap.hasGreen(in: Rect(x: 0, y: 0, width: 3, height: 3)))
         #expect(!bitmap.hasGreen(in: Rect(x: 6, y: 6, width: 6, height: 6)))
@@ -114,6 +114,44 @@ struct WorksheetRenderingTests {
         let bitmap = render(WorksheetRowView(row: row, layout: layout))
 
         #expect(Double(bitmap.width) / Double(bitmap.scale) == Double(layout.cellWidth))
+    }
+
+    @Test("the pinyin of a worksheet row is coloured by its tone when the reader asks")
+    func theWorksheetPinyinIsColouredByItsTone() {
+        let row = WorksheetRow(id: 0, cells: [toneCell])
+        let whole = { (bitmap: Bitmap) in
+            Rect(x: 0, y: 0, width: Double(bitmap.width) / Double(bitmap.scale), height: Double(bitmap.height) / Double(bitmap.scale))
+        }
+
+        let coloured = render(WorksheetRowView(row: row, showsToneColors: true))
+        let plain = render(WorksheetRowView(row: row))
+
+        // The first tone is red: the pinyin is written in it when the reader
+        // has asked for tone colours, and in the quiet grey when they have not.
+        #expect(coloured.hasRed(in: whole(coloured)))
+        #expect(!plain.hasRed(in: whole(plain)))
+    }
+
+    @Test("a worksheet row can leave the pinyin out, and keeps the room for it")
+    func aWorksheetRowCanLeaveThePinyinOut() throws {
+        let row = WorksheetRow(id: 0, cells: [toneCell])
+
+        let withPinyin = render(WorksheetRowView(row: row))
+        let without = render(WorksheetRowView(row: row, showsPinyin: false))
+
+        // The rows do not move when the pinyin is left out: the room it
+        // needs is kept, so the sheet is cut the same way.
+        #expect(withPinyin.height == without.height)
+
+        // The pinyin is written under the cell when it is shown…
+        let cellBottom = try #require(without.borderEdges().last)
+        let writtenUnderTheCell = { (bitmap: Bitmap) in
+            bitmap.inkBands().filter { $0.top >= cellBottom - 1 }
+        }
+        #expect(!writtenUnderTheCell(withPinyin).isEmpty)
+
+        // …and nothing is written there when it is left out.
+        #expect(writtenUnderTheCell(without).isEmpty)
     }
 
     @Test("the worksheet ends with the last character")
@@ -355,6 +393,18 @@ struct WorksheetRenderingTests {
 
     // MARK: - Helpers
 
+    /// A cell whose pinyin carries the first tone, which is drawn red.
+    private var toneCell: WorksheetCell {
+        WorksheetCell(
+            id: 0,
+            character: "天",
+            pinyin: "tiān",
+            syllable: SyllableDecomposer.syllable(from: "tiān"),
+            isPolyphonic: false,
+            context: ""
+        )
+    }
+
     /// The red, green, and blue of a colour, in the sRGB space.
     private func components(_ color: Color) -> (r: Double, g: Double, b: Double) {
         let (r, g, b, _) = rgba(color)
@@ -498,8 +548,11 @@ private struct Bitmap {
 
     private func pixels(in rect: Rect) -> [(x: Double, y: Double)] {
         var result: [(x: Double, y: Double)] = []
-        let x0 = max(0, Int(rect.x)), x1 = min(width, Int((rect.x + rect.width) * Double(scale)))
-        let y0 = max(0, Int(rect.y)), y1 = min(height, Int((rect.y + rect.height) * Double(scale)))
+        // The rectangle is in points and the pixels are in device pixels, so
+        // both ends are multiplied by the scale: a rectangle that does not
+        // start at the corner used to be read a scale too far in.
+        let x0 = max(0, Int(rect.x * scale)), x1 = min(width, Int((rect.x + rect.width) * Double(scale)))
+        let y0 = max(0, Int(rect.y * scale)), y1 = min(height, Int((rect.y + rect.height) * Double(scale)))
         for py in y0..<max(y0, y1) {
             for px in x0..<max(x0, x1) {
                 result.append((Double(px) / scale, Double(py) / scale))
@@ -583,7 +636,7 @@ private struct Bitmap {
         }
         var bands: [(top: Double, bottom: Double)] = []
         for row in rows {
-            if var last = bands.last, row - Int(last.bottom * Double(scale)) <= 2 {
+            if let last = bands.last, row - Int(last.bottom * Double(scale)) <= 2 {
                 bands.removeLast()
                 bands.append((last.top, Double(row + 1) / Double(scale)))
             } else {
@@ -608,7 +661,7 @@ private struct Bitmap {
         let rows = Set(pixels(in: rect).filter { isRed(x: $0.x, y: $0.y) }.map { Int($0.y * scale) }).sorted()
         var clusters: [(top: Double, bottom: Double)] = []
         for row in rows {
-            if var last = clusters.last, row - Int(last.bottom * scale) <= 8 {
+            if let last = clusters.last, row - Int(last.bottom * scale) <= 8 {
                 clusters.removeLast()
                 clusters.append((last.top, Double(row + 1) / scale))
             } else {

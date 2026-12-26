@@ -29,11 +29,15 @@ public enum WorksheetPDF {
     public static func data(
         for worksheet: Worksheet,
         layout: WorksheetLayout = .standard,
-        title: String? = nil
+        title: String? = nil,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> Data {
         try data(
             for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)],
-            layout: layout
+            layout: layout,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
         )
     }
 
@@ -41,7 +45,9 @@ public enum WorksheetPDF {
     /// sheet of the text.
     public static func data(
         for pages: [WorksheetPage],
-        layout: WorksheetLayout = .standard
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
     ) throws -> Data {
         let paper = layout.onPaper
         let pageSize = paper.paperSize.size
@@ -52,7 +58,12 @@ public enum WorksheetPDF {
             throw Failure.cannotWrite
         }
 
-        let renderer = PageRenderer(context: context, layout: paper)
+        let renderer = PageRenderer(
+            context: context,
+            layout: paper,
+            showsPinyin: showsPinyin,
+            showsToneColors: showsToneColors
+        )
         for page in pages {
             renderer.draw(page: page)
         }
@@ -65,13 +76,24 @@ public enum WorksheetPDF {
 private final class PageRenderer {
     private let context: CGContext
     private let layout: WorksheetLayout
+    /// Whether the pinyin is written under the characters.
+    private let showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    private let showsToneColors: Bool
     /// How far down the page the next row is drawn, measured from the top
     /// margin of the page.
     private var cursor: CGFloat = 0
 
-    init(context: CGContext, layout: WorksheetLayout) {
+    init(
+        context: CGContext,
+        layout: WorksheetLayout,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
+    ) {
         self.context = context
         self.layout = layout
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
     }
 
     /// Draws one sheet of the text, over as many pages of the PDF as its rows
@@ -144,24 +166,38 @@ private final class PageRenderer {
             x += layout.cellWidth
         }
 
-        // The pinyin, one under each cell.
-        x = left
-        for cell in row.cells {
-            draw(
-                text: cell.pinyin,
-                in: CGRect(
-                    x: x,
-                    y: layout.paperSize.height - top - layout.cellHeight - layout.pinyinHeight,
-                    width: layout.cellWidth,
-                    height: layout.pinyinHeight
-                ),
-                font: font(name: WorksheetFonts.pinyinFontName, size: layout.pinyinFontSize),
-                color: WorksheetTheme.pinyin.drawingColor
-            )
-            x += layout.cellWidth + (cell.trailing.isEmpty ? 0 : layout.punctuationWidth)
+        // The pinyin, one under each cell. The room it needs is kept when
+        // it is not written, so that the page is cut the same way as the
+        // sheet on the screen.
+        if showsPinyin {
+            x = left
+            for cell in row.cells {
+                draw(
+                    text: cell.pinyin,
+                    in: CGRect(
+                        x: x,
+                        y: layout.paperSize.height - top - layout.cellHeight - layout.pinyinHeight,
+                        width: layout.cellWidth,
+                        height: layout.pinyinHeight
+                    ),
+                    font: font(name: WorksheetFonts.pinyinFontName, size: layout.pinyinFontSize),
+                    color: pinyinColor(of: cell)
+                )
+                x += layout.cellWidth + (cell.trailing.isEmpty ? 0 : layout.punctuationWidth)
+            }
         }
 
         cursor += layout.rowHeight
+    }
+
+    /// The colour of the pinyin on the page: the colour of its tone when
+    /// the reader has asked for tone colours, and otherwise the quiet grey
+    /// the sheet on the screen writes it in.
+    private func pinyinColor(of cell: WorksheetCell) -> CGColor {
+        guard showsToneColors, let syllable = cell.syllable else {
+            return WorksheetTheme.pinyin.drawingColor
+        }
+        return WorksheetTheme.tone(syllable.tone, otherwise: WorksheetTheme.pinyin).drawingColor
     }
 
     /// Starts a page, writes its heading, and puts the cursor under it.

@@ -3,14 +3,11 @@ import SwiftUI
 /// A single 田字格 cell: a square with a dashed cross, holding one character.
 public struct WorksheetCellView: View {
     public let cell: WorksheetCell?
-    /// Whether the cell is one of the blank practice cells.
-    public let isPractice: Bool
     /// The layout the cell is drawn in.
     public let layout: WorksheetLayout
 
-    public init(cell: WorksheetCell?, isPractice: Bool = false, layout: WorksheetLayout = .standard) {
+    public init(cell: WorksheetCell?, layout: WorksheetLayout = .standard) {
         self.cell = cell
-        self.isPractice = isPractice
         self.layout = layout
     }
 
@@ -45,6 +42,11 @@ public struct WorksheetCellView: View {
             }
         }
         .frame(width: layout.cellWidth, height: layout.cellHeight)
+        // The character and the pinyin under it are one thing to a reader,
+        // and they are said as one thing here. The pinyin itself is drawn
+        // in the row, and is hidden from a screen reader there.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WorksheetAccessibility.label(for: cell))
     }
 }
 
@@ -57,10 +59,21 @@ public struct WorksheetRowView: View {
     public let row: WorksheetRow
     /// The layout the row is drawn in.
     public let layout: WorksheetLayout
+    /// Whether the pinyin is written under the characters.
+    public let showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    public let showsToneColors: Bool
 
-    public init(row: WorksheetRow, layout: WorksheetLayout = .standard) {
+    public init(
+        row: WorksheetRow,
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
+    ) {
         self.row = row
         self.layout = layout
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
     }
 
     public var body: some View {
@@ -77,6 +90,9 @@ public struct WorksheetRowView: View {
                                 height: layout.cellHeight,
                                 alignment: .bottomLeading
                             )
+                            // The cell says the punctuation with the
+                            // character it belongs to.
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -84,18 +100,33 @@ public struct WorksheetRowView: View {
                 ForEach(row.cells, id: \.id) { cell in
                     Text(cell.pinyin)
                         .font(WorksheetFonts.pinyin(size: layout.pinyinFontSize))
-                        .foregroundStyle(WorksheetTheme.pinyin)
+                        .foregroundStyle(pinyinColor(of: cell))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .frame(width: layout.cellWidth, height: layout.pinyinHeight)
+                        // The room of the pinyin is kept when it is not
+                        // written, so that the rows of a sheet do not move
+                        // and the sheet is cut the same way.
+                        .opacity(showsPinyin ? 1 : 0)
+                        // The cell above says the pinyin with its character.
+                        .accessibilityHidden(true)
                     if !cell.trailing.isEmpty {
                         Color.clear
                             .frame(width: layout.punctuationWidth, height: layout.pinyinHeight)
+                            .accessibilityHidden(true)
                     }
                 }
             }
         }
         .padding(.bottom, layout.rowSpacing)
+    }
+
+    /// The colour of the pinyin: the colour of its tone when the reader has
+    /// asked for tone colours, and otherwise the quiet grey that leaves the
+    /// character the thing the eye lands on.
+    private func pinyinColor(of cell: WorksheetCell) -> Color {
+        guard showsToneColors, let syllable = cell.syllable else { return WorksheetTheme.pinyin }
+        return WorksheetTheme.tone(syllable.tone, otherwise: WorksheetTheme.pinyin)
     }
 }
 
@@ -104,16 +135,32 @@ public struct WorksheetGroupView: View {
     public let group: WorksheetGroup
     /// The layout the group is drawn in.
     public let layout: WorksheetLayout
+    /// Whether the pinyin is written under the characters.
+    public let showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    public let showsToneColors: Bool
 
-    public init(group: WorksheetGroup, layout: WorksheetLayout = .standard) {
+    public init(
+        group: WorksheetGroup,
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
+    ) {
         self.group = group
         self.layout = layout
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(group.rows) { row in
-                WorksheetRowView(row: row, layout: layout)
+                WorksheetRowView(
+                    row: row,
+                    layout: layout,
+                    showsPinyin: showsPinyin,
+                    showsToneColors: showsToneColors
+                )
             }
         }
     }
@@ -124,16 +171,32 @@ public struct WorksheetView: View {
     public let worksheet: Worksheet
     /// The layout the worksheet is drawn in.
     public let layout: WorksheetLayout
+    /// Whether the pinyin is written under the characters.
+    public let showsPinyin: Bool
+    /// Whether the pinyin is coloured by its tone.
+    public let showsToneColors: Bool
 
-    public init(worksheet: Worksheet, layout: WorksheetLayout = .standard) {
+    public init(
+        worksheet: Worksheet,
+        layout: WorksheetLayout = .standard,
+        showsPinyin: Bool = true,
+        showsToneColors: Bool = false
+    ) {
         self.worksheet = worksheet
         self.layout = layout
+        self.showsPinyin = showsPinyin
+        self.showsToneColors = showsToneColors
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 18 * layout.scale) {
             ForEach(worksheet.groups) { group in
-                WorksheetGroupView(group: group, layout: layout)
+                WorksheetGroupView(
+                    group: group,
+                    layout: layout,
+                    showsPinyin: showsPinyin,
+                    showsToneColors: showsToneColors
+                )
             }
         }
         .padding(.horizontal, layout.margin * layout.scale)

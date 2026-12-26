@@ -31,6 +31,12 @@ public struct WorksheetSettingsView: View {
             }
 
             PagesSection(session: session)
+
+            #if os(iOS)
+            // The Mac has these in its View menu; the phone and the tablet
+            // have no menu to put them in.
+            ZoomSection(session: session)
+            #endif
         }
         .formStyle(.grouped)
         .padding(.horizontal, 6)
@@ -138,6 +144,44 @@ private struct WorksheetSection: View {
         )
     }
 }
+
+#if os(iOS)
+/// How large the page is drawn.
+private struct ZoomSection: View {
+    @Bindable var session: WorksheetSession
+
+    var body: some View {
+        Section("Zoom") {
+            HStack {
+                Button {
+                    session.zoomOut()
+                } label: {
+                    Label("Smaller", systemImage: "minus.magnifyingglass")
+                }
+                .labelStyle(.iconOnly)
+
+                Spacer()
+
+                Text(session.settings.zoom.map { "\(Int(($0 * 100).rounded()))%" } ?? "Fit")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button {
+                    session.zoomIn()
+                } label: {
+                    Label("Larger", systemImage: "plus.magnifyingglass")
+                }
+                .labelStyle(.iconOnly)
+            }
+
+            Button("Fit to the window") { session.zoomToFit() }
+                .disabled(session.settings.zoom == nil)
+        }
+    }
+}
+#endif
 
 /// How the pages are shown.
 private struct PagesSection: View {

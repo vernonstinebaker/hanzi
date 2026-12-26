@@ -30,6 +30,24 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 - Source of truth: `git@orangepi:vds/hanzi.git` (`main`).
 - GitHub `vernonstinebaker/hanzi` is a Gitea push mirror: never push to it directly.
 - The app is built into `.build/xcode` (macOS) and `.build/xcode-ios` (Simulator).
+## The worksheet settings that were dead, and the icon (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| Tone colours | The practice worksheet and the PDF now colour the pinyin by its tone when the reader asks. The colours live in `WorksheetTheme.tone(_:otherwise:)`, so the reading column, the worksheet and the paper agree |
+| Show pinyin | The setting now also governs the practice worksheet and the PDF. The room for the pinyin is kept when it is not written, so no row moves and no sheet is cut differently |
+| Accessibility | A character, the punctuation written with it, its pinyin and the name of its tone are said as one thing; the pinyin and punctuation drawn beside a square are hidden from a screen reader, so nothing is said twice |
+| Motion | A page turn on the Mac is a short cross-fade; `WorksheetMotion.pageTurn(reduceMotion:)` takes it away when the reader has asked the system for less motion |
+| Dead code | `PageNavigator`, its tests and its project entry are gone; `WorksheetCellView.isPractice` is gone |
+| Zoom on iOS | A Zoom section in Page Setup: smaller, larger, and fit to the window. There is no pinch gesture: it would fight the swipe that turns the page |
+| `UIRequiredDeviceCapabilities` | `arm64`, not `armv7` |
+| The icon | Three directions were rendered and looked at (docs/icon-directions/); the single 田字格 square with 天 was chosen. iOS carries the full-bleed 1024 master; macOS carries the same artwork as a rounded sheet with transparent corners at 83% of its canvas, which is what a real Mac icon occupies (Calculator measures 83.6%) |
+| The icon, checked | The icon the system shows for the built Mac app was read back and measured: 83.8% of the canvas, transparent corners, the character legible |
+| `DESIGN.md` | Written: the sheet, the colours, the type, the two faces, motion, accessibility and the icon |
+| Tests | `swift test` 177 green in 18 suites |
+| Mutation checks | Nine, all caught: the row ignoring tone colours, the row always writing the pinyin, the PDF ignoring tone colours, the PDF always writing the pinyin, the label dropping the tone, the label dropping the punctuation, motion never reduced, motion always reduced, and the theme never colouring a tone |
+| Found on the way | The pixel helper of the rendering tests mixed points and pixels, so several of its assertions were passing for the wrong reason; it now measures what it says. The PDF ink helper counted rows from the wrong end; that is fixed too |
+
 
 ## Import error states and the camera (26 December 2026)
 
