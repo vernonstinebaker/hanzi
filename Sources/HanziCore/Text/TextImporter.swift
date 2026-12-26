@@ -27,10 +27,22 @@ public enum TextImporter {
 
     /// A file that could not be read.
     public enum Failure: Error, LocalizedError {
+        /// The file could not be opened at all.
         case unreadable
+        /// The file holds nothing.
+        case empty
+        /// The file is not a text Hanzi can read.
+        case notText
+        /// The file is a Word document, which is read on the Mac.
+        case wordIsReadOnTheMac
 
         public var errorDescription: String? {
-            String(localized: "The file could not be read.")
+            switch self {
+            case .unreadable: String(localized: "The file could not be read.")
+            case .empty: String(localized: "The file is empty.")
+            case .notText: String(localized: "The file is not a text file.")
+            case .wordIsReadOnTheMac: String(localized: "Word documents are read on the Mac.")
+            }
         }
     }
 
@@ -69,11 +81,44 @@ public enum TextImporter {
                 documentAttributes: nil
             ).string
             #else
-            throw Failure.unreadable
+            throw Failure.wordIsReadOnTheMac
             #endif
-        case .text, .image:
-            return String(decoding: try Data(contentsOf: url), as: UTF8.self)
+        case .text:
+            return try decode(try Data(contentsOf: url))
+        case .image:
+            // A picture is read with Vision, not as text.
+            throw Failure.notText
         }
+    }
+
+    /// The text a file carries, whatever it was written in.
+    ///
+    /// A text file is most often UTF-8, sometimes UTF-16 with a mark at its
+    /// head, and a Chinese one is often GB18030. Each is tried in turn, and
+    /// a file that none of them can read is not a text file.
+    private static func decode(_ data: Data) throws -> String {
+        guard !data.isEmpty else { throw Failure.empty }
+        // A file with a NUL in it is not text, whatever it is called.
+        guard !data.contains(0) else { throw Failure.notText }
+
+        if let text = String(data: data, encoding: .utf8) { return text }
+
+        if data.count >= 2 {
+            let head = (data[data.startIndex], data[data.startIndex + 1])
+            if head == (0xFF, 0xFE), let text = String(data: data, encoding: .utf16LittleEndian) {
+                return text
+            }
+            if head == (0xFE, 0xFF), let text = String(data: data, encoding: .utf16BigEndian) {
+                return text
+            }
+        }
+
+        let gb18030 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+            CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)
+        ))
+        if let text = String(data: data, encoding: gb18030) { return text }
+
+        throw Failure.notText
     }
 
     /// The pages of a PDF as pictures, for a scan that carries no text.
@@ -100,12 +145,16 @@ public enum ImportableFiles {
     /// The content types the open panel offers.
     public static var contentTypes: [UTType] {
         var types: [UTType] = [.image, .plainText, .pdf]
+        #if os(macOS)
+        // Word documents are read with AppKit's own reader, which the phone
+        // does not have: the phone is not offered what it cannot open.
         for identifier in [
             "org.openxmlformats.wordprocessingml.document",
             "com.microsoft.word.doc"
         ] {
             if let type = UTType(identifier) { types.append(type) }
         }
+        #endif
         return types
     }
 }

@@ -56,6 +56,19 @@ character on top of that, which made the lines look loose. The room after a clau
 a character: still more than the room between two characters of a word, which is what the test
 checks, and no longer a hole in the line.
 
+## A file that cannot be read leaves the page alone
+
+A file with no Chinese in it used to be accepted: the status said pages had been read and the
+page came out empty, so the reader lost the text they already had. A file is now refused with a
+message that says what was wrong, and the text on the page is left as it was. The same holds for
+a picture in which nothing Chinese is found.
+
+## The camera is asked for, not taken
+
+The phone app opened the camera without checking, so a reader who had refused the camera got a
+black screen. The app now asks, and a refusal is answered with an alert that opens Settings
+rather than a dead end. On a device with no camera the status line says so.
+
 ## A line does not end with one character standing alone
 
 The reading column wraps a line to the width of the page, and a line could end with a single

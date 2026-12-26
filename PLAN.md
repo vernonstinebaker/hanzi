@@ -22,8 +22,8 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: the import error states, the camera permission on iOS, the tone
-  colours in the worksheet, the accessibility labels, and then the icon.
+- Next recommended action: the tone colours in the worksheet, the accessibility labels, the dead
+  code, and then the icon.
 
 ## Deliverables
 
@@ -53,10 +53,12 @@ Phase status: `[~]` in progress
 - [x] The pinyin is written in the rounded face of the system, on the screen and in the PDF
 - [x] A line does not end with one character standing alone
 - [x] A debug-only harness drives the real window, its menu bar and its shortcuts
-- [ ] Import error states: no Chinese in a file, an encoding that is not UTF-8, a file that is
+- [x] Import error states: no Chinese in a file, an encoding that is not UTF-8, a file that is
       not text at all, and Word documents on iOS
-- [ ] The camera asks for permission, explains why, and says what to do when it is refused
-- [ ] Tone colours in the practice worksheet, accessibility labels, dead code removed
+- [x] The camera asks for permission, explains why, and says what to do when it is refused
+- [x] A debug-only harness drives the phone app on the Simulator
+- [ ] Tone colours in the practice worksheet, accessibility labels, dead code removed, and every
+      test file registered in the Xcode test targets
 - [ ] `DESIGN.md` and a custom app icon on both targets
 - [ ] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio

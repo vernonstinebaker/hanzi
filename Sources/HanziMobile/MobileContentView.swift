@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 struct MobileTextInputView: View {
     @Bindable var model: WorksheetSession
     @Binding var pickedItem: PhotosPickerItem?
-    @Binding var isTakingAPicture: Bool
+    let takeAPicture: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -34,11 +34,12 @@ struct MobileTextInputView: View {
                 .labelStyle(.iconOnly)
 
                 Button {
-                    isTakingAPicture = true
+                    takeAPicture()
                 } label: {
                     Image(systemName: "camera")
                 }
                 .buttonStyle(.borderless)
+                .accessibilityLabel("Take a photo of a page of Chinese")
             }
         }
         .padding(12)
@@ -61,6 +62,7 @@ struct MobileContentView: View {
     @State private var isTakingAPicture = false
     @State private var isImporting = false
     @State private var isShowingSettings = false
+    @State private var isShowingCameraRefused = false
 
     var body: some View {
         NavigationStack {
@@ -71,7 +73,7 @@ struct MobileContentView: View {
                     MobileTextInputView(
                         model: model,
                         pickedItem: $pickedItem,
-                        isTakingAPicture: $isTakingAPicture
+                        takeAPicture: takeAPicture
                     )
                 }
                 .toolbar {
@@ -117,10 +119,43 @@ struct MobileContentView: View {
                     }
                 }
         }
+        .alert("Hanzi needs the camera", isPresented: $isShowingCameraRefused) {
+            Button("Open Settings") { CameraAuthorization.openSettings() }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("Hanzi reads Chinese from a photo you take, and the photo never leaves this device. Turn the camera on in Settings to take one.")
+        }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
                 WorksheetSettingsView(session: model)
                     .navigationTitle("Page Setup")
+            }
+        }
+        .task {
+            #if DEBUG
+            MobileSnapshotHarness.runIfRequested(
+                model: model,
+                setShowingSettings: { isShowingSettings = $0 },
+                takeAPicture: takeAPicture
+            )
+            #endif
+        }
+    }
+
+    /// Takes a photo of a page of Chinese.
+    ///
+    /// The camera is asked for here, and nowhere else: the app never asks for
+    /// it until the reader wants to take a photo. When it has been refused,
+    /// the app says what to do instead of showing a black screen.
+    private func takeAPicture() {
+        Task {
+            switch await CameraAuthorization.request() {
+            case .authorized:
+                isTakingAPicture = true
+            case .denied:
+                isShowingCameraRefused = true
+            case .unavailable:
+                model.status = "This device has no camera. Choose a picture from the photo library instead."
             }
         }
     }

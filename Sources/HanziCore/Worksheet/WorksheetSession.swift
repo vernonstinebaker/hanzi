@@ -137,17 +137,44 @@ public final class WorksheetSession {
     /// Reads a text out of a file and shows it.
     public func importText(from url: URL) {
         do {
-            let data = try Data(contentsOf: url)
-            let text = String(decoding: data, as: UTF8.self)
-            let imported = TextDocument.make(
-                id: url.lastPathComponent,
-                title: url.deletingPathExtension().lastPathComponent,
-                text: text
-            )
-            choose(imported)
-            status = "Read \(imported.pages.count) pages from \(url.lastPathComponent)."
+            show(text: try TextImporter.text(of: url), from: url)
         } catch {
-            status = "That file could not be read: \(error.localizedDescription)"
+            status = failure(error, in: url)
+        }
+    }
+
+    /// Shows the text of a file, when there is Chinese in it to read.
+    ///
+    /// A file with no Chinese in it does not replace what the reader is
+    /// reading: the app says so instead.
+    private func show(text: String, from url: URL) {
+        guard text.contains(where: \.isChinese) else {
+            status = "No Chinese characters were found in \(url.lastPathComponent)."
+            return
+        }
+        choose(TextDocument.make(
+            id: url.lastPathComponent,
+            title: url.deletingPathExtension().lastPathComponent,
+            text: text
+        ))
+        status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+    }
+
+    /// What the app says when a file cannot be read.
+    private func failure(_ error: Error, in url: URL) -> String {
+        let name = url.lastPathComponent
+        guard let failure = error as? TextImporter.Failure else {
+            return "\(name) could not be opened: \(error.localizedDescription)"
+        }
+        switch failure {
+        case .empty:
+            return "\(name) is empty."
+        case .notText:
+            return "\(name) is not a text file Hanzi can read."
+        case .wordIsReadOnTheMac:
+            return "Word documents are read on the Mac: \(name) was not opened."
+        case .unreadable:
+            return "\(name) could not be read."
         }
     }
 
@@ -172,14 +199,17 @@ public final class WorksheetSession {
         defer { isReading = false }
         do {
             let read = try await reader.read(from: image)
+            // A picture with no Chinese in it does not replace what the
+            // reader is reading.
+            guard !read.worksheet.isEmpty else {
+                status = "No Chinese characters were found in that picture."
+                return
+            }
             // The text is kept as it was written: the punctuation and the
             // lines of the picture stay in it.
             text = read.text
             rebuild()
-
-            status = read.worksheet.isEmpty
-                ? "No Chinese characters were found in that picture."
-                : "Read \(read.worksheet.characterCount) characters from the picture."
+            status = "Read \(read.worksheet.characterCount) characters from the picture."
         } catch {
             status = "That picture could not be read: \(error.localizedDescription)"
         }
@@ -243,10 +273,8 @@ public final class WorksheetSession {
     /// Opens a PDF: the text it carries, or the pictures of its pages when
     /// it is a scan.
     private func openPDF(_ url: URL) async {
-        let title = url.deletingPathExtension().lastPathComponent
         if let text = try? TextImporter.text(of: url), text.contains(where: \.isChinese) {
-            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
-            status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+            show(text: text, from: url)
             return
         }
         await read(pdf: url)
@@ -262,26 +290,18 @@ public final class WorksheetSession {
                 let read = try await reader.read(from: image)
                 if !read.text.isEmpty { lines.append(read.text) }
             }
-            let text = lines.joined(separator: "\n")
-            let title = url.deletingPathExtension().lastPathComponent
-            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
-            status = text.isEmpty
-                ? "No Chinese characters were found in that document."
-                : "Read \(pages.count) pages from \(url.lastPathComponent)."
+            show(text: lines.joined(separator: "\n"), from: url)
         } catch {
-            status = "That document could not be read: \(error.localizedDescription)"
+            status = failure(error, in: url)
         }
     }
 
     /// Opens a Word document.
     private func openWord(_ url: URL) {
         do {
-            let text = try TextImporter.text(of: url)
-            let title = url.deletingPathExtension().lastPathComponent
-            choose(TextDocument.make(id: url.lastPathComponent, title: title, text: text))
-            status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+            show(text: try TextImporter.text(of: url), from: url)
         } catch {
-            status = "That document could not be read: \(error.localizedDescription)"
+            status = failure(error, in: url)
         }
     }
 

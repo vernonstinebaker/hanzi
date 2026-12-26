@@ -10,11 +10,11 @@ was checked. `Fixed` means a test bites on it and a mutation check proved the te
 | 1 | `WorksheetSession.buildWorksheets` | A text longer than one sheet is drawn as one sheet that is taller than the paper, while the PDF splits it into several pages: screen and paper disagree. | **fixed** — `WorksheetPaginator` cuts a page into sheets and the PDF writes a page for every sheet |
 | 2 | `WorksheetLayout.rowsPerPage`, `WorksheetPDF` | The screen keeps room for the page heading inside the printable area and the PDF writes the title in the margin, so the two fit a different number of rows on the first page. | **fixed** — both count `rowsHeight(heading:)`, and the PDF writes the heading where the sheet carries it |
 | 3 | `WorksheetSession.pdfData`, `HanziMacApp.printWorksheet` | Print and Share write only the page being shown, not the document. | **fixed** — both write every sheet |
-| 4 | `WorksheetSession.importText`, `openPDF`, `openWord` | A file with no Chinese in it is accepted: the status says pages were read and the page is empty. | open |
-| 5 | `TextImporter.text(of:)` | A text file is decoded as UTF-8 only. A Chinese `.txt` in GB18030 or UTF-16 comes out as mojibake or nothing. | open |
-| 6 | `TextImporter.kind(of:)` | Any extension that is not known is read as plain text, so an RTF, an HTML file or a binary comes out as garbage. | open |
-| 7 | `ImportableFiles.contentTypes`, `TextImporter` | The open panel offers Word documents on iOS, where they cannot be read, and the failure message is the generic one. | open |
-| 8 | `CameraPicker` | The camera is opened without asking or checking: a reader who has refused the camera gets a black screen and no way forward. | open |
+| 4 | `WorksheetSession.importText`, `openPDF`, `openWord` | A file with no Chinese in it is accepted: the status says pages were read and the page is empty. | **fixed** — `show(text:from:)` refuses a file with no Chinese and leaves the text that was there alone; a picture with no Chinese does the same |
+| 5 | `TextImporter.text(of:)` | A text file is decoded as UTF-8 only. A Chinese `.txt` in GB18030 or UTF-16 comes out as mojibake or nothing. | **fixed** — UTF-8, then UTF-16 with a byte order mark, then GB18030 |
+| 6 | `TextImporter.kind(of:)` | Any extension that is not known is read as plain text, so an RTF, an HTML file or a binary comes out as garbage. | **fixed** — a picture is no longer read as text, empty data and data with a NUL in it are refused as `notText`, and every failure has a message of its own |
+| 7 | `ImportableFiles.contentTypes`, `TextImporter` | The open panel offers Word documents on iOS, where they cannot be read, and the failure message is the generic one. | **fixed** — the Word types are left out on iOS, and a Word file that is opened there says it is read on the Mac |
+| 8 | `CameraPicker` | The camera is opened without asking or checking: a reader who has refused the camera gets a black screen and no way forward. | **fixed** — `CameraAuthorization` asks first, and a refusal is answered with an alert that opens Settings; a device with no camera says so |
 | 9 | `WorksheetRowView` | Tone colours do nothing in the practice worksheet, so the setting is dead in that mode. | open |
 | 10 | `WorksheetCellView`, `ReadingUnitView` | No accessibility labels: a screen reader reads the character and the pinyin as two unrelated strings. | open |
 | 11 | `PageNavigator`, `WorksheetCellView.isPractice` | Dead code: `PageNavigator` is used only by its own tests, and `isPractice` changes nothing. | open |
@@ -28,3 +28,4 @@ was checked. `Fixed` means a test bites on it and a mutation check proved the te
 | 14 | both `AppIcon.appiconset`s | No icon images at all: both apps ship with the default icon. | open |
 | 15 | `WorksheetPagesView` | No motion and therefore no Reduce Motion handling; the page turn is the system's. | open |
 | 16 | `HanziMobile` | No zoom on the phone or the tablet, and the iPad layout has not been looked at. | open |
+| 22 | `Hanzi.xcodeproj` | `ReadingLayoutTests.swift` is in the SwiftPM package but was never registered in either Xcode test target, so its seven tests ran only under `swift test`. | open |

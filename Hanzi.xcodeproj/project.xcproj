@@ -40,6 +40,8 @@
       "children": [
         { "path": "HanziMobileApp.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
         { "path": "CameraPicker.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
+        { "path": "CameraAuthorization.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
+        { "path": "MobileSnapshotHarness.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
         { "path": "MobileContentView.swift", "target-membership": [ "HanziMobile/compile-sources" ] },
         { "path": "Info.plist" },
         {
@@ -128,6 +130,12 @@
           ],
         }, {
           "path": "WorksheetPrintTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "TextImporterTests.swift",
           "target-membership": [
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",
