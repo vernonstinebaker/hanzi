@@ -117,6 +117,13 @@ struct MacContentView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    // The window is never made taller than it is for the
+                    // message under the page. A message that is measured at
+                    // no width at all is one character to a line, and a
+                    // window that takes its least size from its content
+                    // grows to hold it: the first message took the window
+                    // from 760 to 1533 points on a screen 923 points tall.
+                    .lineLimit(4)
                 Spacer(minLength: 12)
                 Button {
                     session.status = ""

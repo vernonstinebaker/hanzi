@@ -29,10 +29,11 @@ struct HanziMacApp: App {
             }
         }
         .defaultSize(width: 1040, height: 760)
-        // The window is the size it was given. It is never resized to fit
-        // what is on the page: a window that grows by itself can grow past
-        // the bottom of the screen, and take the bar that turns the pages
-        // and the message under the page with it.
+        // The window is never resized to fit what is on the page: it is the
+        // size it was given, and its least size is the least size of what it
+        // shows. A window that grew to fit its content grew past the bottom
+        // of the screen, and took the bar that turns the pages and the
+        // message under the page with it.
         .windowResizability(.contentMinSize)
         .commands {
             // The items go into the menus the system owns, in the places a
