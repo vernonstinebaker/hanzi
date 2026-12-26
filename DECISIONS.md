@@ -1,0 +1,42 @@
+# DECISIONS.md
+
+The choices made on the unattended run that began on 26 December 2026, with why. Decisions already
+settled in `AGENTS.md` are not repeated here unless one of them was revised; a revision says so.
+
+## Where the apps are exercised
+
+The brief asks for the real apps to be launched and every shortcut to be pressed. Two things make
+that impossible to do by hand on this machine:
+
+- `osascript` and System Events are refused (`-1728`, `-600`), so no script can click a button or
+  send a keystroke, and no script can resize a window.
+- The MacBook Air that was named as the foreground test machine cannot be driven over SSH:
+  `screencapture` fails with "could not create image from display" and System Events reports
+  `-1719`. Its test suites also hang.
+
+The user is away for the whole run, so the apps are launched on this Mac and captured with
+`screencapture`, which does work. Shortcuts are sent from inside the app, through the real menu
+bar (`NSApplication.performKeyEquivalent`), by a debug-only harness. That exercises the menu item
+and its key equivalent, which is the part a person would exercise; what it does not exercise is a
+human finger on the key, and that is listed in `NEEDS_HUMAN.md`.
+
+## The simulators
+
+The brief prefers `iPhone 17 Pro Max, iOS 26.0`. This machine has only the iOS 27.3 runtime and no
+iPhone 17 Pro Max, so the phone is checked on **iPhone 18 Pro Max** and the tablet on
+**iPad Pro 13-inch (M5)**, both on iOS 27.3.
+
+## Printing and sharing write the whole document
+
+Print (⌘P) and the phone's Share wrote only the page being shown. A reader who opens a text of
+five chapters and prints gets one page, which is not what printing means in any other app. Both
+now write every page of the document. The page being shown is still the page being read.
+
+## A page is a sheet of paper, in both modes
+
+`AGENTS.md` settles that a worksheet page is the whole sheet because the sheet is what is printed.
+The code did not hold to it for a long text: one chapter became one page however long it was, so
+the sheet on the screen grew taller than the paper while the PDF split the same rows over several
+pages. A page is now at most one sheet in the practice worksheet, and the rows are cut to what
+fits, counting the room the heading takes on the first sheet. This keeps the settled decision and
+makes the screen and the paper agree.
