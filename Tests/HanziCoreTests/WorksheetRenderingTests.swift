@@ -604,7 +604,7 @@ struct WorksheetRenderingTests {
             5: CGRect(x: 0, y: 220, width: 300, height: 600),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700, roomBelow: 40) == 4)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700) == 4)
     }
 
     @Test("a sheet that starts at the top of the canvas is the page being read")
@@ -612,7 +612,7 @@ struct WorksheetRenderingTests {
         // The sheet is the last page, and the text goes on below the canvas.
         let frames = [0: CGRect(x: 0, y: 0, width: 300, height: 900)]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 0, viewportHeight: 700, roomBelow: 40) == 0)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 0, viewportHeight: 700) == 0)
     }
 
     @Test("when the top of the canvas is in the room between two sheets, the sheet below is the page being read")
@@ -623,7 +623,7 @@ struct WorksheetRenderingTests {
             5: CGRect(x: 0, y: 700, width: 300, height: 400),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700, roomBelow: 40) == 4)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700) == 4)
     }
 
     @Test("sheets that have scrolled out of sight are not the page being read")
@@ -633,7 +633,7 @@ struct WorksheetRenderingTests {
             4: CGRect(x: 0, y: -700, width: 300, height: 400),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 4, viewportHeight: 700, roomBelow: 40) == nil)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 4, viewportHeight: 700) == nil)
     }
 
 
@@ -647,12 +647,12 @@ struct WorksheetRenderingTests {
             5: CGRect(x: 0, y: -100, width: 300, height: 900),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700, roomBelow: 40) == 5)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 5, viewportHeight: 700) == 5)
     }
 
     @Test("a canvas with no sheet on it says nothing about the page being read")
     func aCanvasWithNoSheetSaysNothing() {
-        #expect(WorksheetPageTops.pageAtTop([:], lastPage: 0, viewportHeight: 700, roomBelow: 40) == nil)
+        #expect(WorksheetPageTops.pageAtTop([:], lastPage: 0, viewportHeight: 700) == nil)
     }
 
     @Test("at the end of the text the page being read is the last page")
@@ -666,7 +666,34 @@ struct WorksheetRenderingTests {
             150: CGRect(x: 0, y: 380, width: 300, height: 280),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700, roomBelow: 40) == 150)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700) == 150)
+    }
+
+    @Test("the end of the text is known although the canvas stops short of the room under the last sheet")
+    func theEndOfTheTextIsKnownWithoutTheRoomUnderTheLastSheet() {
+        // What the tablet showed when the reader turned to the last page of
+        // a text of 151 pages: the canvas had scrolled to the last sheet and
+        // stopped with a few points of canvas under it, not the room that
+        // belongs to it. The text has run out all the same, and the reader
+        // is on the last page and not on the one before it.
+        let frames: [Int: CGRect] = [
+            149: CGRect(x: 0, y: -611, width: 300, height: 842),
+            150: CGRect(x: 0, y: 271, width: 300, height: 841.9),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 1129) == 150)
+    }
+
+    @Test("a last sheet whose bottom is at the very edge of the canvas has run out of text")
+    func aLastSheetAtTheVeryEdgeOfTheCanvasHasRunOut() {
+        // A scroll lands on whole points, and can leave the last sheet with
+        // its bottom exactly at the bottom of the canvas.
+        let frames: [Int: CGRect] = [
+            149: CGRect(x: 0, y: -611, width: 300, height: 842),
+            150: CGRect(x: 0, y: 287, width: 300, height: 842),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 1129) == 150)
     }
 
     @Test("a sheet that holds the top of the canvas is the page being read while the text goes on below")
@@ -678,7 +705,7 @@ struct WorksheetRenderingTests {
             150: CGRect(x: 0, y: 380, width: 300, height: 400),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700, roomBelow: 40) == 149)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700) == 149)
     }
 
     @Test("a text that fits the canvas keeps its first page")
@@ -691,7 +718,7 @@ struct WorksheetRenderingTests {
             1: CGRect(x: 0, y: 320, width: 300, height: 200),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 1, viewportHeight: 700, roomBelow: 40) == 0)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 1, viewportHeight: 700) == 0)
     }
 
     @Test("the end of the text is not known while the last sheet has not been laid out")
@@ -701,7 +728,7 @@ struct WorksheetRenderingTests {
             149: CGRect(x: 0, y: 380, width: 300, height: 200),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700, roomBelow: 40) == 148)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700) == 148)
     }
 
     @Test("a canvas that has scrolled past the last sheet does not say the text has run out")
@@ -714,7 +741,7 @@ struct WorksheetRenderingTests {
             150: CGRect(x: 0, y: -900, width: 300, height: 800),
         ]
 
-        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700, roomBelow: 40) == 148)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: 150, viewportHeight: 700) == 148)
     }
 
     // MARK: - The page the canvas was asked to show
@@ -724,7 +751,7 @@ struct WorksheetRenderingTests {
         let frames = [4: CGRect(x: 0, y: 40, width: 300, height: 800)]
 
         #expect(WorksheetPageTops.isShown(
-            4, in: frames, room: 40, lastPage: 10, viewportHeight: 700, roomBelow: 40
+            4, in: frames, room: 40, lastPage: 10, viewportHeight: 700
         ))
     }
 
@@ -735,7 +762,7 @@ struct WorksheetRenderingTests {
         let frames = [4: CGRect(x: 0, y: 40.5, width: 300, height: 800)]
 
         #expect(WorksheetPageTops.isShown(
-            4, in: frames, room: 40, lastPage: 10, viewportHeight: 700, roomBelow: 40
+            4, in: frames, room: 40, lastPage: 10, viewportHeight: 700
         ))
     }
 
@@ -747,14 +774,14 @@ struct WorksheetRenderingTests {
         let frames = [0: CGRect(x: 0, y: -167.5, width: 300, height: 800)]
 
         #expect(!WorksheetPageTops.isShown(
-            0, in: frames, room: 40, lastPage: 150, viewportHeight: 700, roomBelow: 40
+            0, in: frames, room: 40, lastPage: 150, viewportHeight: 700
         ))
     }
 
     @Test("a page that has not been laid out is not shown")
     func aPageThatHasNotBeenLaidOutIsNotShown() {
         #expect(!WorksheetPageTops.isShown(
-            4, in: [:], room: 40, lastPage: 10, viewportHeight: 700, roomBelow: 40
+            4, in: [:], room: 40, lastPage: 10, viewportHeight: 700
         ))
     }
 
@@ -768,7 +795,22 @@ struct WorksheetRenderingTests {
         ]
 
         #expect(WorksheetPageTops.isShown(
-            150, in: frames, room: 40, lastPage: 150, viewportHeight: 700, roomBelow: 40
+            150, in: frames, room: 40, lastPage: 150, viewportHeight: 700
+        ))
+    }
+
+    @Test("the last page is shown although the canvas stops short of the room under it")
+    func theLastPageIsShownWithoutTheRoomUnderIt() {
+        // The tablet again: the canvas cannot put the last sheet at its top,
+        // and it has not scrolled to the very end of the room under it. The
+        // page is shown as far as the text goes.
+        let frames: [Int: CGRect] = [
+            149: CGRect(x: 0, y: -611, width: 300, height: 842),
+            150: CGRect(x: 0, y: 271, width: 300, height: 841.9),
+        ]
+
+        #expect(WorksheetPageTops.isShown(
+            150, in: frames, room: 40, lastPage: 150, viewportHeight: 1129
         ))
     }
 
@@ -780,7 +822,7 @@ struct WorksheetRenderingTests {
         ]
 
         #expect(!WorksheetPageTops.isShown(
-            149, in: frames, room: 40, lastPage: 150, viewportHeight: 700, roomBelow: 40
+            149, in: frames, room: 40, lastPage: 150, viewportHeight: 700
         ))
     }
 
@@ -792,7 +834,7 @@ struct WorksheetRenderingTests {
         ]
 
         #expect(!WorksheetPageTops.isShown(
-            150, in: frames, room: 40, lastPage: 150, viewportHeight: 700, roomBelow: 40
+            150, in: frames, room: 40, lastPage: 150, viewportHeight: 700
         ))
     }
 
@@ -993,6 +1035,19 @@ struct WorksheetRenderingTests {
         let again = ask.laidOut(showsThePage: false)
         #expect(again)
         #expect(!ask.isSettled)
+    }
+
+    @Test("a canvas that already shows the page is not scrolled")
+    func aCanvasThatShowsThePageIsNotScrolled() {
+        // A canvas that has just been made starts at the top of the text,
+        // which is the page a new text is read from. Scrolling it to a page
+        // it already shows moved it seven pages away on the tablet.
+        #expect(!WorksheetScrollAsk.shouldScroll(showsThePage: true))
+    }
+
+    @Test("a canvas that does not show the page is scrolled")
+    func aCanvasThatDoesNotShowThePageIsScrolled() {
+        #expect(WorksheetScrollAsk.shouldScroll(showsThePage: false))
     }
 
     @Test("the canvas is asked once more after it shows the page, and not again when it stays")

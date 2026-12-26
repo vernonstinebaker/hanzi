@@ -197,21 +197,24 @@ private struct ContinuousPagesView: View {
                 let target = session.scrollTarget
                 var current = WorksheetScrollAsk(target: target)
                 ask = current
-                // The sheets are laid out before the scroll is asked for.
-                await Task.yield()
-                proxy.scrollTo(target, anchor: anchor)
+                // The canvas is not scrolled to begin with. A canvas that has
+                // just been made starts at the top of the text, which is the
+                // page a new text is read from, and scrolling it to a page
+                // it already shows moved it seven pages away on the tablet.
                 // The scroll of sheets that are laid out as they come into
                 // view is an estimate until the sheets around the page have
-                // been drawn, and it can land pages away: a text that was
-                // just chosen was shown from page 72 of 151. The page is
-                // asked for again until its sheet is the one at the top, and
-                // stays there.
+                // been drawn, and it can land pages away. So the canvas is
+                // scrolled only when it does not show the page, and the page
+                // is asked for again until its sheet is the one at the top,
+                // and stays there.
                 for wait in Self.askWaits {
                     try? await Task.sleep(for: .milliseconds(wait))
                     guard !Task.isCancelled, session.scrollRequest == request else { return }
-                    if current.laidOut(showsThePage: isShown(target)) {
+                    let showsThePage = isShown(target)
+                    if WorksheetScrollAsk.shouldScroll(showsThePage: showsThePage) {
                         proxy.scrollTo(target, anchor: anchor)
                     }
+                    _ = current.laidOut(showsThePage: showsThePage)
                     ask = current.isSettled ? nil : current
                     if current.isSettled { return }
                 }
@@ -258,8 +261,7 @@ private struct ContinuousPagesView: View {
                   let page = WorksheetPageTops.pageAtTop(
                       frames,
                       lastPage: session.pages.count - 1,
-                      viewportHeight: room.height + padding * 2,
-                      roomBelow: padding
+                      viewportHeight: room.height + padding * 2
                   ) else { return }
             session.follow(page)
         }
@@ -272,8 +274,7 @@ private struct ContinuousPagesView: View {
             in: frames,
             room: padding,
             lastPage: session.pages.count - 1,
-            viewportHeight: room.height + padding * 2,
-            roomBelow: padding
+            viewportHeight: room.height + padding * 2
         )
     }
 
@@ -370,17 +371,15 @@ public enum WorksheetPageTops {
     ///   - frames: where the sheets the canvas has laid out are.
     ///   - lastPage: the last page of the text.
     ///   - viewportHeight: how tall the canvas is.
-    ///   - roomBelow: the room under the last sheet of the text.
     public static func pageAtTop(
         _ frames: [Int: CGRect],
         lastPage: Int,
-        viewportHeight: CGFloat,
-        roomBelow: CGFloat
+        viewportHeight: CGFloat
     ) -> Int? {
         let onScreen = frames.filter { $0.value.maxY > 0 }
         let holdingTheTop = onScreen.filter { $0.value.minY <= 0 }
         if let page = holdingTheTop.max(by: { $0.value.minY < $1.value.minY }) {
-            if hasRunOut(frames, lastPage: lastPage, viewportHeight: viewportHeight, roomBelow: roomBelow) {
+            if hasRunOut(frames, lastPage: lastPage, viewportHeight: viewportHeight) {
                 return lastPage
             }
             return page.key
@@ -401,18 +400,16 @@ public enum WorksheetPageTops {
     ///   - room: the room there is above a sheet shown from its top.
     ///   - lastPage: the last page of the text.
     ///   - viewportHeight: how tall the canvas is.
-    ///   - roomBelow: the room under the last sheet of the text.
     public static func isShown(
         _ page: Int,
         in frames: [Int: CGRect],
         room: CGFloat,
         lastPage: Int,
-        viewportHeight: CGFloat,
-        roomBelow: CGFloat
+        viewportHeight: CGFloat
     ) -> Bool {
         guard let frame = frames[page] else { return false }
         if abs(frame.minY - room) <= tolerance { return true }
-        return hasRunOut(frames, lastPage: lastPage, viewportHeight: viewportHeight, roomBelow: roomBelow)
+        return hasRunOut(frames, lastPage: lastPage, viewportHeight: viewportHeight)
             && frame.maxY > 0
             && frame.minY < viewportHeight
     }
@@ -424,16 +421,22 @@ public enum WorksheetPageTops {
     /// of a point from the place it was asked for.
     static let tolerance: CGFloat = 1
 
-    /// Whether the canvas has scrolled as far as it can: the last sheet and
-    /// the room under it are in sight, and there is no text below them.
+    /// Whether the canvas has scrolled as far as it can: the last sheet is
+    /// whole and in sight, and there is no text below it.
+    ///
+    /// The room under the last sheet is not asked for. A canvas does not
+    /// always scroll to the very end of that room, and the room the app
+    /// computes is not always the room that is drawn: on the tablet the
+    /// canvas stopped with five points of canvas under the last sheet, and
+    /// the text had run out all the same. What is left to scroll is at most
+    /// that room, which is empty.
     private static func hasRunOut(
         _ frames: [Int: CGRect],
         lastPage: Int,
-        viewportHeight: CGFloat,
-        roomBelow: CGFloat
+        viewportHeight: CGFloat
     ) -> Bool {
         guard let last = frames[lastPage], last.maxY > 0 else { return false }
-        return last.maxY + roomBelow <= viewportHeight + tolerance
+        return last.maxY <= viewportHeight + tolerance
     }
 }
 
@@ -475,6 +478,12 @@ public struct WorksheetScrollAsk: Equatable, Sendable {
     /// How many times running the page asked for has to be at the top of
     /// the canvas for the ask to be over.
     static let confirmations = 2
+
+    /// Whether the canvas is scrolled to the page it was asked for, now that
+    /// its sheets have been laid out.
+    public static func shouldScroll(showsThePage: Bool) -> Bool {
+        !showsThePage
+    }
 }
 
 /// One page at a time, whole.
