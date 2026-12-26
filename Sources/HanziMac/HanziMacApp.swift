@@ -29,6 +29,11 @@ struct HanziMacApp: App {
             }
         }
         .defaultSize(width: 1040, height: 760)
+        // The window is the size it was given. It is never resized to fit
+        // what is on the page: a window that grows by itself can grow past
+        // the bottom of the screen, and take the bar that turns the pages
+        // and the message under the page with it.
+        .windowResizability(.contentMinSize)
         .commands {
             // The items go into the menus the system owns, in the places a
             // Mac app puts them: a menu of the app's own would be a second

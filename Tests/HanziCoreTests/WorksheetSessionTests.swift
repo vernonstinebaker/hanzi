@@ -696,6 +696,111 @@ struct WorksheetSessionTests {
     }
     #endif
 
+
+    // MARK: - What the canvas is asked to show
+
+    @Test("turning to a page asks the canvas to show that page")
+    func turningToAPageAsksTheCanvasToShowIt() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.scrollRequest
+
+        session.go(to: 3)
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 3)
+    }
+
+    @Test("the page at the top of the canvas is followed, and the canvas is not asked to scroll")
+    func followingTheScrollDoesNotAskForAScroll() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.scrollRequest
+
+        session.follow(5)
+
+        #expect(session.index == 5)
+        #expect(session.scrollRequest == before)
+    }
+
+    @Test("a text that is chosen is shown from its first page")
+    func aChosenTextIsShownFromItsFirstPage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 40)
+        let before = session.scrollRequest
+
+        session.choose(TextLibrary.daoDeJing)
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 0)
+    }
+
+    @Test("a text that is typed is shown from its first page")
+    func aTypedTextIsShownFromItsFirstPage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 40)
+        let before = session.scrollRequest
+
+        session.type("天下")
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 0)
+    }
+
+    @Test("laying the pages out again asks for the page the reader was on")
+    func layingThePagesOutAgainAsksForThePageTheReaderWasOn() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        session.settings.paperSize = .a5
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == session.index)
+    }
+
+    @Test("showing the pages another way asks for the page being read")
+    func showingThePagesAnotherWayAsksForThePageBeingRead() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        session.settings.navigation = .paged
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 10)
+    }
+
+    @Test("the buttons of the bar ask for the page they turn to")
+    func theButtonsOfTheBarAskForThePage() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let before = session.scrollRequest
+
+        session.turnToNextPage()
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 1)
+
+        session.turnToLastPage()
+        #expect(session.scrollTarget == session.pages.count - 1)
+
+        session.turnToFirstPage()
+        #expect(session.scrollTarget == 0)
+    }
+
+    @Test("a page the text does not have is not followed")
+    func aPageTheTextDoesNotHaveIsNotFollowed() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        session.follow(9)
+
+        #expect(session.index == 0)
+    }
+
     /// What the app asked for and gave back, so that a test can see it.
     private final class SpyFileAccess: @unchecked Sendable {
         private let lock = NSLock()

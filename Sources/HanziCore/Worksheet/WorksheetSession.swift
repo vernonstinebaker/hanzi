@@ -50,12 +50,26 @@ public final class WorksheetSession {
             // A paper or a character size that changed lays the pages out
             // again, so the rows follow the paper.
             if oldValue.layout != settings.layout { relayout() }
+            // Pages shown another way are a canvas that has just been made:
+            // it is asked to show the page being read.
+            if oldValue.navigation != settings.navigation { askTheCanvasToShow(index) }
         }
     }
     /// What happened last, shown under the input.
     public var status: String = ""
     /// Whether a picture is being read.
     public private(set) var isReading = false
+    /// How many times the canvas has been asked to show a page.
+    ///
+    /// The page being read and the page the canvas shows are two things. The
+    /// reader scrolls, and the canvas says which page is at its top: that is
+    /// not an ask to scroll, the page is already where the reader put it. A
+    /// page the reader *turns to* is one the canvas has to be shown, and this
+    /// counts those asks, so that a canvas that has just been made knows it
+    /// has to scroll to the page the reader is on.
+    public private(set) var scrollRequest = 0
+    /// The page the canvas was last asked to show.
+    public private(set) var scrollTarget = 0
 
     private let builder: WorksheetBuilder
     private let reader: WorksheetReader
@@ -157,6 +171,7 @@ public final class WorksheetSession {
         index = 0
         annotatePages()
         buildWorksheets(keepingPlace: false)
+        askTheCanvasToShow(index)
         // What the reader typed is what the status speaks of, and the news
         // of a file that was opened earlier does not stay on while
         // something else is typed.
@@ -198,6 +213,9 @@ public final class WorksheetSession {
     /// Lays the pages out again, with the settings the reader has chosen.
     public func relayout() {
         buildWorksheets()
+        // The sheets are cut another way: the page the reader was on is
+        // shown again, from its top.
+        askTheCanvasToShow(index)
     }
 
     /// Shows a text the reader has chosen.
@@ -210,6 +228,7 @@ public final class WorksheetSession {
         index = 0
         annotatePages()
         buildWorksheets(keepingPlace: false)
+        askTheCanvasToShow(index)
         status = ""
     }
 
@@ -269,26 +288,43 @@ public final class WorksheetSession {
     /// Turns to a page, keeping inside the text.
     public func go(to page: Int) {
         index = min(max(0, page), max(0, pages.count - 1))
+        askTheCanvasToShow(index)
+    }
+
+    /// The page at the top of the canvas, which is the page being read.
+    ///
+    /// The canvas says which page is at its top as the reader scrolls. That
+    /// is not an ask to scroll: the page is already where the reader put it,
+    /// and asking for it again would pull it to the top of the canvas.
+    public func follow(_ page: Int) {
+        guard pages.indices.contains(page) else { return }
+        index = page
+    }
+
+    /// Asks the canvas to show a page, from the top of what it shows.
+    private func askTheCanvasToShow(_ page: Int) {
+        scrollTarget = page
+        scrollRequest += 1
     }
 
     /// Turns to the next page, if there is one.
     public func turnToNextPage() {
-        if index + 1 < pages.count { index += 1 }
+        if index + 1 < pages.count { go(to: index + 1) }
     }
 
     /// Turns to the page before, if there is one.
     public func turnToPreviousPage() {
-        if index > 0 { index -= 1 }
+        if index > 0 { go(to: index - 1) }
     }
 
     /// Turns to the first page.
     public func turnToFirstPage() {
-        index = 0
+        go(to: 0)
     }
 
     /// Turns to the last page.
     public func turnToLastPage() {
-        index = max(0, pages.count - 1)
+        go(to: max(0, pages.count - 1))
     }
 
     /// Reads the Chinese out of a picture and lays it out as a worksheet.

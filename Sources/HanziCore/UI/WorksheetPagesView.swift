@@ -26,6 +26,9 @@ public struct WorksheetPagesView: View {
     public static let pageBarHeight: CGFloat = 40
     /// The corner of the sheet of paper.
     public static let sheetCornerRadius: CGFloat = 5
+    /// The name of the space the sheets are measured in: its top is the top
+    /// of the canvas, so a sheet that has scrolled past it is above zero.
+    static let canvasSpace = "hanzi.canvas"
 
     public init(session: WorksheetSession) {
         self.session = session
@@ -42,6 +45,7 @@ public struct WorksheetPagesView: View {
                     PageTurnBar(session: session)
                 }
             }
+            .coordinateSpace(name: Self.canvasSpace)
             // The session is told what a fitted page was drawn at, so
             // that a step up from fit starts from the page the reader
             // is looking at.
@@ -148,43 +152,105 @@ private struct ContinuousPagesView: View {
     let padding: CGFloat
 
     var body: some View {
-        // Both ways: a page zoomed wider than the window is panned across,
-        // and not cut off at both edges.
-        ScrollView([.vertical, .horizontal]) {
-            // The pages are built as they come into view: a text with
-            // eighty-one chapters does not draw all of them at once.
-            LazyVStack(spacing: 0) {
-                ForEach(session.pages) { page in
-                    WorksheetPageView(page: page, layout: layout, display: display)
-                    if page.id < session.pages.count - 1 {
-                        // A short rule, not one that runs the width of the
-                        // window.
-                        Rectangle()
-                            .fill(Color.secondary.opacity(0.18))
-                            .frame(width: 160, height: 1)
-                            .padding(.vertical, 22)
+        ScrollViewReader { proxy in
+            // Both ways: a page zoomed wider than the window is panned across,
+            // and not cut off at both edges.
+            ScrollView([.vertical, .horizontal]) {
+                // The pages are built as they come into view: a text with
+                // eighty-one chapters does not draw all of them at once.
+                LazyVStack(spacing: 0) {
+                    ForEach(session.pages) { page in
+                        cell(of: page)
+                            .id(page.id)
                     }
                 }
+                // The pages are centred when they are narrower than the window,
+                // and start where the window starts when they are wider.
+                .frame(minWidth: room.width, alignment: .center)
+                // A sheet that reaches the edges of the canvas has no room to
+                // spare at its sides: the room is kept above and below it.
+                .padding(.horizontal, sheetWidth >= room.width ? 0 : padding)
             }
-            // The pages are centred when they are narrower than the window,
-            // and start where the window starts when they are wider.
-            .frame(minWidth: room.width, alignment: .center)
-            // A sheet that reaches the edges of the canvas has no room to
-            // spare at its sides: the room is kept above and below it.
-            .padding(.horizontal, sheetWidth >= room.width ? 0 : padding)
-            .padding(.vertical, padding)
+            // A page the reader turns to is shown from its top. The canvas is
+            // asked whenever a page is turned to, and when it has just been
+            // made: the scroll of a canvas that was not there a moment ago
+            // is nowhere in particular.
+            .task(id: session.scrollRequest) {
+                // The sheets are laid out before the scroll is asked for.
+                await Task.yield()
+                proxy.scrollTo(session.scrollTarget, anchor: .top)
+            }
+            // The page at the top of the scroll is the page being read: the
+            // window is named after it, and it is the page that is printed.
+            .onPreferenceChange(PageFramesKey.self) { frames in
+                if let page = WorksheetPageTops.pageAtTop(frames) {
+                    session.follow(page)
+                }
+            }
         }
-        // The page at the top of the scroll is the page being read: the
-        // window is named after it, and it is the page that is printed.
-        .scrollPosition(id: Binding(
-            get: { session.selectedPage },
-            set: { if let page = $0 { session.selectedPage = page } }
-        ))
+    }
+
+    /// One page, with the room above it that belongs to it.
+    ///
+    /// The room is part of the page, so that turning to a page shows it with
+    /// that room above it and not flush against the edge of the canvas.
+    @ViewBuilder
+    private func cell(of page: WorksheetPage) -> some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: padding)
+
+            WorksheetPageView(page: page, layout: layout, display: display)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: PageFramesKey.self,
+                            value: [page.id: proxy.frame(in: .named(WorksheetPagesView.canvasSpace))]
+                        )
+                    }
+                }
+
+            if page.id < session.pages.count - 1 {
+                // A short rule, not one that runs the width of the window.
+                Rectangle()
+                    .fill(Color.secondary.opacity(0.18))
+                    .frame(width: 160, height: 1)
+                    .padding(.vertical, 22)
+            } else {
+                Color.clear.frame(height: padding)
+            }
+        }
     }
 
     /// How wide the sheet is drawn.
     private var sheetWidth: CGFloat {
         layout.paperSize.width * layout.scale
+    }
+}
+
+/// Where the sheets are, in the space of the canvas.
+struct PageFramesKey: PreferenceKey {
+    static var defaultValue: [Int: CGRect] { [:] }
+
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+/// Which page is at the top of the canvas.
+public enum WorksheetPageTops {
+    /// The page being read, of the sheets the canvas has laid out.
+    ///
+    /// The frames are in the space of the canvas, whose top is zero. The page
+    /// whose sheet the top of the canvas is inside is the page being read.
+    /// When the top is in the room between two sheets, the sheet below it is
+    /// the one being read: it is the one the reader can see.
+    public static func pageAtTop(_ frames: [Int: CGRect]) -> Int? {
+        let onScreen = frames.filter { $0.value.maxY > 0 }
+        let holdingTheTop = onScreen.filter { $0.value.minY <= 0 }
+        if let page = holdingTheTop.max(by: { $0.value.minY < $1.value.minY }) {
+            return page.key
+        }
+        return onScreen.min(by: { $0.value.minY < $1.value.minY })?.key
     }
 }
 
@@ -509,8 +575,12 @@ public enum WorksheetFitting {
             let legible = Self.smallestReadingPinyin / layout.onPaper.readingPinyinFontSize
             let canvasAllows = min(1, canvas.width / layout.paperSize.width)
             scale = max(fitted, min(legible, canvasAllows))
+            // A page to read is drawn larger for a reader who has asked the
+            // system for larger text. A worksheet is not: its squares are
+            // written in, and the whole sheet is seen.
+            scale *= typeScale
         }
-        return scale * typeScale
+        return scale
     }
 }
 

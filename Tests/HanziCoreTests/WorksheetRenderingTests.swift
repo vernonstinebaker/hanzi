@@ -489,11 +489,11 @@ struct WorksheetRenderingTests {
     func aPageFollowsTheTextSize() {
         #expect(WorksheetTypeScale.multiplier(for: .xSmall) == 1)
         #expect(WorksheetTypeScale.multiplier(for: .large) == 1)
-        #if os(iOS)
-        // The sizes between large and the accessibility sizes are the
-        // phone's own.
-        #expect(WorksheetTypeScale.multiplier(for: .extraLarge) == 1.1)
-        #endif
+        // The sizes between large and the accessibility sizes are a little
+        // larger, not a lot.
+        #expect(WorksheetTypeScale.multiplier(for: .xLarge) == 1.1)
+        #expect(WorksheetTypeScale.multiplier(for: .xxLarge) == 1.1)
+        #expect(WorksheetTypeScale.multiplier(for: .xxxLarge) == 1.1)
         #expect(WorksheetTypeScale.multiplier(for: .accessibility1) == 1.25)
         #expect(WorksheetTypeScale.multiplier(for: .accessibility2) == 1.4)
         #expect(WorksheetTypeScale.multiplier(for: .accessibility3) == 1.6)
@@ -503,11 +503,11 @@ struct WorksheetRenderingTests {
 
     @Test("a larger text size never makes the page smaller")
     func aLargerTextSizeNeverShrinksThePage() {
-        var sizes: [DynamicTypeSize] = [.xSmall, .small, .medium, .large]
-        #if os(iOS)
-        sizes += [.extraLarge, .extraExtraLarge, .extraExtraExtraLarge]
-        #endif
-        sizes += [.accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5]
+        let sizes: [DynamicTypeSize] = [
+            .xSmall, .small, .medium, .large,
+            .xLarge, .xxLarge, .xxxLarge,
+            .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5,
+        ]
 
         for (smaller, larger) in zip(sizes, sizes.dropFirst()) {
             #expect(WorksheetTypeScale.multiplier(for: larger) >= WorksheetTypeScale.multiplier(for: smaller))
@@ -569,6 +569,87 @@ struct WorksheetRenderingTests {
         )
 
         #expect(drawn == whole)
+    }
+
+
+    @Test("a worksheet is fitted whole, however large the text size the reader has chosen")
+    func aWorksheetIsFittedWholeAtAnyTextSize() {
+        let layout = WorksheetLayout.standard
+        let canvas = CGSize(width: 440, height: 800)
+        let room = CGSize(width: 408, height: 768)
+
+        let drawn = WorksheetFitting.scale(
+            layout: layout,
+            room: room,
+            canvas: canvas,
+            sheetHeight: layout.paperSize.height,
+            showsGrid: true,
+            fitsHeight: false,
+            typeScale: WorksheetTypeScale.multiplier(for: .accessibility5)
+        )
+
+        // The squares of a worksheet are written in: the whole sheet is
+        // seen, whatever the text size of the screen.
+        #expect(layout.paperSize.width * drawn <= room.width)
+        #expect(layout.paperSize.height * drawn <= room.height)
+    }
+
+    // MARK: - The page at the top of the canvas
+
+    @Test("the page being read is the one whose sheet the top of the canvas is inside")
+    func thePageBeingReadIsTheOneTheTopIsInside() {
+        let frames: [Int: CGRect] = [
+            3: CGRect(x: 0, y: -900, width: 300, height: 400),
+            4: CGRect(x: 0, y: -300, width: 300, height: 400),
+            5: CGRect(x: 0, y: 220, width: 300, height: 400),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames) == 4)
+    }
+
+    @Test("a sheet that starts at the top of the canvas is the page being read")
+    func aSheetThatStartsAtTheTopIsThePageBeingRead() {
+        #expect(WorksheetPageTops.pageAtTop([0: CGRect(x: 0, y: 0, width: 300, height: 400)]) == 0)
+    }
+
+    @Test("when the top of the canvas is in the room between two sheets, the sheet below is the page being read")
+    func theRoomBetweenTwoSheets() {
+        let frames: [Int: CGRect] = [
+            3: CGRect(x: 0, y: -500, width: 300, height: 400),
+            4: CGRect(x: 0, y: 60, width: 300, height: 400),
+            5: CGRect(x: 0, y: 700, width: 300, height: 400),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames) == 4)
+    }
+
+    @Test("sheets that have scrolled out of sight are not the page being read")
+    func sheetsOutOfSightAreNotThePageBeingRead() {
+        let frames: [Int: CGRect] = [
+            3: CGRect(x: 0, y: -1200, width: 300, height: 400),
+            4: CGRect(x: 0, y: -700, width: 300, height: 400),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames) == nil)
+    }
+
+
+    @Test("of two sheets that hold the top of the canvas, the one that passed it last is the page being read")
+    func ofTwoSheetsHoldingTheTop() {
+        // Sheets do not lie over one another as a rule, and a frame that
+        // says they do is a frame taken while they were moving: the sheet
+        // whose top is nearest the top of the canvas is the one being read.
+        let frames: [Int: CGRect] = [
+            4: CGRect(x: 0, y: -600, width: 300, height: 800),
+            5: CGRect(x: 0, y: -100, width: 300, height: 500),
+        ]
+
+        #expect(WorksheetPageTops.pageAtTop(frames) == 5)
+    }
+
+    @Test("a canvas with no sheet on it says nothing about the page being read")
+    func aCanvasWithNoSheetSaysNothing() {
+        #expect(WorksheetPageTops.pageAtTop([:]) == nil)
     }
 
     @Test("a wide screen is left as the page fits")

@@ -88,6 +88,11 @@ struct MobileContentView: View {
                 // opened one knows which it is.
                 .navigationTitle(model.documentName)
                 .navigationBarTitleDisplayMode(.inline)
+                // The sheets scroll under the bar at the top of the screen.
+                // The bar is given the colour of the canvas, so that the name
+                // of the text is never written over the words of the page.
+                .toolbarBackground(WorksheetTheme.canvas, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
                 .safeAreaInset(edge: .bottom) {
                     MobileTextInputView(
                         model: model,
