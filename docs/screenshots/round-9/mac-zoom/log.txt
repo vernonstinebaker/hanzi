@@ -1,0 +1,12 @@
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 lines=6 zoom=Optional(2.0) paper=a4 grid=false nav=continuous status= windows=1
+capture 400-zoom-200-first-page size=1060x760 bytes=233616
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=Optional(2.0) paper=a4 grid=false nav=continuous status= windows=1
+capture 401-zoom-200-page-4 size=1060x760 bytes=274067
+title=道德经 · 第1章（2/2） · 2 of 151 pages=151 index=1 rows=3 lines=2 zoom=Optional(2.0) paper=a4 grid=false nav=continuous status= windows=1
+capture 402-zoom-200-page-2 size=1060x760 bytes=243351
+title=道德经 · 第55章 · 101 of 151 pages=151 index=100 rows=6 lines=6 zoom=Optional(2.0) paper=a4 grid=true nav=continuous status= windows=1
+capture 403-zoom-200-worksheet size=1060x760 bytes=274396
+key cmd+9 handled=true
+title=道德经 · 第55章 · 101 of 151 pages=151 index=100 rows=6 lines=6 zoom=nil paper=a4 grid=true nav=continuous status= windows=1
+capture 404-back-to-fit size=1060x760 bytes=356361

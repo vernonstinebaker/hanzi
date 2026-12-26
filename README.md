@@ -47,9 +47,9 @@ library. The worksheet fills the screen and can be shared or printed.
 Hanzi was finished and exercised by an unattended run: the real apps were launched on macOS, on
 an iPhone Simulator and on an iPad Simulator, and driven through their states with screenshots
 in `docs/screenshots/`. A few things need a device or a person — the camera on a real phone,
-the photo library, the open panel, printing on a real printer, a finger on the keys, VoiceOver
-and Reduce Motion — and two need a decision: pinch to zoom on the phone, and signing a build
-for shipping. They are listed in [NEEDS_HUMAN.md](NEEDS_HUMAN.md).
+the photo library, the open panel, printing on a real printer, a finger on the keys and on the
+screen, VoiceOver and Reduce Motion — and two need a decision: pinch to zoom on the phone, and
+signing a build for shipping. They are listed in [NEEDS_HUMAN.md](NEEDS_HUMAN.md).
 
 ## Building
 

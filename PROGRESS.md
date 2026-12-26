@@ -186,3 +186,57 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | App-level mutations | `follow`, `grid` and `hold` **caught** by the state of the app; `zoom` **caught** by its picture; `retry` and `debounce` **missed** — the harness cannot scroll by hand, so the scenarios cannot tell |
 | Tests first | 17 new tests. `swift test` **273 green in 18 suites**; both apps build |
 | Mutation checks | **16 of 16 caught** |
+
+## Round 9 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled `999631b`, built both apps and ran the iOS unit tests. **WINDOW CHECK PASS**, **GRID CHECK PASS** (Mac and phone), **LOAD CHECK PASS** (phone and tablet), and **JUMP CHECK FAIL** on the tablet |
+| Found | On the tablet a text that was just chosen was shown from page 8 of 151, and the page bar stayed on page 150 of 151 after the reader turned to the last page (issues 58 and 59) |
+| Looked into | Two instrumented runs on the Air, with the canvas saying what it was doing: the new canvas was right to begin with, and the asks that followed could not bring it back |
+| Not a bug | Every Mac picture of the round is of a window that is not in use: the screen of the Air had been locked since 19:48, and a locked screen keeps an app from becoming the active one |
+| App-level mutations | `newcanvas` **caught** by its picture; `endoftext` was reported caught and was not — the mutated build and the real one produced the same states and byte-identical pictures |
+| Tests first | 5 new tests, three of them failing first. `swift test` **277 green in 18 suites** at the last whole run, which was before the fifth test was added; the rendering suite, 76 tests, was run again after it |
+| Mutation checks | **12 of 12 caught** |
+| Committed | `8bb4d59` |
+
+## Round 10 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled `8bb4d59`, built both apps and ran the iOS unit tests: **272 tests in 17 suites passed** |
+| Mac | 11 pictures, the load check (the picture after a text is chosen is the same file as the picture after turning back to page 1) and **GRID CHECK PASS** |
+| Phone | 11 pictures, the load check (page 1 six seconds after a text is chosen) and **GRID CHECK PASS** |
+| Tablet | **LOAD CHECK FAIL**: a text that was chosen was still shown from page 8 of 151. **JUMP CHECK FAIL**: at the end of a text shown as a page to read, a message took the reader from page 151 to page 147 |
+| App-level mutations | Both were reported caught and neither was: the real build failed both checks |
+| What it showed | The fixes of round 9 had not touched the cause: the canvas was moved while nothing in the app had asked it to scroll |
+| Pictures | 7 runs copied into `docs/screenshots/round-10/` (19 MB) |
+
+## Round 11 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled `77ebf8c`, built both apps and ran the iOS unit tests: **280 tests in 17 suites passed** |
+| Mac | The pictures of the window, the load and the grid; the load check (the picture after a text is chosen is the same file as the picture after turning back to page 1) and **GRID CHECK PASS** |
+| Phone | The same three runs; **LOAD CHECK PASS** (new: a text that is chosen shows page 1), **GRID CHECK PASS** |
+| Tablet | **LOAD CHECK FAIL**: a text that was chosen was still shown from page 8 of 151. **JUMP CHECK FAIL**: at the end of a text shown as a page to read, a message still took the reader from page 151 to page 147. **BACK CHECK PASS** (new): turning to page 150 and back to page 0 leaves the reader on page 1 |
+| App-level mutations | `nogone` **missed** — the frames of a sheet are reported as it leaves, so its last frame is already off the canvas; `noask` was reported caught and was not, because the real build failed the same check |
+| What it showed | The ledger took away a real defect — the frames of sheets that had gone — and it fixed the phone; it did not fix the tablet |
+| Tests first | 8 tests for the ledger, three of them failing first. `swift test` **285 green in 18 suites** |
+| Mutation checks | **11 of 11 caught** |
+| Committed | `77ebf8c`, pushed to `orangepi` and mirrored to GitHub |
+
+## Round 12 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled `4a3be64`, built both apps and ran the iOS unit tests: **290 tests in 17 suites passed** |
+| Mac | 11 pictures, the load check (the picture after a text is chosen is the same file as the picture after turning back to page 1) and **GRID CHECK PASS**. As in rounds 9 to 11 the screen of the Air was locked, so the window in the pictures is one that is not in use |
+| Phone | 11 pictures, **LOAD CHECK PASS**, **GRID CHECK PASS** |
+| Tablet | **LOAD CHECK PASS** (a text that is chosen shows page 1), **JUMP CHECK PASS** (a message at the end of a text leaves the reader on page 151), **BACK CHECK PASS**. All three are new: rounds 9, 10 and 11 failed the first two |
+| App-level mutations | `lazy` (the lazy stack put back) **caught** by the jump check: three states off the last page, while its load check passed. `noheight` (the fixed height of a drawn sheet taken out) **missed**: both checks passed and every picture is byte-identical to the real build's |
+| What it showed | The two tablet defects of rounds 9 to 11 are gone. A canvas that estimates where its sheets are is what the jump check needs: with the lazy stack back, a message takes the reader off the last page. The frame of a sheet changes nothing while the model of the heights is right, and a model that is wrong is caught by the tests of the library |
+| Tests first | 10 tests (7 for the heights of the sheets, 3 for the sheets that are drawn), failing first. `swift test` **296 green in 18 suites** |
+| Mutation checks | **19 of 20 caught** in the library; the one missed is the frame in the canvas itself, which the app cannot tell from the real build either |
+| Committed | `ca9486f` (the heights), `4a3be64` (the canvas laid out in full) |
+| Pictures | 13 runs copied into `docs/screenshots/round-12/`, the two mutation runs among them |

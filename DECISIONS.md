@@ -416,3 +416,156 @@ moving, because the harness cannot scroll by hand. Both stay: the retry is what 
 was just chosen on its first page in round 7, and the 120 ms wait is what kept a message from
 taking the tablet from page 150 to page 148. The retry is covered by the tests of the ask; the
 120 ms wait has no test of its own, and that is in `NEEDS_HUMAN.md`.
+
+## The end of the text is known when the last sheet is in sight
+
+Round 8 settled that at the end of the text the page being read is the last page, and the rule
+asked for the last sheet and the room under it to be in sight. On the tablet the canvas does not
+scroll to the very end of that room: it stops with a few points of canvas under the last sheet,
+and the room the app computes is about ten points taller than the canvas that is drawn. The rule
+did not hold where it was most needed, and turning to the last page left the bar on the page
+before it.
+
+The rule now asks only that the last sheet is whole and in sight. What is left to scroll under it
+is the room that belongs to it, which is empty: a canvas that shows the whole of the last sheet
+has run out of text for every purpose the app has. The page being read is then the last page, and
+a page asked for at the end counts as shown. The room under the last sheet is no longer a
+parameter of `pageAtTop` or `isShown`.
+
+## A canvas that shows its page is not scrolled
+
+An ask began by scrolling the canvas to the page it was asked for. A canvas that has just been
+made already starts at the top of the text, which is the page a new text is read from, and on the
+tablet that first scroll moved it seven pages away. The asks that followed did nothing, because
+the first page was no longer laid out, and the reader was followed to page 8.
+
+The canvas is now scrolled only when it does not show the page (`WorksheetScrollAsk.shouldScroll`).
+An ask still waits for the page to have been shown twice running before it is over, so a page
+that is shown and then lost is asked for again.
+
+## The checks of round 9 that were wrong
+
+The load check of round 9 read the state of the app three seconds after a text was chosen. The
+ask was still running then, and the model still said page 1 while the canvas was on page 8; the
+canvas was followed to page 8 a moment later, between the state and the picture. The check passed
+on the tablet although the app was wrong. The tablet load script now waits six seconds, which is
+longer than an ask takes, and the check reads the state after it.
+
+The app-level mutation `endoftext` of round 9 was reported caught, and the app itself failed the
+same jump check: the mutated build and the real build produced the same states and byte-identical
+pictures, because the rule the mutation took out was not the rule that was failing. A mutation is
+caught only when the check fails on the mutated build and passes on the real one.
+
+## The pictures of rounds 9 and 10 on the Mac
+
+The screen of the MacBook Air was locked from 19:48 on 26 December, before round 9 began, and a
+locked screen keeps an app from becoming the active one. Every Mac picture of rounds 9 and 10 is
+of a window that is not in use, with its controls greyed. The app is not at fault: the same steps
+in round 8, on an unlocked screen, show a window in use, and the states the runs read back from
+the app are unaffected. The pictures are kept as evidence of what the app did; the pictures of
+round 8 are the ones to look at for the Mac, and the ones the portfolio uses.
+
+## The checks of round 10 that were wrong
+
+Round 10 was run to see the two fixes of round 9 on all four devices. The Mac and the phone
+passed; the tablet failed both of its checks on the real build: a text that was chosen was still
+shown from page 8 of 151, and at the end of a text shown as a page to read a message took the
+reader from page 151 to page 147.
+
+Both app-level mutations were reported as caught, and neither was. A mutation is caught only
+when the check fails on the mutated build and passes on the real one, and the real build failed
+both checks. The mutated builds did behave differently from the real one — with the end of the
+text not known, the bar went to page 150 in states where the real app stays on 151 — but that
+is not a check that passes on the app as it is.
+
+## What the canvas knows about itself is not state of the view
+
+The explanation of round 9 — that the first scroll of an ask moved the canvas seven pages away —
+was wrong. An instrumented run on the Air shows the canvas at pages 7 to 9 before the ask had
+scrolled anything, and the same jump with the scrolling and the following of the app switched
+off. With the frames no longer written into the state of the view, the canvas does not jump at
+all. Namespacing the ids of the sheets changed nothing, so the ids were not the cause either.
+
+What happened is this. The frames of the sheets came from a preference and were written into the
+state of the view. A view that is told something about itself is laid out again, and a canvas
+that is laid out again while it is being laid out can be left pages away from where it was. The
+frames reported then are those of sheets that were laid out for a moment, and they stayed in the
+dictionary after the canvas had come back. The app read page 8 at the top of a canvas that
+showed page 1, and followed it.
+
+The frames, the ask in flight and the wait that follows the page at the top are now kept in
+`WorksheetCanvasLedger`, which is not state of the view: telling it something does not lay the
+canvas out again. The canvas is still scrolled only when it does not show the page it was asked
+for, which is what round 10 settled; the reason for it is this one.
+
+## A sheet that has gone is not in the frames
+
+The frames of a canvas are the frames of the sheets that are laid out now. A sheet that has gone
+is not in them, the frames of a canvas are not those of the canvas it replaced, and laying a
+sheet out does not take the frames of the other sheets of its canvas. A canvas that is made
+again takes the place of the one before it, and the sheets of the canvas before it can go after
+the sheets of the new one have been laid out: a sheet that has gone is only the sheet of the
+canvas it was laid out on.
+
+This matters when the reader turns back: the sheets at the end of the text were on the canvas a
+moment ago, and their frames say so. Without a sheet that has gone being taken out, the page at
+the top of a canvas that shows the first page can be read as the last page of the text.
+
+## What the canvas of the tablet was doing
+
+Round 12 fixed the heights of the sheets and the tablet still showed a text that had just been
+chosen from page 8 of 151. An instrumented run on the Air shows what the canvas did. The ask
+began; sheets 0, 2 and 1 were laid out where the model says they are; then sheets 8, 9 and 7
+were laid out at an implied scroll of 4925.4 points, all three agreeing with one another and
+with the model; and a moment later the frames of sheets 0, 1 and 2 were gone. Nothing in the
+app had asked the canvas to scroll: the first scroll of the ask comes after those sheets were
+laid out. The canvas had moved to page 7 by itself, and the ask could not bring it back,
+because the sheet of page 0 was no longer laid out and a scroll to a page that is not laid
+out does nothing. The app then followed the reader to page 7.
+
+Two things were wrong with the way the rounds before had looked at it. The offset probe of
+rounds 10 and 11 read the frame of the content in a `GeometryReader` and never reported the
+move: a `GeometryReader` is laid out again when its size changes and not when it moves, so
+"offset 0.0" was not evidence that the canvas had not moved. And the frames of the sheets came
+from two layouts at once — sheets 0, 1 and 2 at the top of the text and sheets 7, 8 and 9
+where the canvas had gone — because a sheet the lazy stack has stopped laying out does not
+report that it has gone.
+
+## The canvas is laid out in full, and only the sheets near the reader are drawn
+
+The sheets of the canvas are no longer built by a lazy stack, whose content is an estimate
+until its sheets have been built. Every page has a place of a known height
+(`WorksheetSheetStack`), the places are laid out in full, and only the sheets from a room
+above the canvas to two rooms below it are drawn; a page that is not drawn keeps its place,
+so the canvas is as tall as the text and a page can be turned to anywhere in it. A canvas
+that knows where every sheet is does not estimate: turning to a page lands on it, and the
+frames of the sheets agree with one another.
+
+The sheets that are drawn are chosen by the place the canvas is at, which is read from the
+frame of the content. What is kept is the run of pages that are drawn and not the place
+itself, so a canvas that is scrolled is laid out again only when the sheets it draws change,
+and never while it is being laid out.
+
+## The height of a sheet of reading text
+
+Two things the layout got wrong were found by a test that draws a sheet and compares it with
+the height the canvas is told. A sheet that carries a heading counted the margin above the
+heading twice: the heading is written below the margin and takes the room of that margin with
+it, so a sheet with a heading has one margin at its top and not two. And the text of a sheet
+was measured on the paper and scaled, although it is drawn in a face: the height of a line of
+Kaiti at one size is not the height of it at another size multiplied by the scale. Both are
+put right in `WorksheetLayout.readingSheetRoom(isTitled:)` and in the height
+`WorksheetSheetStack` computes.
+
+## What round 12 showed about the cause
+
+Round 12 ran two mutations of the fix in the app itself, each on the tablet. Putting the lazy
+stack back (`lazy`) leaves the load check passing and breaks the jump check: three states are
+off the last page. Both parts of the fix are therefore needed — places of known height, and a
+canvas that is laid out in full instead of one that estimates where its sheets are.
+
+Taking the fixed height of a drawn sheet out (`noheight`) changes nothing that a check or a
+picture can see: every picture of the mutated build is byte-identical to the real build's. A
+sheet is drawn exactly as tall as the place it is given, so the frame only matters when the
+model of the heights is wrong, and a wrong model is caught by the tests of the library (14 of
+15 mutations). It is recorded as a missed mutation and not as a check that passed.

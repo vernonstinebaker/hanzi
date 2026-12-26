@@ -22,8 +22,8 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: round 9 on the MacBook Air, which is to see the fixes of round 8 in
-  the apps, and then the portfolio.
+- Next recommended action: the notes and pictures of rounds 9 to 12 are committed and pushed,
+  the mirror is verified for the last commit, and Hanzi is published to the portfolio.
 
 ## Deliverables
 
@@ -77,8 +77,18 @@ Phase status: `[~]` in progress
             green in 18 suites
       - [x] Round 8, the same four: issues 56 and 57, 17 tests, 16 mutations caught, `swift test` 273
             green in 18 suites
-      - [~] Round 9, the same four: the fixes of round 8 seen in the apps, with the app-level
-            mutations and the corrected grid and jump checks
+      - [x] Round 9, the same four: issues 58 and 59, 5 tests, 12 mutations caught; the tablet
+            showed a text that had just been chosen from page 8 of 151
+      - [x] Round 10, the same four: the end of the text is known when the last sheet is in sight
+            (issue 58); the tablet still showed page 8, and at the end of a text a message took
+            the reader from page 151 to page 147
+      - [x] Round 11, the same four: what the canvas knows about itself is kept in a ledger that
+            is not state of the view (issue 62), 8 tests, 11 mutations caught; the phone was
+            fixed and the tablet was not
+      - [x] Round 12, the same four: the canvas is laid out in full and only the sheets near the
+            reader are drawn (issues 63 and 64), 10 tests, 19 of 20 mutations caught; the tablet
+            passes the load, jump and back checks, `lazy` is caught in the app and `noheight` is
+            not
       - [x] Two reviews with fresh eyes, and what they find fixed: 12 issues (32 to 43), 31 tests,
             20 mutations caught, `swift test` 227 green in 18 suites
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio

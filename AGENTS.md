@@ -101,17 +101,27 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   alone is balanced.
 - **The page being read:** in `Scroll` the page whose sheet the top of the canvas is inside is the
   page being read, so the window is named after what the reader is looking at and not after a page
-  they have scrolled past; at the end of the text, where the canvas has scrolled as far as it can
-  and the last sheet cannot be put at its top, the page being read is the last page. The canvas
+  they have scrolled past; at the end of the text, where the last sheet is whole and in sight and
+  cannot be put at the top of the canvas, the page being read is the last page. The canvas
   says which page is at its top through the frames of the sheets (`WorksheetPageTops.pageAtTop`)
   and the session follows it (`follow(_:)`); turning to a page asks the canvas to show it
   (`scrollRequest`, `scrollTarget`) from its top, and a page wider than the canvas from its leading
-  edge (`WorksheetScrollAnchor`). The scroll of sheets laid out as they come into view is an
-  estimate, so a page asked for is asked for again until its sheet is at the top of the canvas
-  (`WorksheetPageTops.isShown`) or the canvas has run out of text below. A text that is chosen or
+  edge (`WorksheetScrollAnchor`). A page asked for is asked for again until its sheet is at the
+  top of the canvas
+  (`WorksheetPageTops.isShown`) or the canvas has run out of text below; the canvas is scrolled
+  only when it does not show the page (`WorksheetScrollAsk.shouldScroll`). A text that is chosen or
   typed replaces the canvas with a new one (`WorksheetSession.textGeneration`), which starts at the
   top of the text: the scroll of a canvas that is asked to show a page while its sheets are still
-  being laid out can be left hundreds of points from the page.
+  being laid out can be left hundreds of points from the page. What the canvas knows about itself
+  — the frames of the sheets, the ask in flight and the wait that follows the page at its top — is
+  kept in `WorksheetCanvasLedger`, which is not state of the view: a view that is told something
+  about itself is laid out again, and a canvas laid out again while it is being laid out can be
+  left pages away from where it was. A sheet that has gone is not in the frames, and the frames of
+  a canvas are not those of the canvas it replaced. The canvas is laid out in full: every page has
+  a place of a known height (`WorksheetSheetStack`), and only the sheets from a room above the
+  canvas to two rooms below it are drawn, so the canvas never estimates where a page is and a
+  sheet it has stopped drawing does not leave a frame behind. What the canvas keeps is the run of
+  pages it draws, and not the place it is at.
 - **The zoom:** the page is fitted to the window until the reader zooms (`settings.zoom`, `nil` for
   fit). A zoom is the size of the page against the paper it is printed on, and the window does not
   hold it back: the page scrolls. View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0), Zoom to Fit
