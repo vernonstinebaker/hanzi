@@ -151,14 +151,13 @@ private struct ContinuousPagesView: View {
     /// The room between the sheet and the edge of the canvas.
     let padding: CGFloat
 
-    /// The frames of the sheets that have been laid out, in the space of the
-    /// canvas.
-    @State private var frames: [Int: CGRect] = [:]
-    /// The page the canvas has been asked to show and has not settled on.
-    @State private var ask: WorksheetScrollAsk?
-    /// The wait that follows the page at the top of the canvas once the
-    /// canvas has stopped moving.
-    @State private var following: Task<Void, Never>?
+    /// What the canvas knows about itself: the sheets it has laid out, the
+    /// page it has been asked to show, and the wait that follows the page at
+    /// its top. None of it is state of the view: a view that is told
+    /// something about itself lays itself out again, and a canvas that is
+    /// laid out again while it is being laid out can be left pages away from
+    /// where it was.
+    @State private var ledger = WorksheetCanvasLedger()
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -196,7 +195,7 @@ private struct ContinuousPagesView: View {
                 let request = session.scrollRequest
                 let target = session.scrollTarget
                 var current = WorksheetScrollAsk(target: target)
-                ask = current
+                ledger.ask = current
                 // The canvas is not scrolled to begin with. A canvas that has
                 // just been made starts at the top of the text, which is the
                 // page a new text is read from, and scrolling it to a page
@@ -215,26 +214,16 @@ private struct ContinuousPagesView: View {
                         proxy.scrollTo(target, anchor: anchor)
                     }
                     _ = current.laidOut(showsThePage: showsThePage)
-                    ask = current.isSettled ? nil : current
+                    ledger.ask = current.isSettled ? nil : current
                     if current.isSettled { return }
                 }
                 // The canvas has had its time to show the page: what it
                 // reports is the place the reader is at again.
-                ask = nil
-                followWhenTheCanvasHasSettled()
-            }
-            // The page at the top of the scroll is the page being read: the
-            // window is named after it, and it is the page that is printed.
-            .onPreferenceChange(PageFramesKey.self) { newFrames in
-                frames = newFrames
-                // A canvas that has been asked to show a page and does not
-                // show it is somewhere its sheets were laid out, and not
-                // somewhere the reader is: what it reports is not followed.
-                guard ask == nil else { return }
+                ledger.ask = nil
                 followWhenTheCanvasHasSettled()
             }
             .onDisappear {
-                following?.cancel()
+                ledger.following?.cancel()
             }
             // The canvas is given another size when a message takes room
             // from the page, when the window is resized, and when the
@@ -254,12 +243,15 @@ private struct ContinuousPagesView: View {
     /// line took the reader from page 150 to page 148. So a page is
     /// followed when the frames have not changed for a moment.
     private func followWhenTheCanvasHasSettled() {
-        following?.cancel()
-        following = Task { @MainActor in
+        ledger.following?.cancel()
+        ledger.following = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(120))
-            guard !Task.isCancelled, ask == nil,
+            // A canvas that has been asked to show a page and does not show
+            // it is somewhere its sheets were laid out, and not somewhere
+            // the reader is: what it reports is not followed.
+            guard !Task.isCancelled, ledger.ask == nil,
                   let page = WorksheetPageTops.pageAtTop(
-                      frames,
+                      ledger.frames(of: session.textGeneration),
                       lastPage: session.pages.count - 1,
                       viewportHeight: room.height + padding * 2
                   ) else { return }
@@ -271,7 +263,7 @@ private struct ContinuousPagesView: View {
     private func isShown(_ page: Int) -> Bool {
         WorksheetPageTops.isShown(
             page,
-            in: frames,
+            in: ledger.frames(of: session.textGeneration),
             room: padding,
             lastPage: session.pages.count - 1,
             viewportHeight: room.height + padding * 2
@@ -295,19 +287,27 @@ private struct ContinuousPagesView: View {
     ///
     /// The room is part of the page, so that turning to a page shows it with
     /// that room above it and not flush against the edge of the canvas.
-    @ViewBuilder
     private func cell(of page: WorksheetPage) -> some View {
-        VStack(spacing: 0) {
+        // The canvas this sheet is laid out on, which is the canvas it leaves
+        // when it goes: a canvas that is made again takes the place of the
+        // one before it, and the sheets of the canvas before it can go after
+        // the sheets of the new one have been laid out.
+        let canvas = session.textGeneration
+        let space = WorksheetPagesView.canvasSpace
+        return VStack(spacing: 0) {
             Color.clear.frame(height: padding)
 
             WorksheetPageView(page: page, layout: layout, display: display)
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: PageFramesKey.self,
-                            value: [page.id: proxy.frame(in: .named(WorksheetPagesView.canvasSpace))]
-                        )
-                    }
+                // Where the sheet is, and when it is gone: the frames of a
+                // canvas are the frames of the sheets that are laid out now.
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(space))
+                } action: { frame in
+                    ledger.laidOut(page.id, on: canvas, frame: frame)
+                    followWhenTheCanvasHasSettled()
+                }
+                .onDisappear {
+                    ledger.gone(page.id, of: canvas)
                 }
 
             if page.id < session.pages.count - 1 {
@@ -325,15 +325,6 @@ private struct ContinuousPagesView: View {
     /// How wide the sheet is drawn.
     private var sheetWidth: CGFloat {
         layout.paperSize.width * layout.scale
-    }
-}
-
-/// Where the sheets are, in the space of the canvas.
-struct PageFramesKey: PreferenceKey {
-    static var defaultValue: [Int: CGRect] { [:] }
-
-    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }
 
@@ -483,6 +474,58 @@ public struct WorksheetScrollAsk: Equatable, Sendable {
     /// its sheets have been laid out.
     public static func shouldScroll(showsThePage: Bool) -> Bool {
         !showsThePage
+    }
+}
+
+/// What the canvas knows about itself.
+///
+/// The sheets of a canvas are built as they come into view, so the frames
+/// are those of the sheets that are laid out now. A sheet that has gone is
+/// not on the canvas any more, and its frame is not kept: a text that was
+/// just chosen was reported as showing page 8 of 151, because the frames of
+/// sheets that had been laid out for a moment were still there.
+///
+/// None of this is state of a view. A view that is told something about
+/// itself lays itself out again, and a canvas that is laid out again while
+/// it is being laid out can be left pages away from where it was: on the
+/// tablet the canvas of a text that had just been chosen was moved seven
+/// pages away, and only because its frames had been written down.
+public final class WorksheetCanvasLedger {
+    /// Where the sheets are, in the space of the canvas, and the canvas each
+    /// of them was laid out on.
+    private var sheets: [Int: (canvas: Int, frame: CGRect)] = [:]
+    /// The page the canvas has been asked to show and has not settled on.
+    public var ask: WorksheetScrollAsk?
+    /// The wait that follows the page at the top of the canvas once the
+    /// canvas has stopped moving.
+    public var following: Task<Void, Never>?
+
+    public init() {}
+
+    /// Where the sheets of a canvas are, in the space of the canvas.
+    public func frames(of canvas: Int) -> [Int: CGRect] {
+        sheets.compactMapValues { $0.canvas == canvas ? $0.frame : nil }
+    }
+
+    /// Tells the ledger where a sheet of a canvas is.
+    ///
+    /// A canvas that is made again takes the place of the one before it:
+    /// what an earlier canvas laid out is not on the canvas any more.
+    public func laidOut(_ page: Int, on canvas: Int, frame: CGRect) {
+        for other in sheets.filter({ $0.value.canvas < canvas }).keys {
+            sheets[other] = nil
+        }
+        sheets[page] = (canvas, frame)
+    }
+
+    /// Tells the ledger that a sheet of a canvas has gone.
+    ///
+    /// The sheets of a canvas that has been replaced can go after the sheets
+    /// of the canvas that replaced it have been laid out: a sheet that has
+    /// gone is only the sheet of the canvas it was laid out on.
+    public func gone(_ page: Int, of canvas: Int) {
+        guard sheets[page]?.canvas == canvas else { return }
+        sheets[page] = nil
     }
 }
 

@@ -1083,6 +1083,89 @@ struct WorksheetRenderingTests {
         #expect(ask.isSettled)
     }
 
+    // MARK: - What the canvas has laid out
+
+    @Test("a sheet that is laid out is in the frames of the canvas")
+    func aSheetThatIsLaidOutIsInTheFrames() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+
+        #expect(ledger.frames(of: 1)[3] == CGRect(x: 0, y: 40, width: 595, height: 700))
+    }
+
+    @Test("a sheet that is laid out again is where it is now")
+    func aSheetLaidOutAgainIsWhereItIsNow() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: -200, width: 595, height: 700))
+
+        #expect(ledger.frames(of: 1)[3]?.minY == -200)
+    }
+
+    @Test("a sheet that has gone is not in the frames of the canvas")
+    func aSheetThatHasGoneIsNotInTheFrames() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        ledger.gone(3, of: 1)
+
+        #expect(ledger.frames(of: 1)[3] == nil)
+    }
+
+    @Test("a sheet that has gone is not the page at the top of the canvas")
+    func aSheetThatHasGoneIsNotThePageAtTheTop() {
+        let ledger = WorksheetCanvasLedger()
+        // A sheet that was laid out for a moment, at the top of the canvas,
+        // and has gone: the canvas shows the first page. A canvas that was
+        // told of a text that had just been chosen reported page 8 of 151
+        // for this reason.
+        ledger.laidOut(7, on: 1, frame: CGRect(x: 0, y: -100, width: 595, height: 700))
+        ledger.gone(7, of: 1)
+        ledger.laidOut(0, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+
+        #expect(WorksheetPageTops.pageAtTop(ledger.frames(of: 1), lastPage: 150, viewportHeight: 1129) == 0)
+    }
+
+    @Test("a canvas that is made again does not keep the frames of the canvas before it")
+    func aCanvasMadeAgainDoesNotKeepTheFramesBeforeIt() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        ledger.laidOut(0, on: 2, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+
+        #expect(ledger.frames(of: 1).isEmpty)
+        #expect(ledger.frames(of: 2)[0] != nil)
+    }
+
+    @Test("a sheet of a canvas that has gone does not take the sheet of the canvas that replaced it")
+    func aSheetOfACanvasThatHasGoneDoesNotTakeTheNewSheet() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        // The canvas is made again: the sheet of the canvas before it goes
+        // after the sheet of the new canvas has been laid out.
+        ledger.laidOut(3, on: 2, frame: CGRect(x: 0, y: 120, width: 595, height: 700))
+        ledger.gone(3, of: 1)
+
+        #expect(ledger.frames(of: 2)[3]?.minY == 120)
+    }
+
+    @Test("a sheet that is laid out does not take the frames of the other sheets of its canvas")
+    func aSheetLaidOutDoesNotTakeTheOtherSheets() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(0, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        ledger.laidOut(1, on: 1, frame: CGRect(x: 0, y: 800, width: 595, height: 700))
+
+        #expect(ledger.frames(of: 1).count == 2)
+    }
+
+    @Test("the frames of a canvas are not the frames of another canvas")
+    func theFramesOfACanvasAreNotThoseOfAnother() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        ledger.laidOut(3, on: 2, frame: CGRect(x: 0, y: -300, width: 595, height: 700))
+
+        #expect(ledger.frames(of: 1).isEmpty)
+        #expect(ledger.frames(of: 2)[3]?.minY == -300)
+    }
+
     // MARK: - Helpers
 
     /// The contrast of one colour against another, as WCAG counts it.
