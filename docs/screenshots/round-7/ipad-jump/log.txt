@@ -1,0 +1,11 @@
+title=道德经 · 第5章 · 8 of 151 pages=151 index=7 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(1.0) status=
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=empty.txt is empty. Choose a file with text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(1.0) status=empty.txt is empty. Choose a file with text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(1.0) status=empty.txt is empty. Choose a file with text in it. The text on the page is unchanged.
+title=道德经 · 第81章 · 150 of 151 pages=151 index=149 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
+title=道德经 · 第80章 · 148 of 151 pages=151 index=147 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(1.0) status=No Chinese characters were found in no-chinese.txt. Choose a file with Chinese text in it. The text on the page is unchanged.
