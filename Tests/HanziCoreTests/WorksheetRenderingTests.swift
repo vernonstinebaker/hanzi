@@ -831,6 +831,59 @@ struct WorksheetRenderingTests {
         #expect(anchor.y == 0)
     }
 
+    // MARK: - The canvas being asked until it shows the page
+
+    @Test("the canvas is asked again while it does not show the page asked for")
+    func askedAgainWhileThePageIsNotShown() {
+        var ask = WorksheetScrollAsk(target: 4)
+
+        let again = ask.laidOut(pageAtTop: 7)
+        #expect(again)
+        #expect(!ask.isSettled)
+    }
+
+    @Test("a canvas that has laid out no sheet is asked again")
+    func aCanvasThatHasLaidOutNoSheetIsAskedAgain() {
+        var ask = WorksheetScrollAsk(target: 0)
+
+        let again = ask.laidOut(pageAtTop: nil)
+        #expect(again)
+        #expect(!ask.isSettled)
+    }
+
+    @Test("the canvas is asked once more after it shows the page, and not again when it stays")
+    func askedOnceMoreAfterThePageIsShown() {
+        var ask = WorksheetScrollAsk(target: 4)
+
+        // Shown once: asked once more, to be sure that it stays.
+        let again = ask.laidOut(pageAtTop: 4)
+        #expect(again)
+        #expect(!ask.isSettled)
+        // Shown twice running: the ask is over.
+        let settled = ask.laidOut(pageAtTop: 4)
+        #expect(!settled)
+        #expect(ask.isSettled)
+    }
+
+    @Test("a page that is shown and then lost is asked for again")
+    func aPageShownAndThenLostIsAskedForAgain() {
+        var ask = WorksheetScrollAsk(target: 4)
+
+        _ = ask.laidOut(pageAtTop: 4)
+        // The frames of a canvas that is laid out again can say the page is
+        // there while it is not: a page shown for a moment and then lost
+        // has not been shown.
+        let lost = ask.laidOut(pageAtTop: 9)
+        #expect(lost)
+        #expect(!ask.isSettled)
+
+        let shownAgain = ask.laidOut(pageAtTop: 4)
+        #expect(shownAgain)
+        let settled = ask.laidOut(pageAtTop: 4)
+        #expect(!settled)
+        #expect(ask.isSettled)
+    }
+
     // MARK: - Helpers
 
     /// The contrast of one colour against another, as WCAG counts it.

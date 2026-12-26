@@ -53,6 +53,15 @@ public final class WorksheetSession {
             // Pages shown another way are a canvas that has just been made:
             // it is asked to show the page being read.
             if oldValue.navigation != settings.navigation { askTheCanvasToShow(index) }
+            // A zoom, and a page shown as a worksheet or as a page to read,
+            // lay the sheets out another way: a page zoomed is wider than
+            // the canvas and starts at its leading edge, and a worksheet is
+            // the whole sheet while a page to read is only as tall as the
+            // text on it, so that the same place in the scroll is another
+            // page. The page being read is asked for again.
+            if oldValue.zoom != settings.zoom || oldValue.showsGrid != settings.showsGrid {
+                askTheCanvasToShow(index)
+            }
         }
     }
     /// What happened last, shown under the input.

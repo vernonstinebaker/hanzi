@@ -154,9 +154,11 @@ private struct ContinuousPagesView: View {
     /// The frames of the sheets that have been laid out, in the space of the
     /// canvas.
     @State private var frames: [Int: CGRect] = [:]
-    /// Whether the canvas is being laid out again, and the place it is at is
-    /// not the place the reader is at.
-    @State private var isHoldingItsPlace = false
+    /// The page the canvas has been asked to show and has not settled on.
+    @State private var ask: WorksheetScrollAsk?
+    /// The wait that follows the page at the top of the canvas once the
+    /// canvas has stopped moving.
+    @State private var following: Task<Void, Never>?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -179,69 +181,90 @@ private struct ContinuousPagesView: View {
                 .padding(.horizontal, sheetWidth >= room.width ? 0 : padding)
             }
             // A page the reader turns to is shown from its top. The canvas is
-            // asked whenever a page is turned to, and when it has just been
-            // made: the scroll of a canvas that was not there a moment ago
-            // is nowhere in particular.
+            // asked whenever a page is turned to, when it has just been made,
+            // and whenever its sheets are laid out another way: the scroll of
+            // a canvas that was not there a moment ago is nowhere in
+            // particular.
             .task(id: session.scrollRequest) {
+                let request = session.scrollRequest
+                let target = session.scrollTarget
+                var current = WorksheetScrollAsk(target: target)
+                ask = current
                 // The sheets are laid out before the scroll is asked for.
                 await Task.yield()
-                let target = session.scrollTarget
-                let anchor = WorksheetScrollAnchor.anchor(
-                    sheetWidth: sheetWidth,
-                    canvasWidth: room.width + padding * 2
-                )
+                proxy.scrollTo(target, anchor: anchor)
                 // The scroll of sheets that are laid out as they come into
                 // view is an estimate until the sheets around the page have
-                // been drawn, and it can land pages away. The page is asked
-                // for again until its sheet is the one at the top.
-                for _ in 0..<5 {
-                    proxy.scrollTo(target, anchor: anchor)
-                    try? await Task.sleep(for: .milliseconds(60))
-                    if WorksheetPageTops.pageAtTop(frames) == target { break }
+                // been drawn, and it can land pages away: a text that was
+                // just chosen was shown from page 72 of 151. The page is
+                // asked for again until its sheet is the one at the top, and
+                // stays there.
+                for wait in Self.askWaits {
+                    try? await Task.sleep(for: .milliseconds(wait))
+                    guard !Task.isCancelled, session.scrollRequest == request else { return }
+                    if current.laidOut(pageAtTop: WorksheetPageTops.pageAtTop(frames)) {
+                        proxy.scrollTo(target, anchor: anchor)
+                    }
+                    ask = current.isSettled ? nil : current
+                    if current.isSettled { return }
                 }
+                // The canvas has had its time to show the page: what it
+                // reports is the place the reader is at again.
+                ask = nil
+                followWhenTheCanvasHasSettled()
             }
             // The page at the top of the scroll is the page being read: the
             // window is named after it, and it is the page that is printed.
             .onPreferenceChange(PageFramesKey.self) { newFrames in
                 frames = newFrames
-                // While the canvas is laid out again it may be anywhere, and
-                // where it is says nothing about where the reader is.
-                guard !isHoldingItsPlace else { return }
-                if let page = WorksheetPageTops.pageAtTop(newFrames) {
-                    session.follow(page)
-                }
+                // A canvas that has been asked to show a page and does not
+                // show it is somewhere its sheets were laid out, and not
+                // somewhere the reader is: what it reports is not followed.
+                guard ask == nil else { return }
+                followWhenTheCanvasHasSettled()
             }
+            .onDisappear {
+                following?.cancel()
+            }
+            // The canvas is given another size when a message takes room
+            // from the page, when the window is resized, and when the
+            // inspector is opened: its sheets are laid out again, and the
+            // page the reader was on is asked for again.
             .onChange(of: room) { _, _ in
-                holdThePageBeingRead()
+                session.go(to: session.index)
             }
         }
     }
 
-    /// Asks for the page the reader was on until the canvas has settled.
+    /// Follows the page at the top of the canvas once it has stopped moving.
     ///
-    /// The canvas of the phone and the tablet is given another size when a
-    /// message appears in the bar under it, and the scroll of the sheets may
-    /// then land somewhere else entirely: on the tablet a message took the
-    /// reader from page 150 to page 76. While the canvas is laid out again
-    /// the page it reports is not followed, and the page the reader was on
-    /// is asked for until the sheets have settled.
-    ///
-    /// The canvas of the Mac keeps its place when the banner under the page
-    /// appears, and is not held.
-    private func holdThePageBeingRead() {
-        #if canImport(UIKit)
-        guard !isHoldingItsPlace else { return }
-        let page = session.index
-        isHoldingItsPlace = true
-        Task { @MainActor in
-            for wait in [50, 150, 300, 500, 800] {
-                try? await Task.sleep(for: .milliseconds(wait))
-                session.go(to: page)
-            }
-            isHoldingItsPlace = false
+    /// The sheets of a canvas that is being laid out again are reported
+    /// while they are still moving, and a page reported then says nothing
+    /// about where the reader is: on the tablet a message that took another
+    /// line took the reader from page 150 to page 148. So a page is
+    /// followed when the frames have not changed for a moment.
+    private func followWhenTheCanvasHasSettled() {
+        following?.cancel()
+        following = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, ask == nil,
+                  let page = WorksheetPageTops.pageAtTop(frames) else { return }
+            session.follow(page)
         }
-        #endif
     }
+
+    /// Where in the canvas a page the reader turns to is put.
+    private var anchor: UnitPoint {
+        WorksheetScrollAnchor.anchor(
+            sheetWidth: sheetWidth,
+            canvasWidth: room.width + padding * 2
+        )
+    }
+
+    /// How long the canvas is given to show a page before it is looked at
+    /// again: a moment, and then longer, for as long as a canvas of a
+    /// hundred and fifty-one sheets takes to lay out.
+    private static let askWaits = [60, 140, 300, 500, 1000, 1500]
 
     /// One page, with the room above it that belongs to it.
     ///
@@ -322,6 +345,46 @@ public enum WorksheetPageTops {
     }
 }
 
+/// The canvas being asked to show a page until it shows it.
+///
+/// The sheets of a canvas are laid out as they come into view, and laid out
+/// again whenever the reader zooms, shows the pages another way, or a
+/// message takes room from the page. The scroll of a canvas that has just
+/// been laid out is an estimate, and the page asked for can be pages away
+/// from the page shown: a text that was just chosen was shown from page 72
+/// of 151, and the frames said for a moment that the first page was at the
+/// top. So an ask is not one scroll. The canvas is asked again each time it
+/// is looked at, until the page asked for has been at the top of the canvas
+/// twice running.
+public struct WorksheetScrollAsk: Equatable, Sendable {
+    /// The page the canvas was asked to show.
+    public let target: Int
+    /// How many times running the canvas has shown the page asked for.
+    public private(set) var shown = 0
+
+    public init(target: Int) {
+        self.target = target
+    }
+
+    /// Tells the ask which page is at the top of the canvas now that its
+    /// sheets have been laid out, and says whether the canvas is asked
+    /// again.
+    public mutating func laidOut(pageAtTop: Int?) -> Bool {
+        shown = pageAtTop == target ? shown + 1 : 0
+        return !isSettled
+    }
+
+    /// Whether the canvas has shown the page asked for long enough for the
+    /// ask to be over.
+    public var isSettled: Bool {
+        shown >= Self.confirmations
+    }
+
+    /// How many times running the page asked for has to be at the top of
+    /// the canvas for the ask to be over.
+    static let confirmations = 2
+}
+
 /// One page at a time, whole.
 private struct PagedPagesView: View {
     @Bindable var session: WorksheetSession
@@ -382,7 +445,12 @@ private struct PagedPagesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView {
+        // A page zoomed bigger than the window is moved around in a scroll
+        // of its own, both ways, as it is on the phone: a page that fits is
+        // shown exactly as it was before, so that a swipe still turns it.
+        ScrollView(
+            WorksheetPanning.isNeeded(sheet: sheet, in: room) ? [.vertical, .horizontal] : .vertical
+        ) {
             VStack(spacing: 0) {
                 if session.pages.indices.contains(session.index) {
                     WorksheetPageView(

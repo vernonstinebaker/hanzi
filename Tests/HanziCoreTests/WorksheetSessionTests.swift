@@ -775,6 +775,75 @@ struct WorksheetSessionTests {
         #expect(session.scrollTarget == 10)
     }
 
+    @Test("a zoom asks for the page being read")
+    func aZoomAsksForThePageBeingRead() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        session.zoomIn()
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 10)
+    }
+
+    @Test("a zoom the reader sets asks for the page being read")
+    func aZoomTheReaderSetsAsksForThePageBeingRead() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        session.settings.zoom = 2
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 10)
+    }
+
+    @Test("a zoom that does not change asks for nothing")
+    func aZoomThatDoesNotChangeAsksForNothing() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        session.zoomToActualSize()
+        let before = session.scrollRequest
+
+        session.zoomToActualSize()
+
+        #expect(session.scrollRequest == before)
+        #expect(session.scrollTarget == 10)
+    }
+
+    @Test("a page shown as a worksheet or to read asks for the page being read")
+    func aPageShownAnotherWayAsksForThePageBeingRead() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        // A worksheet is the whole sheet it is printed on, and a page to
+        // read is only as tall as the text on it: the sheets are cut
+        // another way, and the same place in the scroll is another page.
+        session.settings.showsGrid.toggle()
+
+        #expect(session.scrollRequest == before + 1)
+        #expect(session.scrollTarget == 10)
+    }
+
+    @Test("a setting that does not lay the sheets out again asks for nothing")
+    func aSettingThatDoesNotLayTheSheetsOutAgainAsksForNothing() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        session.go(to: 10)
+        let before = session.scrollRequest
+
+        session.settings.showsPinyin.toggle()
+
+        #expect(session.scrollRequest == before)
+        #expect(session.scrollTarget == 10)
+    }
+
     @Test("the buttons of the bar ask for the page they turn to")
     func theButtonsOfTheBarAskForThePage() {
         let session = WorksheetSession(text: "", store: makeStore())
