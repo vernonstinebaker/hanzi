@@ -156,6 +156,18 @@ The message is shown as soon as the first character without Chinese is typed, ra
 the reader leaves the field. That is deliberate: the reader is told at once why nothing is drawn,
 and the message goes as soon as there is Chinese to draw.
 
+## What the canvas says when there is nothing to write out
+
+The canvas can be empty in three ways: the field is empty, the text in it has no Chinese in
+it, and the text is Chinese that the pinyin table has no reading for. It said "No text yet" in
+all three, which is wrong of a reader who has just typed something, and the status line under
+the field already said which of the last two it was. `WorksheetEmptyState` now says which it is,
+and the words live in a value of their own so that they are tested: a view cannot be asked what
+it says.
+
+The third case is not a nicety. A text of Chinese that cannot be read would otherwise be called
+a text with no Chinese in it, which is not true.
+
 ## The camera prompt and the phone rounds
 
 On the Simulator the camera button raises the system permission prompt, and nobody can answer it

@@ -50,6 +50,7 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Tablet | 8 pictures on the iPad Pro 13-inch (M5): first launch, reading, the practice worksheet, tone colours, 32 pt characters, Page Setup as a card over the page, dark appearance, and the camera prompt |
 | The break-it set, taken again | The first run of the break-it set had the camera permission prompt of the run before it on screen from its first picture to its last. Every phone round now starts on a Simulator that has been shut down and booted again, and the camera step comes last in every script |
 | Found | Text typed with no Chinese in it said nothing, and the news of a file stayed on while something else was typed (issue 28). Both are fixed, and the message was seen in the app |
+| Found | The canvas said "No text yet" of a reader who had just typed something (issue 29). It now says which of the three empty states it is |
 | Not reachable | The camera itself, the photo library and the open panel cannot be driven from a script, and a Simulator has no camera to refuse: the permission prompt is as far as a script can go |
 ## The worksheet settings that were dead, and the icon (26 December 2026)
 

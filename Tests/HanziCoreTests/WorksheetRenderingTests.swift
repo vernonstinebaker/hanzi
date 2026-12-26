@@ -391,6 +391,39 @@ struct WorksheetRenderingTests {
         #expect(bitmap.hasInk(in: Rect(x: 0, y: firstBottom, width: width, height: secondTop - firstBottom)))
     }
 
+    // MARK: - The canvas with nothing on it
+
+    @Test("an empty field says there is no text yet")
+    func anEmptyFieldSaysThereIsNoTextYet() {
+        let state = WorksheetEmptyState(text: "")
+
+        #expect(state.title == "No text yet")
+        #expect(state.message.contains("Type or paste"))
+    }
+
+    @Test("text with no Chinese in it says so on the canvas")
+    func textWithNoChineseSaysSoOnTheCanvas() {
+        let state = WorksheetEmptyState(text: "Hello, world! 🙂 。，！")
+
+        #expect(state.title == "No Chinese characters")
+        #expect(state.message.contains("Type or paste"))
+    }
+
+    @Test("Chinese that Hanzi has no reading for says so on the canvas")
+    func chineseWithNoReadingSaysSoOnTheCanvas() {
+        // 𠀀 is in the CJK Extension B block: a Chinese character that the
+        // pinyin table has no reading for. The two checks say what the test
+        // is about, so that it cannot pass by testing the wrong thing.
+        let rare = "\u{20000}"
+        #expect(rare.first?.isChinese == true)
+        #expect(PinyinResolver().annotate(rare).first?.syllable == nil)
+
+        let state = WorksheetEmptyState(text: rare)
+
+        #expect(state.title == "Nothing to write out")
+        #expect(state.message.contains("no reading"))
+    }
+
     // MARK: - Helpers
 
     /// A cell whose pinyin carries the first tone, which is drawn red.

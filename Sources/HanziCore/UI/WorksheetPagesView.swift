@@ -55,7 +55,7 @@ public struct WorksheetPagesView: View {
                 )
             }
         } else {
-            WorksheetEmptyView()
+            WorksheetEmptyView(state: WorksheetEmptyState(text: session.text))
         }
     }
 
@@ -275,13 +275,46 @@ struct PageHeading: View {
     }
 }
 
+/// What the canvas says when there is nothing to write out.
+///
+/// The canvas is only empty in three ways, and each has its own words: the
+/// field is empty, the text in it has no Chinese in it, or the text is
+/// Chinese that Hanzi has no reading for. Saying "No text yet" of a reader
+/// who has just typed something would be wrong.
+public struct WorksheetEmptyState: Sendable, Equatable {
+    /// The line the canvas shows.
+    public let title: String
+    /// What the reader can do about it.
+    public let message: String
+
+    /// What the reader can do when there is nothing in the field to read.
+    private static let hint = "Type or paste some Chinese, read a picture, or choose a text from the library."
+
+    public init(text: String) {
+        if text.isEmpty {
+            title = "No text yet"
+            message = Self.hint
+        } else if text.contains(where: \.isChinese) {
+            // Nothing was written out although the text is Chinese: every
+            // character in it is one the pinyin table has no reading for.
+            title = "Nothing to write out"
+            message = "Hanzi has no reading for the characters in this text."
+        } else {
+            title = "No Chinese characters"
+            message = Self.hint
+        }
+    }
+}
+
 /// What to show when there is no worksheet yet.
 private struct WorksheetEmptyView: View {
+    let state: WorksheetEmptyState
+
     var body: some View {
         ContentUnavailableView {
-            Label("No text yet", systemImage: "character.book.closed")
+            Label(state.title, systemImage: "character.book.closed")
         } description: {
-            Text("Type or paste some Chinese, read a picture, or choose a text from the library.")
+            Text(state.message)
         }
     }
 }
