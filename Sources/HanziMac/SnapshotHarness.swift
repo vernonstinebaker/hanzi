@@ -101,7 +101,7 @@ enum SnapshotHarness {
         case "shot":
             await shot(named: value)
         case "capture":
-            capture(named: value)
+            await capture(named: value)
         case "quit":
             NSApp.terminate(nil)
         default:
@@ -184,10 +184,13 @@ enum SnapshotHarness {
     /// reader's permission, so the window draws itself instead. What is
     /// written is the window as it is on screen: the same views, the same
     /// size, the same state.
-    private static func capture(named name: String) {
+    private static func capture(named name: String) async {
         // The window is drawn as it is when the app is in front: a window
         // that is not in front is drawn in the colours of one behind another.
         NSApp.activate(ignoringOtherApps: true)
+        // Coming to the front takes a moment, and a picture drawn before the
+        // window is in front shows a window that is not in use.
+        try? await Task.sleep(for: .milliseconds(400))
         guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first,
               let view = window.contentView?.superview ?? window.contentView else {
             log("capture \(name): no window")

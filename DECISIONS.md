@@ -20,6 +20,15 @@ bar (`NSApplication.performKeyEquivalent`), by a debug-only harness. That exerci
 and its key equivalent, which is the part a person would exercise; what it does not exercise is a
 human finger on the key, and that is listed in `NEEDS_HUMAN.md`.
 
+## The rounds run on the MacBook Air
+
+The rounds of tests in the real apps were started on this Mac and then moved to
+`vdsmacbookair`, at the user's request: nothing of the run takes over the screen of the
+machine the user is working on. The Air has a console session, Xcode 27.0 and the iPhone 17
+Pro Max the brief prefers, so it is also the better machine for the rounds. The work is
+pushed to `orangepi` so that the Air can check it out; the mirror to GitHub follows from
+there, and is verified at the end of the run as the brief asks.
+
 ## The simulators
 
 The brief prefers `iPhone 17 Pro Max, iOS 26.0`. This machine has only the iOS 27.3 runtime and no

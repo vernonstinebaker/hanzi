@@ -51,6 +51,11 @@ public struct WorksheetSettingsView: View {
             }
         }
         .onAppear { characterSize = session.settings.characterSize }
+        // The size can also be set from outside the slider, and the readout
+        // and the counts under it follow it when it is.
+        .onChange(of: session.settings.characterSize) { _, size in
+            characterSize = size
+        }
     }
 }
 

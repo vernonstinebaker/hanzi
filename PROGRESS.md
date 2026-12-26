@@ -30,6 +30,18 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 - Source of truth: `git@orangepi:vds/hanzi.git` (`main`).
 - GitHub `vernonstinebaker/hanzi` is a Gitea push mirror: never push to it directly.
 - The app is built into `.build/xcode` (macOS) and `.build/xcode-ios` (Simulator).
+- The rounds in the real apps run on `vdsmacbookair`, not on this Mac: the user asked that
+  nothing take over the screen of the machine they are working on. Nothing of the run is
+  left open on this Mac (no app, no Simulator, no booted device).
+
+## Round 1, started here and finished on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| Mac, screens and states | 16 pictures of the real window: reading, worksheet, tone colours, no pinyin, no grid lines, 32 pt and 80 pt characters, Letter, A5 paged, zoom in, actual size, zoom to fit, no inspector, dark appearance, dark worksheet with tone colours. Every state was read back from the app as well |
+| Mac, CPU and memory | No crash. At most 90% of one core while the Dao De Jing was laid out again at 80 pt on Letter (262 sheets), and 204 MB |
+| Found | The inspector's character-size readout went stale (issue 23), and a picture could be drawn before the window was in front (issue 24). Both fixed |
+| Moved | The break-it cases, the persistence check and everything after them run on the MacBook Air |
 ## The worksheet settings that were dead, and the icon (26 December 2026)
 
 | Step | Result |
