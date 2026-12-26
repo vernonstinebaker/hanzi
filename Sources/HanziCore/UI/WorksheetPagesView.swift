@@ -159,17 +159,26 @@ private struct ContinuousPagesView: View {
     /// where it was.
     @State private var ledger = WorksheetCanvasLedger()
 
+    /// The pages whose sheets are drawn: the sheets around the place the
+    /// canvas is at. A page that is not drawn keeps its place, so the canvas
+    /// is as tall as the text.
+    @State private var drawn: ClosedRange<Int> = 0...0
+
     var body: some View {
-        ScrollViewReader { proxy in
+        let space = WorksheetPagesView.canvasSpace
+        return ScrollViewReader { proxy in
             // Both ways: a page zoomed wider than the window is panned across,
             // and not cut off at both edges.
             ScrollView([.vertical, .horizontal]) {
-                // The pages are built as they come into view: a text with
-                // eighty-one chapters does not draw all of them at once.
-                LazyVStack(spacing: 0) {
+                // Every page has a place of a known height, and the sheets
+                // around the place the canvas is at are the ones that are
+                // drawn: a text with eighty-one chapters does not draw all of
+                // them at once, and a sheet that is not drawn still has a
+                // place the canvas can be scrolled to.
+                VStack(spacing: 0) {
                     ForEach(session.pages) { page in
                         cell(of: page)
-                            .id(page.id)
+                            .id("hanzi.page.\(page.id)")
                     }
                 }
                 // The pages are centred when they are narrower than the window,
@@ -178,6 +187,14 @@ private struct ContinuousPagesView: View {
                 // A sheet that reaches the edges of the canvas has no room to
                 // spare at its sides: the room is kept above and below it.
                 .padding(.horizontal, sheetWidth >= room.width ? 0 : padding)
+                // Where the canvas is in the text, which is what the sheets
+                // that are drawn are chosen by.
+                .onGeometryChange(for: CGRect.self) { content in
+                    content.frame(in: .named(space))
+                } action: { frame in
+                    let pages = stack.drawnPages(at: -frame.minY, room: room)
+                    if pages != drawn { drawn = pages }
+                }
             }
             // A text that has just been chosen or typed is a canvas that has
             // just been made: its scroll is nowhere in particular, and a
@@ -211,7 +228,7 @@ private struct ContinuousPagesView: View {
                     guard !Task.isCancelled, session.scrollRequest == request else { return }
                     let showsThePage = isShown(target)
                     if WorksheetScrollAsk.shouldScroll(showsThePage: showsThePage) {
-                        proxy.scrollTo(target, anchor: anchor)
+                        proxy.scrollTo("hanzi.page.\(target)", anchor: anchor)
                     }
                     _ = current.laidOut(showsThePage: showsThePage)
                     ledger.ask = current.isSettled ? nil : current
@@ -297,24 +314,30 @@ private struct ContinuousPagesView: View {
         return VStack(spacing: 0) {
             Color.clear.frame(height: padding)
 
-            WorksheetPageView(page: page, layout: layout, display: display)
-                // The canvas is told how tall the sheet is instead of
-                // measuring it: a sheet that is measured is measured one way
-                // while the canvas is estimating and another way when it is
-                // drawn, and the sheets of a text to read were laid out over
-                // one another.
-                .frame(height: stack.sheetHeight(of: page), alignment: .top)
-                // Where the sheet is, and when it is gone: the frames of a
-                // canvas are the frames of the sheets that are laid out now.
-                .onGeometryChange(for: CGRect.self) { proxy in
-                    proxy.frame(in: .named(space))
-                } action: { frame in
-                    ledger.laidOut(page.id, on: canvas, frame: frame)
-                    followWhenTheCanvasHasSettled()
-                }
-                .onDisappear {
-                    ledger.gone(page.id, of: canvas)
-                }
+            if drawn.contains(page.id) {
+                WorksheetPageView(page: page, layout: layout, display: display)
+                    // The canvas is told how tall the sheet is instead of
+                    // measuring it: a sheet that is measured is measured one
+                    // way while the canvas is estimating and another way when
+                    // it is drawn, and the sheets of a text to read were laid
+                    // out over one another.
+                    .frame(height: stack.sheetHeight(of: page), alignment: .top)
+                    // Where the sheet is, and when it is gone: the frames of
+                    // a canvas are the frames of the sheets that are laid out
+                    // now.
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .named(space))
+                    } action: { frame in
+                        ledger.laidOut(page.id, on: canvas, frame: frame)
+                        followWhenTheCanvasHasSettled()
+                    }
+                    .onDisappear {
+                        ledger.gone(page.id, of: canvas)
+                    }
+            } else {
+                // The place of a sheet that is not drawn is kept.
+                Color.clear.frame(height: stack.sheetHeight(of: page))
+            }
 
             if page.id < session.pages.count - 1 {
                 // A short rule, not one that runs the width of the window.
@@ -555,6 +578,10 @@ public final class WorksheetCanvasLedger {
 /// 151 pages was shown from page 8, and a message at the end of the text
 /// took the reader from page 151 to page 147. The height of a sheet is
 /// known from the layout, so the canvas is told it and does not measure it.
+///
+/// A canvas that is told the height of every sheet is laid out in full:
+/// every page has a place of a known height, and only the sheets around the
+/// place the canvas is at are drawn.
 public struct WorksheetSheetStack: Sendable, Equatable {
     /// The pages of the text.
     public let pages: [WorksheetPage]
@@ -564,6 +591,15 @@ public struct WorksheetSheetStack: Sendable, Equatable {
     public let showsGrid: Bool
     /// The room between a sheet and the edge of the canvas.
     public let padding: CGFloat
+
+    /// How tall each sheet is drawn, by the page it belongs to.
+    private let heights: [Int: CGFloat]
+    /// Where each sheet starts, from the top of the text, by its page.
+    private let tops: [Int: CGFloat]
+    /// How tall the place of each page is, by its page.
+    private let cells: [Int: CGFloat]
+    /// How tall the whole text is on the canvas.
+    private let total: CGFloat
 
     public init(
         pages: [WorksheetPage],
@@ -575,6 +611,24 @@ public struct WorksheetSheetStack: Sendable, Equatable {
         self.layout = layout
         self.showsGrid = showsGrid
         self.padding = padding
+
+        var heights: [Int: CGFloat] = [:]
+        var tops: [Int: CGFloat] = [:]
+        var cells: [Int: CGFloat] = [:]
+        var y: CGFloat = 0
+        let last = pages.last?.id
+        for page in pages {
+            let height = Self.height(of: page, layout: layout, showsGrid: showsGrid)
+            let cell = padding + height + (page.id == last ? padding : Self.ruleHeight)
+            heights[page.id] = height
+            tops[page.id] = y + padding
+            cells[page.id] = cell
+            y += cell
+        }
+        self.heights = heights
+        self.tops = tops
+        self.cells = cells
+        self.total = y
     }
 
     /// The height of the rule between two sheets: the rule itself, and the
@@ -591,38 +645,42 @@ public struct WorksheetSheetStack: Sendable, Equatable {
     /// line of that face at a size is not the height of it at another size
     /// multiplied by the scale. A sheet told its height from the paper alone
     /// was a few points taller than the sheet that was drawn.
-    public func sheetHeight(of page: WorksheetPage) -> CGFloat {
+    private static func height(
+        of page: WorksheetPage,
+        layout: WorksheetLayout,
+        showsGrid: Bool
+    ) -> CGFloat {
         guard !showsGrid else { return layout.paperSize.height * layout.scale }
         let paper = layout.onPaper
         let room = paper.readingSheetRoom(isTitled: !page.title.isEmpty) * layout.scale
-        let rows = page.worksheet.lines.reduce(0) { $0 + paper.readingRows(of: $1.cells).count }
+        let rows = page.worksheet.lines.reduce(0) { count, line in
+            count + paper.readingRows(of: line.cells).count
+        }
         guard rows > 0 else { return room }
         return room
             + CGFloat(rows) * layout.readingUnitHeight
             + CGFloat(rows - 1) * layout.readingLineSpacing
     }
 
+    /// How tall a sheet is drawn.
+    public func sheetHeight(of page: WorksheetPage) -> CGFloat {
+        heights[page.id] ?? 0
+    }
+
     /// How tall the place of a page on the canvas is: the room above its
     /// sheet, the sheet, and the rule under it. The last page has the room
     /// of the canvas under it instead of a rule.
     public func cellHeight(of page: WorksheetPage) -> CGFloat {
-        let isLast = page.id == pages.last?.id
-        return padding + sheetHeight(of: page) + (isLast ? padding : Self.ruleHeight)
+        cells[page.id] ?? 0
     }
 
     /// Where the sheet of a page starts, from the top of the text.
     public func top(of page: WorksheetPage) -> CGFloat {
-        var y: CGFloat = 0
-        for other in pages where other.id < page.id {
-            y += cellHeight(of: other)
-        }
-        return y + padding
+        tops[page.id] ?? padding
     }
 
     /// How tall the whole text is on the canvas.
-    public var height: CGFloat {
-        pages.reduce(0) { $0 + cellHeight(of: $1) }
-    }
+    public var height: CGFloat { total }
 
     /// Where the sheets of the canvas are, in the space of the canvas, when
     /// the canvas has been scrolled to a page.
@@ -648,6 +706,35 @@ public struct WorksheetSheetStack: Sendable, Equatable {
             )
         }
         return frames
+    }
+
+    /// The pages whose sheets are drawn when the canvas is at a place.
+    ///
+    /// A sheet is drawn from a room above the canvas to two rooms below it:
+    /// the sheets the reader can see, and the sheets they are about to see.
+    /// The places of the pages that are not drawn are kept, so the canvas
+    /// is as tall as the text and a page can be turned to anywhere in it.
+    ///
+    /// - Parameters:
+    ///   - place: how far from the top of the text the canvas is.
+    ///   - room: the room a sheet has on the canvas.
+    public func drawnPages(at place: CGFloat, room: CGSize) -> ClosedRange<Int> {
+        guard let first = pages.first?.id, let last = pages.last?.id else { return 0...0 }
+        let above = place - room.height
+        let below = place + room.height * 2
+        var lower = last
+        var upper = first
+        var found = false
+        for page in pages {
+            let top = (tops[page.id] ?? 0) - padding
+            let bottom = top + (cells[page.id] ?? 0)
+            if bottom >= above, top <= below {
+                lower = min(lower, page.id)
+                upper = max(upper, page.id)
+                found = true
+            }
+        }
+        return found ? lower...upper : first...first
     }
 }
 

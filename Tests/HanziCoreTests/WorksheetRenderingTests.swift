@@ -1358,6 +1358,90 @@ struct WorksheetRenderingTests {
         ]
     }
 
+    @Test("the sheets that are drawn are the sheets around the place the canvas is at")
+    func theSheetsDrawnAreThoseAroundThePlace() {
+        let pages = manyReadingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard,
+            showsGrid: false,
+            padding: 40
+        )
+        let room = CGSize(width: 900, height: 1000)
+
+        // A canvas at the top of the text draws the first sheets, and not
+        // the last one.
+        let atTheTop = stack.drawnPages(at: 0, room: room)
+        #expect(atTheTop.contains(0))
+        #expect(!atTheTop.contains(pages.count - 1))
+
+        // A canvas at the end of the text draws the last sheets, and not the
+        // first one.
+        let atTheEnd = stack.drawnPages(at: stack.height - room.height, room: room)
+        #expect(atTheEnd.contains(pages.count - 1))
+        #expect(!atTheEnd.contains(0))
+    }
+
+    @Test("a sheet is drawn from a room above the canvas to two rooms below it")
+    func aSheetIsDrawnFromOneRoomAboveToTwoRoomsBelow() throws {
+        let pages = manyReadingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard,
+            showsGrid: false,
+            padding: 40
+        )
+        let room = CGSize(width: 900, height: 1000)
+        // A hundred points into the place of page 20.
+        let place: CGFloat = stack.top(of: pages[20]) - 40 + 100
+
+        // The sheet the canvas is at is drawn, and so are the sheets just
+        // above it and just below it.
+        #expect(stack.drawnPages(at: place, room: room).contains(19))
+        #expect(stack.drawnPages(at: place, room: room).contains(20))
+        #expect(stack.drawnPages(at: place, room: room).contains(21))
+
+        // A sheet that is more than a room below the canvas and less than two
+        // is drawn: it is the sheet the reader is about to see.
+        let below = try #require(pages.first { stack.top(of: $0) > place + room.height * 1.2 })
+        #expect(stack.top(of: below) < place + room.height * 2)
+        #expect(stack.drawnPages(at: place, room: room).contains(below.id))
+
+        // A sheet that is more than two rooms below the canvas is not drawn
+        // yet, and neither is a sheet that is more than a room above it.
+        #expect(!stack.drawnPages(at: place, room: room).contains(30))
+        #expect(!stack.drawnPages(at: place, room: room).contains(2))
+    }
+
+    @Test("the sheets that are drawn are a run of pages")
+    func theSheetsDrawnAreARunOfPages() {
+        let pages = manyReadingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard,
+            showsGrid: false,
+            padding: 40
+        )
+
+        let drawn = stack.drawnPages(at: stack.top(of: pages[10]), room: CGSize(width: 900, height: 1000))
+
+        #expect(drawn.lowerBound <= 10)
+        #expect(drawn.upperBound >= 10)
+        #expect(drawn.count >= 2)
+        #expect(drawn.count < pages.count)
+    }
+
+    /// Forty pages to read, all of them full of text.
+    private var manyReadingPages: [WorksheetPage] {
+        (0..<40).map { index in
+            WorksheetPage(
+                id: index,
+                title: index % 5 == 0 ? "第\(index / 5 + 1)章" : "",
+                worksheet: WorksheetBuilder().buildUngrouped(from: "天下田鸟家小桥片天下田鸟家小桥片天下田鸟家小桥片")
+            )
+        }
+    }
+
     // MARK: - Helpers
 
     /// The contrast of one colour against another, as WCAG counts it.
