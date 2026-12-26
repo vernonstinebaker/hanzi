@@ -36,10 +36,19 @@ struct TextRecognizerTests {
     @Test("reads characters that are small on the page")
     func readsSmallCharacters() async throws {
         // A photograph of a page of Chinese holds the characters small in the
-        // frame. Vision must not be told to ignore the small ones.
+        // frame. Vision must not be told to ignore the small ones: what it is
+        // told is a fraction of the height of the picture, and these
+        // characters are under a tenth of it.
+        //
+        // The picture is drawn at twice the resolution it used to be, with
+        // the characters as small in the frame as they were. The threshold
+        // is a fraction of the frame, so this is the same test; but at 36
+        // pixels the recogniser of the iOS Simulator cannot tell 鸟 from 乌,
+        // and reads the whole line with a confidence of 0.5. At 72 pixels it
+        // reads every character, on both platforms.
         let result = try await readingOnePictureAtATime {
             try await TextRecognizer().recognize(
-                picture("天下田鸟家小桥片", width: 1400, height: 260, fontSize: 18)
+                picture("天下田鸟家小桥片", width: 2800, height: 520, fontSize: 36)
             )
         }
 
@@ -85,6 +94,26 @@ struct TextRecognizerTests {
         )
 
         #expect(result.writing == "天下田鸟，")
+    }
+
+    @Test("the recogniser is told to read small text accurately")
+    func isToldToReadSmallText() {
+        let request = TextRecognizer().makeRequest()
+
+        // A page of Chinese holds its characters small in the frame, and
+        // what Vision is told is a fraction of the height of the picture.
+        // Whatever Vision does with it, the recogniser says what it means:
+        // read text down to a hundredth of the picture.
+        #expect(request.minimumTextHeight == 0.01)
+        #expect(request.recognitionLevel == .accurate)
+    }
+
+    @Test("the recogniser reads the language it was made for, and corrects only when asked")
+    func readsItsOwnLanguage() {
+        #expect(TextRecognizer().makeRequest().recognitionLanguages == ["zh-Hans"])
+        #expect(TextRecognizer(language: .traditional).makeRequest().recognitionLanguages == ["zh-Hant"])
+        #expect(TextRecognizer().makeRequest().usesLanguageCorrection == false)
+        #expect(TextRecognizer(usesLanguageCorrection: true).makeRequest().usesLanguageCorrection)
     }
 
     @Test("the language correction stays off by default")

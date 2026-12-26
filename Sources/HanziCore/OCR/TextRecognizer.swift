@@ -86,8 +86,11 @@ public struct TextRecognizer: Sendable {
         }
     }
 
-    /// Reads the Chinese text in an image.
-    public func recognize(_ image: CGImage) async throws -> Result {
+    /// The request the recogniser makes of Vision.
+    ///
+    /// It is made here and nowhere else, so that what the recogniser is told
+    /// can be asked of it.
+    func makeRequest() -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = [language.rawValue]
@@ -95,6 +98,12 @@ public struct TextRecognizer: Sendable {
         // Chinese worksheets are laid out on a grid; a small minimum height
         // keeps Vision from trying to read the guide lines as characters.
         request.minimumTextHeight = 0.01
+        return request
+    }
+
+    /// Reads the Chinese text in an image.
+    public func recognize(_ image: CGImage) async throws -> Result {
+        let request = makeRequest()
 
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         try handler.perform([request])
