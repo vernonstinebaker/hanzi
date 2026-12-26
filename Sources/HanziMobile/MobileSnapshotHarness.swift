@@ -7,8 +7,11 @@ import UIKit
 ///
 /// The app is launched with `--hanzi-script <path>` and a file of steps, one
 /// to a line: `text 天下`, `document dao-de-jing`, `settings {…}`,
-/// `page 3`, `sheet on`, `camera`, `open <path>`, `appearance dark`,
-/// `wait 1`, `state`, `shot name`, `quit`.
+/// `page 3`, `sheet on`, `zoom in`, `camera`, `open <path>`,
+/// `appearance dark`, `wait 1`, `state`, `shot name`, `quit`.
+///
+/// A `zoom` step is what the Smaller and Larger buttons of Page Setup do;
+/// the phone has no menu to send a key to.
 ///
 /// A `shot` step stops until the script outside the app has captured the
 /// screen of the Simulator. Nothing of this is in a Release build.
@@ -81,6 +84,14 @@ enum MobileSnapshotHarness {
             model.go(to: Int(value) ?? 0)
         case "sheet":
             setShowingSettings(value == "on")
+        case "zoom":
+            switch value {
+            case "in": model.zoomIn()
+            case "out": model.zoomOut()
+            case "actual": model.zoomToActualSize()
+            case "fit": model.zoomToFit()
+            default: log("unknown zoom: \(value)")
+            }
         case "camera":
             takeAPicture()
         case "open":
@@ -116,6 +127,8 @@ enum MobileSnapshotHarness {
         title=\(model.windowTitle) pages=\(model.pages.count) index=\(model.index) \
         rows=\(page?.worksheet.groups.first?.rows.count ?? 0) \
         grid=\(model.settings.showsGrid) nav=\(model.settings.navigation.rawValue) \
+        zoom=\(String(describing: model.settings.zoom)) \
+        fitted=\(String(describing: model.fittedScale)) \
         status=\(model.status)
         """
     }
