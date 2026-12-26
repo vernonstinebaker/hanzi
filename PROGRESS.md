@@ -128,3 +128,34 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | What the app says | Every message says what to do and that the page is unchanged; words that are not Chinese are said to have been left out; the empty canvas names the controls of its own platform and says what the app does; the app starts with nothing on the page; and a text no longer prints its name as a heading |
 | Labels and controls | `Open a file…` everywhere, Print disabled with nothing to print, a `Read` / `Worksheet` control on the phone, `Page setup` instead of `AA`, labelled photo and camera buttons, the name of the text on the phone, the input cluster of the tablet capped at 680 pt, a status banner that does not lie over the sheet, and plain words in the settings |
 | Not changed, on purpose | The paper stays white in the dark appearance, `Paper` keeps its name, there is no `Go to Page…` dialog, and the status banner does not go away by itself. Why is in `DECISIONS.md` |
+
+## Round 5 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| Mac | 13 pictures of the real window: first launch, typed text, words left out, the Dao De Jing, page 4, a second sheet, the last page in paged mode, the worksheet with the inspector, a change in the inspector, the error banner, a long file and the dark appearance |
+| Phone | 11 pictures of the same steps, 5 more at the largest accessibility text size, and 11 on the tablet |
+| Found | The window grew by itself: 1060 × 760, then 1060 × 1533 with the first message under the page, then 1060 × 2040 with the long one, on a screen 923 points tall (issue 44) |
+| Found | The scroll was out of step with the page bar: after a text was chosen the canvas showed chapter 18 while the bar said page 1 of 151, and a page asked for was scrolled to only a little (issue 45) |
+| Found | At the largest text size a worksheet was drawn wider than the screen (issue 46) |
+| Found | The navigation bar of the phone and the tablet was transparent, and the name of the text was written over the page (issue 47) |
+| Found | The iOS unit tests had never been built: two tests named text sizes that do not exist (issue 48) |
+| Not a bug | The dark picture of the Mac was the same as the one before it, because the Air's appearance is already dark: `appearance dark` changes nothing there. The light appearance is captured from round 6 on |
+| Tests first | 15 new tests: 8 in `WorksheetSessionTests`, 7 in `WorksheetRenderingTests`. `swift test` **242 green in 18 suites** |
+| Mutation checks | **16 of 16 caught** |
+| The window | `.windowResizability(.contentMinSize)` alone did not stop the growth: the scripted check failed with the line and failed the same way without it. The message under the page was measured at no width, one character to a line, and the window's least size is the least size of what it shows: it is capped at four lines |
+
+## Round 6 on the Air (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The job | It pulled `7d9d6ae`, built both apps, ran the window check and its mutation (both failed the same way), and ran the iOS unit tests for the first time: **236 tests in 17 suites, one failure** |
+| Mac | 11 pictures, in the light appearance as well as the dark one |
+| Phone | 11 pictures, 5 at the largest accessibility text size, and 11 on the tablet |
+| Seen fixed | The scroll follows the page bar on the phone and the tablet: a text chosen shows page 1 from its top, page 4 shows from its top, and the bar says what is shown. The worksheet at the largest text size fits the screen. The navigation bar is the colour of the canvas |
+| Found | A page wider than the canvas is centred and cut off at both edges: at the largest text size the first characters of every line were out of sight (issue 49) |
+| Found | A page asked for can land pages away, and a message in the bar of the tablet took the reader from page 150 to page 76 (issue 50) |
+| Found | On the iOS Simulator the recogniser reads a bird as a crow when the characters are 36 pixels high, and reads the line with a confidence of 0.5; at 72 pixels it reads every character (issue 51) |
+| The window, checked | On the Air at `38306e2`: every picture 1060 × 760 — **WINDOW CHECK PASS**; with the four-line cap taken out, the window grew to 1533 again — **the mutation is caught** |
+| Tests first | 3 tests for the anchor of a page wider than the canvas, and 2 for what the recogniser tells Vision. `swift test` **247 green in 18 suites**; both apps build |
+| Mutation checks | **7 of 7** for the anchor and **6 of 6** for the recogniser |

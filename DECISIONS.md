@@ -308,3 +308,61 @@ the screen" and "the photo button" on the phone.
 
 A text also no longer names its pages after itself. A file that was opened printed its name as
 the heading of every sheet, and the window title repeated it: `long · long（41）`.
+
+## The window keeps the size it was given
+
+A message under the page made the window grow: 1060 × 760 became 1060 × 1533, and
+1060 × 2040 with a longer message, on a screen 923 points tall. The window's least size is
+the least size of what it shows, and the message was measured at no width — one character
+to a line — so its least height was the height of the whole message.
+
+The message is capped at four lines, which is as much as the longest message needs at the
+width of the window. `.windowResizability(.contentMinSize)` says the same thing from the
+other side: the window is never resized to fit its content. That line alone did not stop
+the growth; the cap did.
+
+AppKit's window management is not reachable from `HanziCoreTests`, so this is checked the
+way a person would check it: a scripted run on the Air from a fresh app state that makes
+two messages appear, where every picture must be the size of the first; and the same run
+with the cap taken out, where the window must grow again. It did.
+
+## A page turned to is shown from its top, and from its leading edge
+
+`scrollPosition(id:)` bound the scroll to the page the model named, and it did not follow
+a change of content: after a text was chosen the canvas showed chapter 18 while the bar
+said page 1 of 151. The canvas is now asked to show a page (`scrollRequest`,
+`scrollTarget`), and it says which page is at its top through the frames of the sheets
+(`WorksheetPageTops.pageAtTop`); the model follows the canvas and does not ask it to
+scroll back. This revises the decision in `AGENTS.md` that named `scrollPosition`.
+
+A page wider than the canvas — one the reader has zoomed, or one drawn larger for a reader
+who has asked the system for larger text — is put at its leading edge. Centred, it is cut
+off at both edges and the first character of every line is out of sight.
+
+The scroll of sheets that are laid out as they come into view is an estimate until the
+sheets around a page have been drawn, and it can land pages away. A page asked for is
+therefore asked for again until its sheet is the one at the top.
+
+## The canvas of the phone and the tablet holds the reader's place
+
+A message in the bar under the page takes room from the canvas, and the scroll of the
+sheets may then land somewhere else entirely: on the tablet a message took the reader from
+page 150 to page 76, and a text chosen landed on page 8 instead of page 1.
+
+While the canvas is laid out again, the page it reports is not followed — the reader did
+not move, the canvas did — and the page the reader was on is asked for until the sheets
+have settled. The canvas of the Mac is not held: it kept its place when the banner under
+the page appeared in round 6.
+
+## What the recogniser is told, and the picture of small characters
+
+Vision's `minimumTextHeight` has no effect that can be seen on macOS 27 or on the iOS
+Simulator: a line is read with it set to 1.0, which says that nothing should be read. The
+setting stays, because it may matter on another version, and the request is now made in
+one place that tests ask about, so that what the recogniser says it means is checked.
+
+The picture of small characters is drawn at twice the resolution it was, with the
+characters as small in the frame. What Vision is told is a fraction of the frame, so it is
+the same picture as far as the setting goes; but at 36 pixels the recogniser of the iOS
+Simulator cannot tell 鸟 from 乌 and reads the line with a confidence of 0.5, and at 72
+pixels it reads every character on both platforms.

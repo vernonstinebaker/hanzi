@@ -99,9 +99,14 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   the layout itself (`WorksheetLayout.readingRows(of:)`), with unit sizes the view also draws to,
   so a sheet can be cut before it is drawn. A line that would end with one character standing
   alone is balanced.
-- **The page being read:** in `Scroll` the page at the top of the scroll is the page being read
-  (`scrollPosition`), so the window is named after what the reader is looking at and not after a
-  page they have scrolled past.
+- **The page being read:** in `Scroll` the page at the top of the scroll is the page being read, so
+  the window is named after what the reader is looking at and not after a page they have scrolled
+  past. The canvas says which page is at its top through the frames of the sheets
+  (`WorksheetPageTops.pageAtTop`) and the session follows it (`follow(_:)`); turning to a page
+  asks the canvas to show it (`scrollRequest`, `scrollTarget`) from its top, and a page wider than
+  the canvas from its leading edge (`WorksheetScrollAnchor`). The scroll of sheets laid out as
+  they come into view is an estimate, so a page asked for is asked for again until its sheet is the
+  one at the top.
 - **The zoom:** the page is fitted to the window until the reader zooms (`settings.zoom`, `nil` for
   fit). A zoom is the size of the page against the paper it is printed on, and the window does not
   hold it back: the page scrolls. View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0), Zoom to Fit
