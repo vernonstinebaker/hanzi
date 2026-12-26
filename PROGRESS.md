@@ -77,3 +77,12 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Found on the way | `ReadingLayoutTests.swift` was never registered in either Xcode test target, which is why the Xcode targets ran seven fewer tests than `swift test` (issue 22) |
 | Seen working | On the Simulator (iPhone 18 Pro Max): first launch and the Dao De Jing in reading mode, with the state log read back from the running app |
 
+## The wording of a count, and a suite that hung (26 December 2026)
+
+| Step | Result |
+| --- | --- |
+| "Read 1 pages" | The status after a file is read, and after a picture is read, now says one thing in the singular and the rest in the plural (issue 25). Four tests, and four mutations caught |
+| The print test on the Air | The Air has no printer, and AppKit then keeps paper in whole points: A4 read back 595 × 842 instead of 595.28 × 841.89. The test allowed a hundredth of a point; it now allows half a point and says why (issue 26). The app writes its PDF at the size asked for exactly |
+| The suite that hung | `swift test` hung when the tests ran in parallel, on the Air and then on this Mac: several Vision readings at once left one waiting for an engine that never came back. A gate in the tests now lets one test read a picture at a time (issue 27) |
+| Tests | `swift test` 181 green in 18 suites, three runs in a row, about three seconds each |
+

@@ -121,7 +121,7 @@ struct TextImporterTests {
         let image = try #require(renderer.cgImage)
 
         let session = session("天下")
-        await session.read(image: image)
+        await readingOnePictureAtATime { await session.read(image: image) }
 
         #expect(session.text == "天下")
         #expect(session.status.contains("No Chinese"))

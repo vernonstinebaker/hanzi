@@ -22,7 +22,7 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: the five rounds of tests in the real apps, with screenshots.
+- Next recommended action: the phone and tablet half of round 1, then rounds 2 to 5.
 
 ## Deliverables
 
@@ -59,7 +59,11 @@ Phase status: `[~]` in progress
 - [x] Tone colours in the practice worksheet and in the PDF, accessibility labels, dead code
       removed, and every test file registered in the Xcode test targets
 - [x] `DESIGN.md` and a custom app icon on both targets
-- [ ] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
+- [~] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
+      - [x] Round 1, Mac: the screens, the break-it cases and persistence, run on the MacBook Air
+      - [ ] Round 1, phone and tablet
+      - [ ] Rounds 2 to 5, until a round finds nothing embarrassing
+      - [ ] Two reviews with fresh eyes, and what they find fixed
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio
 
 ## Phase 0. Repository scaffold

@@ -8,7 +8,7 @@ import Testing
 struct TextRecognizerTests {
     @Test("reads Chinese out of a picture")
     func readsChinese() async throws {
-        let result = try await TextRecognizer().recognize(picture("天下田鸟家小桥片"))
+        let result = try await readingOnePictureAtATime { try await TextRecognizer().recognize(picture("天下田鸟家小桥片")) }
 
         #expect(result.lines.count == 1)
         #expect(result.text.contains("天下田鸟家小桥片"))
@@ -19,14 +19,14 @@ struct TextRecognizerTests {
 
     @Test("reads traditional Chinese as well")
     func readsTraditionalChinese() async throws {
-        let result = try await TextRecognizer(language: .traditional).recognize(picture("天下田鳥家小橋片"))
+        let result = try await readingOnePictureAtATime { try await TextRecognizer(language: .traditional).recognize(picture("天下田鳥家小橋片")) }
 
         #expect(result.text.contains("天下田鳥家小橋片"))
     }
 
     @Test("reads each line of a page on its own")
     func readsEachLine() async throws {
-        let result = try await TextRecognizer().recognize(picture("天下田鸟\n家小桥片", height: 260))
+        let result = try await readingOnePictureAtATime { try await TextRecognizer().recognize(picture("天下田鸟\n家小桥片", height: 260)) }
 
         #expect(result.lines.count == 2)
         #expect(result.lines[0].contains("天下田鸟"))
@@ -37,16 +37,18 @@ struct TextRecognizerTests {
     func readsSmallCharacters() async throws {
         // A photograph of a page of Chinese holds the characters small in the
         // frame. Vision must not be told to ignore the small ones.
-        let result = try await TextRecognizer().recognize(
-            picture("天下田鸟家小桥片", width: 1400, height: 260, fontSize: 18)
-        )
+        let result = try await readingOnePictureAtATime {
+            try await TextRecognizer().recognize(
+                picture("天下田鸟家小桥片", width: 1400, height: 260, fontSize: 18)
+            )
+        }
 
         #expect(result.text.contains("天下田鸟家小桥片"))
     }
 
     @Test("finds nothing in a blank picture")
     func findsNothingInABlankPicture() async throws {
-        let result = try await TextRecognizer().recognize(picture("", height: 120))
+        let result = try await readingOnePictureAtATime { try await TextRecognizer().recognize(picture("", height: 120)) }
 
         #expect(result.lines.isEmpty)
         #expect(result.confidence == 0)

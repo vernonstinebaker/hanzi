@@ -43,7 +43,7 @@ struct WorksheetSessionTests {
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
 
-        await session.read(image: image)
+        await readingOnePictureAtATime { await session.read(image: image) }
 
         #expect(session.worksheet?.characterCount == 4)
         #expect(session.text == "天下田鸟")
@@ -64,7 +64,7 @@ struct WorksheetSessionTests {
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
 
-        await session.read(image: image)
+        await readingOnePictureAtATime { await session.read(image: image) }
 
         let drawn = session.worksheet?.groups
             .flatMap(\.rows)
@@ -87,7 +87,7 @@ struct WorksheetSessionTests {
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
 
-        await session.read(image: image)
+        await readingOnePictureAtATime { await session.read(image: image) }
 
         #expect(session.text.contains("，"))
         #expect(session.text.contains("。"))
@@ -290,6 +290,69 @@ struct WorksheetSessionTests {
         await session.open(file: url)
 
         #expect(session.worksheet?.characterCount == 8)
+    }
+
+    @Test("one page read from a file is said in the singular")
+    func onePageIsSaidInTheSingular() async throws {
+        let url = try write(Data("天下田鸟".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.pages.count == 1)
+        #expect(session.status == "Read 1 page from \(url.lastPathComponent).")
+    }
+
+    @Test("many pages read from a file are said in the plural")
+    func manyPagesAreSaidInThePlural() async throws {
+        let text = String(repeating: "天下田鸟家小桥片两见江莲尖夏边校", count: 200)
+        let url = try write(Data(text.utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+
+        #expect(session.pages.count > 1)
+        #expect(session.status == "Read \(session.pages.count) pages from \(url.lastPathComponent).")
+    }
+
+    @Test("one character read from a picture is said in the singular")
+    func oneCharacterIsSaidInTheSingular() async throws {
+        let session = WorksheetSession(text: "", store: makeStore())
+        let renderer = ImageRenderer(
+            content: Text("天")
+                .font(.system(size: 64))
+                .foregroundStyle(.black)
+                .frame(width: 300, height: 130)
+                .background(.white)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+
+        await readingOnePictureAtATime { await session.read(image: image) }
+
+        #expect(session.worksheet?.characterCount == 1)
+        #expect(session.status == "Read 1 character from the picture.")
+    }
+
+    @Test("many characters read from a picture are said in the plural")
+    func manyCharactersAreSaidInThePlural() async throws {
+        let session = WorksheetSession(text: "", store: makeStore())
+        let renderer = ImageRenderer(
+            content: Text("天下田鸟")
+                .font(.system(size: 64))
+                .foregroundStyle(.black)
+                .frame(width: 700, height: 130)
+                .background(.white)
+        )
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+
+        await readingOnePictureAtATime { await session.read(image: image) }
+
+        #expect(session.worksheet?.characterCount == 4)
+        #expect(session.status == "Read 4 characters from the picture.")
     }
 
     #if os(macOS)

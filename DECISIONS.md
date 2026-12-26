@@ -142,7 +142,8 @@ picture taken of it was the picture before. Started directly, the same app is ac
 step lands. This is a property of how the app was started, not of the app: on this Mac, started
 the same way from a session of the user, it is active.
 
-`swift test` on the Air builds and then stalls when swift-testing runs the tests in parallel:
-`ImageRenderer` waits for a turn on the main actor that never comes while other main-actor
-tests are queued. The same test passes on its own, so the suite is run there without parallel
-tests.
+`swift test` hung when its tests ran in parallel, on the Air and then on this Mac as well:
+several Vision readings at once left one of them waiting for an engine that never came back.
+The same tests pass one at a time, and they pass in parallel when only one test reads a picture
+at a time, so a gate in the tests does that and a plain `swift test` can no longer hang. The
+app reads one picture at a time, so nothing in the app changes.

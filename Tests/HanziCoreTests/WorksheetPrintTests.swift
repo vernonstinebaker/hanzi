@@ -36,8 +36,12 @@ struct WorksheetPrintTests {
     /// operation is made without a print info of its own, so the worksheet
     /// always brings one.
     ///
-    /// AppKit keeps the paper in the units of the printer, so the size read
-    /// back is the size asked for to within a hundredth of a point.
+    /// AppKit keeps the paper in the units of the printer: a Mac with a
+    /// printer reads back the size asked for to within a hundredth of a point,
+    /// and a Mac with no printer at all keeps it in whole points, which is at
+    /// most half a point away. Half a point is 0.18 mm; no sheet is cut
+    /// differently by it, and the PDF the app writes is the size asked for
+    /// exactly.
     @Test("the print info is on the paper of the worksheet")
     func thePrintInfoIsOnTheWorksheetPaper() throws {
         for paper in PaperSize.allCases {
@@ -45,8 +49,8 @@ struct WorksheetPrintTests {
 
             let info = WorksheetPrinter.printInfo(for: layout)
 
-            #expect(abs(info.paperSize.width - paper.width) < 0.05)
-            #expect(abs(info.paperSize.height - paper.height) < 0.05)
+            #expect(abs(info.paperSize.width - paper.width) < 0.5)
+            #expect(abs(info.paperSize.height - paper.height) < 0.5)
         }
     }
 
@@ -57,8 +61,8 @@ struct WorksheetPrintTests {
             layout: WorksheetLayout(paperSize: .legal)
         )
 
-        #expect(abs(operation.printInfo.paperSize.width - PaperSize.legal.width) < 0.05)
-        #expect(abs(operation.printInfo.paperSize.height - PaperSize.legal.height) < 0.05)
+        #expect(abs(operation.printInfo.paperSize.width - PaperSize.legal.width) < 0.5)
+        #expect(abs(operation.printInfo.paperSize.height - PaperSize.legal.height) < 0.5)
     }
 
     @Test("the print info keeps the printer of the system")

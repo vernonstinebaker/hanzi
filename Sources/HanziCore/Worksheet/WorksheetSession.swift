@@ -157,7 +157,12 @@ public final class WorksheetSession {
             title: url.deletingPathExtension().lastPathComponent,
             text: text
         ))
-        status = "Read \(pages.count) pages from \(url.lastPathComponent)."
+        status = "Read \(WorksheetSession.count(pages.count, "page", "pages")) from \(url.lastPathComponent)."
+    }
+
+    /// A count as a reader would say it: "1 page" and "2 pages".
+    private static func count(_ number: Int, _ singular: String, _ plural: String) -> String {
+        "\(number) \(number == 1 ? singular : plural)"
     }
 
     /// What the app says when a file cannot be read.
@@ -209,7 +214,7 @@ public final class WorksheetSession {
             // lines of the picture stay in it.
             text = read.text
             rebuild()
-            status = "Read \(read.worksheet.characterCount) characters from the picture."
+            status = "Read \(WorksheetSession.count(read.worksheet.characterCount, "character", "characters")) from the picture."
         } catch {
             status = "That picture could not be read: \(error.localizedDescription)"
         }
