@@ -168,6 +168,23 @@ it says.
 The third case is not a nicety. A text of Chinese that cannot be read would otherwise be called
 a text with no Chinese in it, which is not true.
 
+## The access to a file the reader picked
+
+A file chosen in the open panel or in the file importer is security-scoped on iOS: the app has to
+ask for access before it reads it. The app opened the URL it was handed without asking, so on a
+phone a file from the Files app could be refused. `WorksheetSession.open(file:)` now asks
+before it reads and gives the access back when it has finished, whether or not the file could be
+read.
+
+Asking must never stand between the reader and a file the app can already read: a URL inside
+the app's own container needs no access, and the system answers "no" to such a request, so a
+file that was not granted is read all the same. That is the part a test can bite on, together
+with the order of the two calls, and it is why the access is a value of its own with a spy in
+the tests rather than two calls in the middle of `open(file:)`.
+
+Whether a file picked in the real panel opens on a real phone has not been seen: the panel
+cannot be driven from a script. It is in `NEEDS_HUMAN.md`.
+
 ## The camera prompt and the phone rounds
 
 On the Simulator the camera button raises the system permission prompt, and nobody can answer it

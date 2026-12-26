@@ -3,6 +3,31 @@ import Foundation
 import ImageIO
 import Observation
 
+/// The room an app has to read a file the reader picked.
+///
+/// A file chosen in the open panel or in the file importer is one the app has
+/// to ask for: it asks for the access before it reads the file and gives the
+/// access back when it has finished. A file inside the app's own container
+/// needs none of this, and asking for it there does nothing, so a file that
+/// was not granted is read all the same.
+public struct FileAccess: Sendable {
+    /// Asks for access to the file. The answer says whether the app has it.
+    public var begin: @Sendable (URL) -> Bool
+    /// Gives the access back.
+    public var end: @Sendable (URL) -> Void
+
+    public init(begin: @escaping @Sendable (URL) -> Bool, end: @escaping @Sendable (URL) -> Void) {
+        self.begin = begin
+        self.end = end
+    }
+
+    /// The access the system gives.
+    public static let system = FileAccess(
+        begin: { $0.startAccessingSecurityScopedResource() },
+        end: { $0.stopAccessingSecurityScopedResource() }
+    )
+}
+
 /// What the app shows, and what it can do with what the user gives it.
 ///
 /// The model lives in the library so that the Mac app and the phone app
@@ -35,6 +60,7 @@ public final class WorksheetSession {
     private let builder: WorksheetBuilder
     private let reader: WorksheetReader
     private let store: SettingsStore
+    private let fileAccess: FileAccess
     /// The reading of every character of every page.
     ///
     /// Reading the text is slow, and laying it out again does not need it
@@ -46,12 +72,14 @@ public final class WorksheetSession {
         text: String = "天下田鸟家小桥片",
         builder: WorksheetBuilder = WorksheetBuilder(),
         reader: WorksheetReader = WorksheetReader(),
-        store: SettingsStore = SettingsStore()
+        store: SettingsStore = SettingsStore(),
+        fileAccess: FileAccess = .system
     ) {
         self.text = text
         self.builder = builder
         self.reader = reader
         self.store = store
+        self.fileAccess = fileAccess
         self.settings = store.load()
         self.document = TextDocument.make(id: "typed", title: "", text: text)
         annotatePages()
@@ -243,7 +271,14 @@ public final class WorksheetSession {
 
     /// Opens a file the reader chose: a picture to read, a PDF, a Word
     /// document, or a text.
+    ///
+    /// A file the reader picks is one the app has to ask for: the access is
+    /// asked for before the file is read and given back when it has been,
+    /// whether or not it could be read.
     public func open(file url: URL) async {
+        let granted = fileAccess.begin(url)
+        defer { if granted { fileAccess.end(url) } }
+
         switch TextImporter.kind(of: url) {
         case .image:
             await read(file: url)

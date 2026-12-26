@@ -400,6 +400,52 @@ struct WorksheetSessionTests {
         #expect(session.status == "")
     }
 
+    // MARK: - The access to a file the reader picked
+
+    @Test("a file the reader picked is asked for, and given back")
+    func aFileIsAskedForAndGivenBack() async throws {
+        let url = try write(Data("天下田鸟".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let access = SpyFileAccess()
+        let session = WorksheetSession(text: "", store: makeStore(), fileAccess: access.fileAccess)
+
+        await session.open(file: url)
+
+        #expect(access.begun == [url])
+        #expect(access.ended == [url])
+        #expect(session.worksheet?.characterCount == 4)
+    }
+
+    @Test("the access is given back when the file cannot be read")
+    func theAccessIsGivenBackWhenTheFileCannotBeRead() async throws {
+        let url = URL(fileURLWithPath: "/tmp/hanzi-not-there-\(UUID().uuidString).txt")
+        let access = SpyFileAccess()
+        let session = WorksheetSession(text: "", store: makeStore(), fileAccess: access.fileAccess)
+
+        await session.open(file: url)
+
+        #expect(access.begun == [url])
+        #expect(access.ended == [url])
+        #expect(session.status.contains(url.lastPathComponent))
+    }
+
+    @Test("access that was not granted is not given back, and the file is read all the same")
+    func accessThatWasNotGrantedIsNotGivenBack() async throws {
+        let url = try write(Data("天下田鸟".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let access = SpyFileAccess(grants: false)
+        let session = WorksheetSession(text: "", store: makeStore(), fileAccess: access.fileAccess)
+
+        await session.open(file: url)
+
+        #expect(access.begun == [url])
+        #expect(access.ended.isEmpty)
+        // A file that needs no access is read whether or not the app asked
+        // for one, so asking must never stand between the reader and a file
+        // the app can already read.
+        #expect(session.worksheet?.characterCount == 4)
+    }
+
     #if os(macOS)
     @Test("a Word document is opened and the Chinese in it read")
     func aWordDocumentIsOpened() async throws {
@@ -417,6 +463,33 @@ struct WorksheetSessionTests {
         #expect(session.worksheet?.characterCount == 8)
     }
     #endif
+
+    /// What the app asked for and gave back, so that a test can see it.
+    private final class SpyFileAccess: @unchecked Sendable {
+        private let lock = NSLock()
+        private var begunURLs: [URL] = []
+        private var endedURLs: [URL] = []
+        private let grants: Bool
+
+        init(grants: Bool = true) {
+            self.grants = grants
+        }
+
+        var begun: [URL] { lock.withLock { begunURLs } }
+        var ended: [URL] { lock.withLock { endedURLs } }
+
+        var fileAccess: FileAccess {
+            FileAccess(
+                begin: { [self] url in
+                    lock.withLock { begunURLs.append(url) }
+                    return grants
+                },
+                end: { [self] url in
+                    lock.withLock { endedURLs.append(url) }
+                }
+            )
+        }
+    }
 
     /// Writes a file to a place of its own, and takes it away afterwards.
     private func write(_ data: Data, as ext: String) throws -> URL {
