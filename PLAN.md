@@ -22,8 +22,9 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: the notes and pictures of rounds 9 to 12 are committed and pushed,
-  the mirror is verified for the last commit, and Hanzi is published to the portfolio.
+- Next recommended action: none for the run. A person picks up [NEEDS_HUMAN.md](NEEDS_HUMAN.md):
+  the camera, the photo library, the open panel, printing, a finger on the keys and on the screen,
+  VoiceOver, Reduce Motion, pinch to zoom, and signing a build.
 
 ## Deliverables
 
@@ -91,7 +92,9 @@ Phase status: `[~]` in progress
             not
       - [x] Two reviews with fresh eyes, and what they find fixed: 12 issues (32 to 43), 31 tests,
             20 mutations caught, `swift test` 227 green in 18 suites
-- [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio
+- [x] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio:
+      `f8ff42e` on `orangepi` and on GitHub (`last_error` empty), and the portfolio at `5267c4c`
+      with the Pages build of that commit green
 
 ## Phase 0. Repository scaffold
 
