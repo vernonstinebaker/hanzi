@@ -1,0 +1,15 @@
+title=Untitled Document pages=0 index=0 rows=0 grid=false nav=continuous status=
+title=Untitled Document pages=0 index=0 rows=0 grid=false nav=continuous status=No Chinese characters were found in what you typed.
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous status=
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous status=No Chinese characters were found in no-chinese.txt.
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous status=empty.txt is empty.
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous status=That file is not a picture.
+title=Untitled Document pages=1 index=0 rows=1 grid=false nav=continuous status=corrupt.pdf could not be read.
+title=gb18030 pages=1 index=0 rows=1 grid=false nav=continuous status=Read 1 page from gb18030.txt.
+title=utf16 pages=1 index=0 rows=1 grid=false nav=continuous status=Read 1 page from utf16.txt.
+title=道德经 · 第81章（2） pages=151 index=150 rows=2 grid=false nav=continuous status=
+title=道德经 · 第1章 pages=151 index=0 rows=6 grid=false nav=continuous status=
+title=Untitled Document pages=115 index=0 rows=7 grid=false nav=continuous status=
+title=Untitled Document pages=115 index=40 rows=7 grid=false nav=continuous status=
+title=Untitled Document pages=1 index=0 rows=2 grid=false nav=continuous status=
+title=Untitled Document pages=1 index=0 rows=2 grid=false nav=continuous status=
