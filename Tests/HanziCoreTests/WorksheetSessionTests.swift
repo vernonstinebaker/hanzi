@@ -99,7 +99,11 @@ struct WorksheetSessionTests {
 
         session.choose(TextLibrary.daoDeJing)
 
-        #expect(session.pages.count == 81)
+        // Every chapter is there, in order, and a chapter that is longer
+        // than a sheet is cut into sheets of its own.
+        #expect(session.pages.count > 81)
+        #expect(session.pages[0].title == "第1章")
+        #expect(session.pages.last?.title.hasPrefix("第81章") == true)
         #expect(session.index == 0)
     }
 
@@ -117,11 +121,11 @@ struct WorksheetSessionTests {
     func stopsAtTheLastPage() {
         let session = WorksheetSession(text: "", store: makeStore())
         session.choose(TextLibrary.daoDeJing)
-        session.go(to: 80)
+        session.go(to: session.pages.count - 1)
 
         session.turnToNextPage()
 
-        #expect(session.index == 80)
+        #expect(session.index == session.pages.count - 1)
     }
 
     @Test("a text can be imported from a file")
@@ -194,9 +198,11 @@ struct WorksheetSessionTests {
 
         #expect(session.windowTitle == "道德经 · 第1章")
 
+        // The second sheet of a chapter is named for the chapter and the
+        // sheet, so that two sheets are never mistaken for each other.
         session.turnToNextPage()
 
-        #expect(session.windowTitle == "道德经 · 第2章")
+        #expect(session.windowTitle == "道德经 · 第1章（2）")
     }
 
     @Test("a text that was typed has no name of its own")

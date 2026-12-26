@@ -40,3 +40,24 @@ the sheet on the screen grew taller than the paper while the PDF split the same 
 pages. A page is now at most one sheet in the practice worksheet, and the rows are cut to what
 fits, counting the room the heading takes on the first sheet. This keeps the settled decision and
 makes the screen and the paper agree.
+
+## The pinyin is the rounded face of the system
+
+`AGENTS.md` settles the pinyin on a rounded system face, and the brief describes the design the
+same way; the code used Bradley Hand on the Mac and the rounded face on the phone. The code now
+follows the decision on both platforms, and the PDF draws the same face as the screen. The face
+is asked for by the name the system gives it (`SFProRounded-Medium`); where a system does not
+answer to that name, the rounded design of the system font stands in.
+
+## The room after a clause
+
+A Chinese comma already leaves half of its square empty. The reading column added a third of a
+character on top of that, which made the lines look loose. The room after a clause is now 0.18 of
+a character: still more than the room between two characters of a word, which is what the test
+checks, and no longer a hole in the line.
+
+## A line does not end with one character standing alone
+
+The reading column wraps a line to the width of the page, and a line could end with a single
+character on a row of its own. The last two rows of a line are now balanced when the last holds
+fewer than three characters.

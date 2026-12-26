@@ -21,10 +21,12 @@ struct MobileTextInputView: View {
             }
 
             HStack(alignment: .bottom, spacing: 12) {
-                TextField("Chinese text", text: $model.text, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...3)
-                    .onChange(of: model.text) { _, _ in model.rebuild() }
+                TextField("Chinese text", text: Binding(
+                    get: { model.text },
+                    set: { model.type($0) }
+                ), axis: .vertical)
+                .textFieldStyle(.roundedBorder)
+                .lineLimit(1...3)
 
                 PhotosPicker(selection: $pickedItem, matching: .images) {
                     Image(systemName: "photo")

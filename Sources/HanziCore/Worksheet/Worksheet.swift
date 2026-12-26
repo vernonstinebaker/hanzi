@@ -156,33 +156,14 @@ public struct WorksheetBuilder: Sendable {
         charactersPerRow: Int? = nil,
         source: String = ""
     ) -> Worksheet {
-        let perRow = charactersPerRow ?? self.charactersPerRow
         let chinese = annotated.filter { $0.syllable != nil }
         let lines = lines(of: annotated)
-
-        // The rows of the worksheet are cut from the lines, to the width of
-        // the paper. A punctuation mark takes half the room of a character,
-        // so a row with commas holds fewer squares.
-        var rows: [[WorksheetCell]] = []
-        for line in lines {
-            var row: [WorksheetCell] = []
-            var used = 0.0
-            for cell in line {
-                row.append(cell)
-                used += 1 + Double(cell.trailing.count) * 0.5
-                if used >= Double(perRow) {
-                    rows.append(row)
-                    row = []
-                    used = 0
-                }
-            }
-            if !row.isEmpty { rows.append(row) }
-        }
+        let rows = rows(of: annotated, charactersPerRow: charactersPerRow)
 
         // The worksheet keeps the source order, so it is not filed under any
         // medial.
-        let group = WorksheetGroup(id: 0, group: .plain, rows: rows.enumerated().map { rowIndex, cells in
-            WorksheetRow(id: rowIndex, cells: cells)
+        let group = WorksheetGroup(id: 0, group: .plain, rows: rows.enumerated().map { rowIndex, row in
+            WorksheetRow(id: rowIndex, cells: row.cells)
         })
         return Worksheet(
             groups: [group],
@@ -192,13 +173,48 @@ public struct WorksheetBuilder: Sendable {
         )
     }
 
+    /// One row of the worksheet, and whether it is the first row of a line
+    /// of the text.
+    struct Row: Sendable {
+        var cells: [WorksheetCell]
+        var startsLine: Bool
+    }
+
+    /// The rows of the worksheet, cut from the lines of the text to the
+    /// width of the paper.
+    ///
+    /// A punctuation mark takes half the room of a character, so a row with
+    /// commas holds fewer squares. A line of the text starts a new row.
+    func rows(of annotated: [AnnotatedCharacter], charactersPerRow: Int? = nil) -> [Row] {
+        let perRow = charactersPerRow ?? self.charactersPerRow
+        var rows: [Row] = []
+
+        for line in lines(of: annotated) {
+            var cells: [WorksheetCell] = []
+            var used = 0.0
+            var startsLine = true
+            for cell in line {
+                cells.append(cell)
+                used += 1 + Double(cell.trailing.count) * 0.5
+                if used >= Double(perRow) {
+                    rows.append(Row(cells: cells, startsLine: startsLine))
+                    cells = []
+                    used = 0
+                    startsLine = false
+                }
+            }
+            if !cells.isEmpty { rows.append(Row(cells: cells, startsLine: startsLine)) }
+        }
+        return rows
+    }
+
     /// The lines of the text, with the punctuation written after the
     /// character it follows.
     ///
     /// The Chinese and the punctuation are written out. The pinyin Vision
     /// reads above the characters, and the spaces it leaves between the
     /// cells, are not.
-    private func lines(of annotated: [AnnotatedCharacter]) -> [[WorksheetCell]] {
+    func lines(of annotated: [AnnotatedCharacter]) -> [[WorksheetCell]] {
         var lines: [[WorksheetCell]] = []
         var line: [WorksheetCell] = []
 

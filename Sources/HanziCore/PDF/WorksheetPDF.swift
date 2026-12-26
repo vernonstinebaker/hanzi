@@ -25,11 +25,23 @@ public enum WorksheetPDF {
     /// - Parameters:
     ///   - worksheet: the worksheet to write.
     ///   - layout: the layout of the worksheet on the paper.
-    ///   - title: the name of the text, written in the margin of the page.
+    ///   - title: the name of the text, written at the head of the page.
     public static func data(
         for worksheet: Worksheet,
         layout: WorksheetLayout = .standard,
         title: String? = nil
+    ) throws -> Data {
+        try data(
+            for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)],
+            layout: layout
+        )
+    }
+
+    /// Writes the sheets of a text as a PDF: a page of the PDF for every
+    /// sheet of the text.
+    public static func data(
+        for pages: [WorksheetPage],
+        layout: WorksheetLayout = .standard
     ) throws -> Data {
         let paper = layout.onPaper
         let pageSize = paper.paperSize.size
@@ -40,13 +52,10 @@ public enum WorksheetPDF {
             throw Failure.cannotWrite
         }
 
-        let renderer = PageRenderer(context: context, layout: paper, title: title)
-        for group in worksheet.groups {
-            for row in group.rows {
-                renderer.draw(row: row)
-            }
+        let renderer = PageRenderer(context: context, layout: paper)
+        for page in pages {
+            renderer.draw(page: page)
         }
-        renderer.endPage()
         context.closePDF()
         return data as Data
     }
@@ -56,26 +65,47 @@ public enum WorksheetPDF {
 private final class PageRenderer {
     private let context: CGContext
     private let layout: WorksheetLayout
-    private let title: String?
-    /// How far down the page the next row is drawn, measured from the top.
+    /// How far down the page the next row is drawn, measured from the top
+    /// margin of the page.
     private var cursor: CGFloat = 0
-    /// Whether a page has been started.
-    private var pageStarted = false
 
-    init(context: CGContext, layout: WorksheetLayout, title: String?) {
+    init(context: CGContext, layout: WorksheetLayout) {
         self.context = context
         self.layout = layout
-        self.title = title
+    }
+
+    /// Draws one sheet of the text, over as many pages of the PDF as its rows
+    /// need.
+    ///
+    /// The rows of a sheet that the paginator has cut fit on one page; a
+    /// worksheet that was built without being cut runs over as many pages as
+    /// it takes.
+    func draw(page: WorksheetPage) {
+        var rows = page.worksheet.groups.flatMap(\.rows)
+        var heading = page.title
+
+        while !rows.isEmpty {
+            let room = layout.rowsHeight(heading: !heading.isEmpty)
+            var taken = 0
+            var used: CGFloat = 0
+            while taken < rows.count, used + layout.rowHeight <= room + 0.01 {
+                used += layout.rowHeight
+                taken += 1
+            }
+            // A row that is taller than the room still gets a page of its own.
+            if taken == 0 { taken = 1 }
+
+            startPage(heading: heading)
+            for row in rows.prefix(taken) { draw(row: row) }
+            endPage()
+
+            rows.removeFirst(taken)
+            heading = ""
+        }
     }
 
     /// Draws one row of characters, with the pinyin written under them.
-    func draw(row: WorksheetRow) {
-        let rowHeight = layout.characterSize + layout.pinyinHeight + layout.rowSpacing
-        if cursor + rowHeight > layout.paperSize.height - layout.margin * 2 {
-            endPage()
-        }
-        if !pageStarted { startPage() }
-
+    private func draw(row: WorksheetRow) {
         let top = layout.margin + cursor
         let left = layout.margin
 
@@ -131,38 +161,40 @@ private final class PageRenderer {
             x += layout.cellWidth + (cell.trailing.isEmpty ? 0 : layout.punctuationWidth)
         }
 
-        cursor += rowHeight
+        cursor += layout.rowHeight
     }
 
-    /// Starts a page and puts the cursor at the top of it.
-    private func startPage() {
+    /// Starts a page, writes its heading, and puts the cursor under it.
+    private func startPage(heading: String) {
         context.beginPDFPage(nil)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(origin: .zero, size: layout.paperSize.size))
-        if let title {
-            // The name of the text sits in the margin above the grid.
+        cursor = 0
+
+        if !heading.isEmpty {
+            // The heading sits where the sheet on the screen carries it, so
+            // that the page and the sheet are the same page.
             draw(
-                text: title,
+                text: heading,
                 in: CGRect(
                     x: layout.margin,
-                    y: layout.paperSize.height - layout.margin + 6,
+                    y: layout.paperSize.height - layout.margin - layout.headingLineHeight,
                     width: layout.printableWidth,
-                    height: layout.margin - 10
+                    height: layout.headingLineHeight
                 ),
-                font: font(name: nil, size: 11),
-                color: CGColor(gray: 0.45, alpha: 1),
+                font: CTFontCreateUIFontForLanguage(.emphasizedSystem, layout.headingFontSize, nil)
+                    ?? CTFontCreateWithName("Helvetica" as CFString, layout.headingFontSize, nil),
+                color: WorksheetTheme.character.drawingColor.copy(alpha: 0.8)
+                    ?? WorksheetTheme.character.drawingColor,
                 atLeft: true
             )
+            cursor = layout.headingHeight
         }
-        pageStarted = true
-        cursor = 0
     }
 
     /// Ends the page that is being drawn.
-    func endPage() {
-        guard pageStarted else { return }
+    private func endPage() {
         context.endPDFPage()
-        pageStarted = false
     }
 
     /// Draws one 田字格 cell: a square with a dashed cross.

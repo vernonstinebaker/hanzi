@@ -66,7 +66,9 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 - **OCR:** Vision `VNRecognizeTextRequest`, `.accurate`, `zh-Hans` and `zh-Hant`,
   `minimumTextHeight = 0.01`. On-device, no network, no third-party service.
 - **Appearance:** characters in `Kaiti SC` when the system has it, with a system
-  fallback; pinyin under each character in a rounded system face. The page a text is read on is the
+  fallback; pinyin under each character in the rounded face of the system, on the screen and in
+  the PDF alike (`SFProRounded-Medium`, which the system falls back to as the rounded design of
+  the system font). The page a text is read on is the
   warm `#FAF8F5`; the lines of the grid are the quiet green `#CCE0CC`; the PDF that is printed stays
   white. The pinyin of the reading column is black at 55%, so the character is what the eye lands on.
   No margin labels: no medial, no 介音.
@@ -76,6 +78,17 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   as tall as the text on it, so a short text is not a few characters on a blank page. In `Turn pages`
   the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is fitted to the
   width and the pages run down one scroll.
+- **A page is never taller than the paper:** `WorksheetPaginator` cuts the text of a page into
+  sheets. A sheet holds as many rows of the worksheet as fit on the paper, counting the room a
+  heading takes, and as much of the reading column as fits beside them: whichever runs out first
+  ends the sheet. A chapter that is longer than a sheet is therefore several sheets, in both
+  modes, and the page on the screen is the page the printer makes. The reading column is wrapped by
+  the layout itself (`WorksheetLayout.readingRows(of:)`), with unit sizes the view also draws to,
+  so a sheet can be cut before it is drawn. A line that would end with one character standing
+  alone is balanced.
+- **The page being read:** in `Scroll` the page at the top of the scroll is the page being read
+  (`scrollPosition`), so the window is named after what the reader is looking at and not after a
+  page they have scrolled past.
 - **The zoom:** the page is fitted to the window until the reader zooms (`settings.zoom`, `nil` for
   fit). A zoom is the size of the page against the paper it is printed on, and the window does not
   hold it back: the page scrolls. View ▸ Zoom In (⌘=), Zoom Out (⌘−), Actual Size (⌘0), Zoom to Fit
@@ -83,6 +96,15 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 - **The canvas:** in the light appearance the canvas is a shade darker than the paper
   (`WorksheetTheme.canvasLight`), so that the sheet stands out from it; in the dark appearance it is
   the system's under-page colour.
+- **The field the reader types in:** the toolbar field of the Mac and the bar of the phone write
+  through `WorksheetSession.type(_:)`, which lays the text out again. A text chosen from the
+  library empties the field directly, so the field never holds text that is not the text on the
+  page, and choosing a text never lays the typed text out again.
+- **Testing the real app:** a debug-only harness (`Sources/HanziMac/SnapshotHarness.swift`, never
+  in a Release build) is launched with `--hanzi-script <file>` and drives the real window: it sets
+  the text, the settings and the size of the window, sends key equivalents to the real menu bar,
+  and draws the window, title bar and toolbar included, into a picture of its own. It is how the
+  app is exercised when nobody is at the keyboard.
 - **Printing:** the Mac prints through the system print panel (PDFKit's
   `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
   PDF. The operation always carries a print info of its own

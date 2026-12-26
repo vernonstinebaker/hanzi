@@ -96,12 +96,23 @@ public final class WorksheetSession {
         set { settings.navigation = newValue }
     }
 
+    /// The reader typed or pasted into the field.
+    ///
+    /// The field of the Mac toolbar and the bar of the phone write the text
+    /// through here, so that a text chosen from the library can empty the
+    /// field without being taken for something the reader typed.
+    public func type(_ new: String) {
+        guard new != text else { return }
+        text = new
+        rebuild()
+    }
+
     /// Lays the text out as a worksheet.
     public func rebuild() {
         document = TextDocument.make(id: "typed", title: "", text: text)
         index = 0
         annotatePages()
-        buildWorksheets()
+        buildWorksheets(keepingPlace: false)
         if worksheet?.isEmpty == true { status = "" }
     }
 
@@ -113,9 +124,13 @@ public final class WorksheetSession {
     /// Shows a text the reader has chosen.
     public func choose(_ document: TextDocument) {
         self.document = document
+        // The field in the toolbar is where the reader types. It held the
+        // text they typed, which is not the text now on the page: it is
+        // emptied rather than left saying something else.
+        text = ""
         index = 0
         annotatePages()
-        buildWorksheets()
+        buildWorksheets(keepingPlace: false)
         status = ""
     }
 
@@ -270,29 +285,54 @@ public final class WorksheetSession {
         }
     }
 
-    /// The worksheet as a PDF.
+    /// The text as a PDF: a page for every sheet of it.
     public func pdfData() -> Data? {
-        guard let worksheet else { return nil }
+        guard !pages.isEmpty else { return nil }
         do {
-            return try WorksheetPDF.data(for: worksheet, layout: layout, title: pageTitle)
+            return try WorksheetPDF.data(for: pages, layout: layout)
         } catch {
             status = "The worksheet could not be written as a PDF."
             return nil
         }
     }
 
-    /// Lays out every page of the text.
+    /// Lays out every page of the text as sheets of paper.
     ///
     /// The characters keep the order of the text they are written from: the
-    /// rows are cut to fit the paper, and nothing is moved to another row.
-    private func buildWorksheets() {
-        let rowBuilder = builder.withCharactersPerRow(layout.cellsPerRow)
-        pages = document.pages.enumerated().map { number, page in
-            WorksheetPage(
-                id: page.id,
+    /// rows are cut to fit the paper, and nothing is moved to another row. A
+    /// text that is longer than a sheet is cut into as many sheets as it
+    /// needs, so that no sheet is taller than the paper it is printed on.
+    ///
+    /// - Parameter keepingPlace: whether the reader stays on the character
+    ///   they were reading when the sheets are laid out again. A new text
+    ///   starts at its first sheet instead.
+    private func buildWorksheets(keepingPlace: Bool = true) {
+        let place = keepingPlace ? pages.indices.contains(index)
+            ? pages[index].worksheet.groups.first?.rows.first?.cells.first?.id
+            : nil
+            : nil
+
+        let paginator = WorksheetPaginator(layout: layout, builder: builder)
+        var built: [WorksheetPage] = []
+        for (number, page) in document.pages.enumerated() {
+            built += paginator.sheets(
+                of: annotatedPages[number],
                 title: page.title,
-                worksheet: rowBuilder.worksheet(from: annotatedPages[number])
+                source: page.text
             )
+        }
+        pages = built.enumerated().map {
+            WorksheetPage(id: $0.offset, title: $0.element.title, worksheet: $0.element.worksheet)
+        }
+
+        if let place, let found = pages.firstIndex(where: { page in
+            page.worksheet.groups.contains { group in
+                group.rows.contains { row in row.cells.contains { $0.id == place } }
+            }
+        }) {
+            index = found
+        } else {
+            index = min(index, max(0, pages.count - 1))
         }
     }
 

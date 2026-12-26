@@ -24,6 +24,7 @@
       "children": [
         { "path": "HanziMacApp.swift", "target-membership": [ "HanziMac/compile-sources" ] },
         { "path": "MacContentView.swift", "target-membership": [ "HanziMac/compile-sources" ] },
+        { "path": "SnapshotHarness.swift", "target-membership": [ "HanziMac/compile-sources" ] },
         { "path": "Info.plist" },
         {
           "kind": "group",
@@ -127,6 +128,12 @@
           ],
         }, {
           "path": "WorksheetPrintTests.swift",
+          "target-membership": [
+            "HanziCoreTests/compile-sources",
+            "HanziCoreTests-iOS/compile-sources",
+          ],
+        }, {
+          "path": "WorksheetPaginationTests.swift",
           "target-membership": [
             "HanziCoreTests/compile-sources",
             "HanziCoreTests-iOS/compile-sources",

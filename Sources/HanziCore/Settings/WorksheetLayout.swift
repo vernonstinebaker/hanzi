@@ -1,4 +1,9 @@
 import CoreGraphics
+#if os(macOS)
+import AppKit
+#elseif canImport(UIKit)
+import UIKit
+#endif
 
 /// How a worksheet is laid out on the paper it is printed on.
 ///
@@ -72,9 +77,94 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// pinyin, so the eye pairs each syllable with the character above it.
     public var readingLineSpacing: CGFloat { characterFontSize * 0.7 }
     /// The room after a clause, so that the eye reads the clauses of a line.
-    public var readingClauseSpacing: CGFloat { characterFontSize * 0.32 }
+    public var readingClauseSpacing: CGFloat { characterFontSize * 0.18 }
+    /// The width the reading column is wrapped at, on the paper.
+    public var readingColumnWidthOnPaper: CGFloat { min(printableWidth, 720) }
     /// The width of the reading column.
-    public var readingColumnWidth: CGFloat { min(printableWidth, 720) * scale }
+    public var readingColumnWidth: CGFloat { readingColumnWidthOnPaper * scale }
+
+    /// The width of one unit of the reading column: the character, the
+    /// punctuation written with it, and the room that sets a clause off.
+    ///
+    /// A Chinese character and a Chinese punctuation mark are both a square
+    /// of the size they are drawn at, so the width is known without
+    /// measuring: the reading column wraps exactly where the layout says it
+    /// does.
+    public func readingUnitWidth(trailing: String) -> CGFloat {
+        characterFontSize * (1 + CGFloat(trailing.count))
+            + (trailing.isEmpty ? 0 : readingClauseSpacing)
+    }
+
+    /// The height of one unit of the reading column: the character and the
+    /// pinyin under it.
+    public var readingUnitHeight: CGFloat {
+        WorksheetFonts.characterLineHeight(for: characterFontSize)
+            + readingPinyinSpacing
+            + readingPinyinFontSize * 1.5
+    }
+
+    /// The rows the reading column makes of the cells of one line.
+    ///
+    /// This is the wrapping the reading view does, done here so that a sheet
+    /// can be cut to fit the paper before it is drawn.
+    public func readingRows(of cells: [WorksheetCell]) -> [[WorksheetCell]] {
+        var rows: [[WorksheetCell]] = []
+        var row: [WorksheetCell] = []
+        var width: CGFloat = 0
+
+        for cell in cells {
+            let unit = readingUnitWidth(trailing: cell.trailing)
+            let needed = row.isEmpty ? unit : width + readingSpacing + unit
+            // A hair narrower than the column, so that a row the layout has
+            // already wrapped is never wrapped again by the view.
+            if !row.isEmpty, needed > readingColumnWidthOnPaper - 0.5 {
+                rows.append(row)
+                row = []
+                width = 0
+            }
+            width = row.isEmpty ? unit : width + readingSpacing + unit
+            row.append(cell)
+        }
+        if !row.isEmpty { rows.append(row) }
+
+        // A line that ends with a single character on a row of its own is
+        // balanced: the character is given company from the row above, so
+        // that the end of a line is not one mark standing alone.
+        if rows.count >= 2, let last = rows.last, last.count < 3 {
+            let above = rows.count - 2
+            let moved = (rows[above].count - last.count) / 2
+            if moved > 0 {
+                rows[above + 1] = Array(rows[above].suffix(moved)) + last
+                rows[above].removeLast(moved)
+            }
+        }
+        return rows
+    }
+
+    /// The height the text of a sheet takes when it is read, on the paper.
+    ///
+    /// The lines of a sheet are the rows the reading column has already been
+    /// wrapped into, so the height is the rows and the space between them.
+    public func readingHeight(of worksheet: Worksheet) -> CGFloat {
+        let rows = worksheet.lines.count
+        guard rows > 0 else { return 0 }
+        return CGFloat(rows) * readingUnitHeight + CGFloat(rows - 1) * readingLineSpacing
+    }
+
+    /// The size of the heading of a page, on the paper.
+    public var headingFontSize: CGFloat { 17 }
+    /// The room between the heading of a page and the first row under it.
+    public var headingGap: CGFloat { 22 }
+    /// The height of the line of a heading, on the paper.
+    public var headingLineHeight: CGFloat { headingFontSize * 1.2 }
+    /// The room a heading takes above the first row of a sheet, on the paper.
+    public var headingHeight: CGFloat { margin + headingLineHeight + headingGap }
+
+    /// The height a sheet takes on the paper when the text on it is read: the
+    /// heading it may carry, the text, and the margins of the sheet.
+    public func readingSheetHeight(of worksheet: Worksheet, isTitled: Bool) -> CGFloat {
+        margin + (isTitled ? headingHeight : 0) + readingHeight(of: worksheet) + margin
+    }
     /// The width a punctuation mark takes after the cell of its character.
     public var punctuationWidth: CGFloat { characterFontSize * 0.5 }
 
@@ -89,8 +179,18 @@ public struct WorksheetLayout: Sendable, Equatable {
     }
 
     /// How many rows fit on a page of the paper.
-    public var rowsPerPage: Int {
-        max(1, Int((printableHeight / rowHeight).rounded(.down)))
+    public var rowsPerPage: Int { rowsFitting(heading: false) }
+
+    /// How many rows fit on a page that carries a heading.
+    public var rowsPerPageAfterHeading: Int { rowsFitting(heading: true) }
+
+    /// The room the rows have on a sheet, under the heading it may carry.
+    public func rowsHeight(heading: Bool) -> CGFloat {
+        printableHeight - (heading ? headingHeight : 0)
+    }
+
+    private func rowsFitting(heading: Bool) -> Int {
+        max(1, Int((rowsHeight(heading: heading) / rowHeight).rounded(.down)))
     }
 
     /// The layout as it is printed, with nothing scaled down.
@@ -107,7 +207,13 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// `1` is the page as it comes out of the printer, and a zoom is never
     /// held back by the size of the window: the page scrolls instead.
     public func fitted(to room: CGSize, zoom: CGFloat?) -> WorksheetLayout {
-        guard let zoom else { return scaled(toFit: room) }
+        fitted(to: room, contentHeight: paperSize.height, zoom: zoom)
+    }
+
+    /// The layout as it is drawn in a room, when the sheet is only as tall as
+    /// what is written on it.
+    public func fitted(to room: CGSize, contentHeight: CGFloat, zoom: CGFloat?) -> WorksheetLayout {
+        guard let zoom else { return scaled(toFit: room, contentHeight: contentHeight) }
         var layout = self
         layout.scale = zoom
         return layout
@@ -140,12 +246,22 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// The sheet keeps the shape of the paper, so a page that is turned to
     /// is seen whole, with the canvas around it.
     public func scaled(toFit size: CGSize) -> WorksheetLayout {
+        scaled(toFit: size, contentHeight: paperSize.height)
+    }
+
+    /// The layout drawn to fit a size on the screen, when the sheet is only
+    /// as tall as what is written on it.
+    ///
+    /// A page to read is shorter than the paper, so it is fitted to the
+    /// height it really has: a short text is drawn as large as the window
+    /// allows instead of as small as a whole sheet would be.
+    public func scaled(toFit size: CGSize, contentHeight: CGFloat) -> WorksheetLayout {
         var layout = self
         layout.scale = min(
             1,
             max(
                 Self.smallestScale,
-                min(size.width / paperSize.width, size.height / paperSize.height)
+                min(size.width / paperSize.width, size.height / max(1, contentHeight))
             )
         )
         return layout

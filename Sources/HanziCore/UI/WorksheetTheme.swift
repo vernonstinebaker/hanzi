@@ -70,9 +70,12 @@ public enum WorksheetFonts {
     /// writing book.
     public static let characterFontName = "Kaiti SC"
 
-    /// The face for the pinyin: a handwriting face, the way the pinyin on a
-    /// practice sheet is written by hand.
-    public static let pinyinFontName = "Bradley Hand"
+    /// The face for the pinyin: the rounded system face, which is calm under
+    /// the brush face of the characters and stays legible when it is small.
+    ///
+    /// The name is the one the system gives the face; where the system does
+    /// not answer to it, the rounded design of the system font stands in.
+    public static let pinyinFontName = "SFProRounded-Medium"
 
     /// The font for the characters themselves. A brush face matches a printed
     /// worksheet, and the system face stands in for it where it is missing.
@@ -83,8 +86,7 @@ public enum WorksheetFonts {
         return .system(size: size)
     }
 
-    /// The font for the pinyin, in a handwriting face where the system has
-    /// one, and a rounded face where it does not.
+    /// The font for the pinyin, in the rounded face of the system.
     public static func pinyin(size: CGFloat) -> Font {
         #if os(macOS)
         if hasFont(pinyinFontName) { return .custom(pinyinFontName, size: size) }
@@ -96,8 +98,27 @@ public enum WorksheetFonts {
     public static func hasFont(_ name: String) -> Bool {
         #if os(macOS)
         return NSFont(name: name, size: 12) != nil
+        #elseif canImport(UIKit)
+        return UIFont(name: name, size: 12) != nil
         #else
         return false
+        #endif
+    }
+
+    /// The height of a line of characters at that size, in the face the app
+    /// draws them in.
+    ///
+    /// The layout measures the face rather than guessing a multiple of the
+    /// size, so that a sheet cut to fit the paper really does fit it.
+    public static func characterLineHeight(for size: CGFloat) -> CGFloat {
+        #if os(macOS)
+        let font = NSFont(name: characterFontName, size: size) ?? NSFont.systemFont(ofSize: size)
+        return font.ascender - font.descender + font.leading
+        #elseif canImport(UIKit)
+        let font = UIFont(name: characterFontName, size: size) ?? UIFont.systemFont(ofSize: size)
+        return font.lineHeight
+        #else
+        return size * 1.4
         #endif
     }
 }

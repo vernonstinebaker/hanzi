@@ -47,6 +47,7 @@ public struct WorksheetPagesView: View {
                     session: session,
                     layout: session.layout.fitted(
                         to: room(in: size),
+                        contentHeight: sheetHeight,
                         zoom: session.settings.zoom
                     ),
                     display: PageDisplay(session.settings),
@@ -56,6 +57,20 @@ public struct WorksheetPagesView: View {
         } else {
             WorksheetEmptyView()
         }
+    }
+
+    /// The height of the sheet being shown, on the paper.
+    ///
+    /// A worksheet is the whole sheet it is printed on; a page to read is
+    /// only as tall as the text on it, and is fitted to the window as it is.
+    private var sheetHeight: CGFloat {
+        let paper = session.layout.onPaper
+        guard !session.settings.showsGrid,
+              session.pages.indices.contains(session.index) else {
+            return paper.paperSize.height
+        }
+        let page = session.pages[session.index]
+        return paper.readingSheetHeight(of: page.worksheet, isTitled: !page.title.isEmpty)
     }
 
     /// The room a sheet has on a canvas of that size.
@@ -93,6 +108,12 @@ private struct ContinuousPagesView: View {
             .frame(maxWidth: .infinity)
             .padding(WorksheetPagesView.canvasPadding)
         }
+        // The page at the top of the scroll is the page being read: the
+        // window is named after it, and it is the page that is printed.
+        .scrollPosition(id: Binding(
+            get: { session.selectedPage },
+            set: { if let page = $0 { session.selectedPage = page } }
+        ))
     }
 }
 
@@ -226,12 +247,15 @@ struct PageHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: max(15, 17 * layout.scale), weight: .semibold))
+            .font(.system(size: layout.headingFontSize * layout.scale, weight: .semibold))
             .foregroundStyle(WorksheetTheme.character.opacity(0.8))
+            // The heading is a box of the height the layout counts on, so
+            // that the rows under it start where the layout says they do.
+            .frame(height: layout.headingLineHeight * layout.scale, alignment: .leading)
             // The heading starts where the first square of the grid starts.
             .padding(.leading, layout.margin * layout.scale)
             .padding(.top, layout.margin * layout.scale)
-            .padding(.bottom, max(20, 22 * layout.scale))
+            .padding(.bottom, layout.headingGap * layout.scale)
     }
 }
 

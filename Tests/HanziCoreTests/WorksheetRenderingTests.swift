@@ -28,9 +28,9 @@ struct WorksheetRenderingTests {
         #expect(WorksheetFonts.characterFontName == "Kaiti SC")
     }
 
-    @Test("the pinyin is written in a handwriting face")
+    @Test("the pinyin is written in the rounded face of the system")
     func pinyinFace() {
-        #expect(WorksheetFonts.pinyinFontName == "Bradley Hand")
+        #expect(WorksheetFonts.pinyinFontName == "SFProRounded-Medium")
     }
 
     #if os(macOS)

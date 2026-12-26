@@ -90,9 +90,15 @@ struct ReadingUnitView: View {
                 )
                 .opacity(showsPinyin && !cell.pinyin.isEmpty ? 1 : 0)
         }
-        // The clause that ends with this character is set off from the one
-        // that follows it, the way the clauses of a line are read.
-        .padding(.trailing, cell.trailing.isEmpty ? 0 : layout.readingClauseSpacing)
+        // The unit is a box of a known size: the character, the punctuation
+        // written with it, and the room that sets the clause off from the one
+        // that follows it. The layout wraps the reading column with these
+        // sizes, so a sheet can be cut to fit the paper before it is drawn.
+        .frame(
+            width: layout.readingUnitWidth(trailing: cell.trailing),
+            height: layout.readingUnitHeight,
+            alignment: .topLeading
+        )
     }
 
     /// The colour of the pinyin: the tone colour when the reader has asked

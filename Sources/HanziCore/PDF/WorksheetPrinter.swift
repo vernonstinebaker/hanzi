@@ -22,7 +22,16 @@ public enum WorksheetPrinter {
         layout: WorksheetLayout = .standard,
         title: String? = nil
     ) throws -> PDFDocument {
-        let data = try WorksheetPDF.data(for: worksheet, layout: layout, title: title)
+        try document(for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)], layout: layout)
+    }
+
+    /// The sheets of a text as a document the print panel can print: a page
+    /// for every sheet.
+    public static func document(
+        for pages: [WorksheetPage],
+        layout: WorksheetLayout = .standard
+    ) throws -> PDFDocument {
+        let data = try WorksheetPDF.data(for: pages, layout: layout)
         guard let document = PDFDocument(data: data) else { throw WorksheetPDF.Failure.cannotWrite }
         return document
     }
@@ -63,7 +72,19 @@ public enum WorksheetPrinter {
         layout: WorksheetLayout = .standard,
         title: String? = nil
     ) throws -> NSPrintOperation {
-        let worksheetDocument = try document(for: worksheet, layout: layout, title: title)
+        try printOperation(
+            for: [WorksheetPage(id: 0, title: title ?? "", worksheet: worksheet)],
+            layout: layout
+        )
+    }
+
+    /// A print operation for the sheets of a text, with the system print
+    /// panel in front of it.
+    public static func printOperation(
+        for pages: [WorksheetPage],
+        layout: WorksheetLayout = .standard
+    ) throws -> NSPrintOperation {
+        let worksheetDocument = try document(for: pages, layout: layout)
         guard let operation = worksheetDocument.printOperation(
             for: printInfo(for: layout),
             scalingMode: .pageScaleNone,

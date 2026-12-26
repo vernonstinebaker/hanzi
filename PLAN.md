@@ -18,11 +18,12 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 19` (the Mac app the way a Mac app is)
-- Current objective: The app follows the conventions of macOS: one File menu, one View menu, ⌘,
-  opening Settings, the system Page Setup, a zoom, and documents a reader can bring in.
-- Next recommended action: Press ⌘, ⇧⌘P and ⌘= in the Mac app, and open a PDF and a Word document
-  from the toolbar.
+- Current phase: `Phase 20` (the app finished and published)
+- Current objective: audit the whole app against DELIVER, fix what the audit found, design and
+  generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
+  portfolio.
+- Next recommended action: the import error states, the camera permission on iOS, the tone
+  colours in the worksheet, the accessibility labels, and then the icon.
 
 ## Deliverables
 
@@ -38,6 +39,27 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Shared code stays in `HanziCore`; the two apps stay thin
 - The reference worksheet groups by 介音 and puts eight characters on a row
 - Tests bite: every behavioural rule gets a mutation check
+
+## Phase 20. The app finished and published
+
+Phase status: `[~]` in progress
+
+- [x] Preflight and audit; `PROGRESS.md`, `DECISIONS.md`, `ISSUES.md`
+- [x] A page is a sheet of paper however long the text is: the paginator cuts the rows to what
+      fits, counts the room a heading takes, and the PDF writes a page for every sheet
+- [x] Print and Share write the whole document
+- [x] The page being read is the page at the top of the scroll
+- [x] A text chosen from the library empties the field the reader types in
+- [x] The pinyin is written in the rounded face of the system, on the screen and in the PDF
+- [x] A line does not end with one character standing alone
+- [x] A debug-only harness drives the real window, its menu bar and its shortcuts
+- [ ] Import error states: no Chinese in a file, an encoding that is not UTF-8, a file that is
+      not text at all, and Word documents on iOS
+- [ ] The camera asks for permission, explains why, and says what to do when it is refused
+- [ ] Tone colours in the practice worksheet, accessibility labels, dead code removed
+- [ ] `DESIGN.md` and a custom app icon on both targets
+- [ ] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
+- [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio
 
 ## Phase 0. Repository scaffold
 

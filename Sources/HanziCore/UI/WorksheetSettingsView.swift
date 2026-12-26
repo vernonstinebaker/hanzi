@@ -114,10 +114,19 @@ private struct WorksheetSection: View {
                     .monospacedDigit()
             }
             LabeledContent("Rows on a page") {
-                Text("\(preview.rowsPerPage)")
+                Text("\(rowsOnAPage)")
                     .monospacedDigit()
             }
         }
+    }
+
+    /// How many rows fit on a page of the text being shown: a page that
+    /// carries a heading holds one row fewer.
+    private var rowsOnAPage: Int {
+        let isTitled = session.pages.indices.contains(session.index)
+            ? !session.pages[session.index].title.isEmpty
+            : false
+        return isTitled ? preview.rowsPerPageAfterHeading : preview.rowsPerPage
     }
 
     /// The layout the chosen size would make, before it is set.

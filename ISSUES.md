@@ -7,9 +7,9 @@ was checked. `Fixed` means a test bites on it and a mutation check proved the te
 
 | # | Where | Problem | State |
 | --- | --- | --- | --- |
-| 1 | `WorksheetSession.buildWorksheets` | A text longer than one sheet is drawn as one sheet that is taller than the paper, while the PDF splits it into several pages: screen and paper disagree. | open |
-| 2 | `WorksheetLayout.rowsPerPage`, `WorksheetPDF` | The screen keeps room for the page heading inside the printable area and the PDF writes the title in the margin, so the two fit a different number of rows on the first page. | open |
-| 3 | `WorksheetSession.pdfData`, `HanziMacApp.printWorksheet` | Print and Share write only the page being shown, not the document. | open |
+| 1 | `WorksheetSession.buildWorksheets` | A text longer than one sheet is drawn as one sheet that is taller than the paper, while the PDF splits it into several pages: screen and paper disagree. | **fixed** — `WorksheetPaginator` cuts a page into sheets and the PDF writes a page for every sheet |
+| 2 | `WorksheetLayout.rowsPerPage`, `WorksheetPDF` | The screen keeps room for the page heading inside the printable area and the PDF writes the title in the margin, so the two fit a different number of rows on the first page. | **fixed** — both count `rowsHeight(heading:)`, and the PDF writes the heading where the sheet carries it |
+| 3 | `WorksheetSession.pdfData`, `HanziMacApp.printWorksheet` | Print and Share write only the page being shown, not the document. | **fixed** — both write every sheet |
 | 4 | `WorksheetSession.importText`, `openPDF`, `openWord` | A file with no Chinese in it is accepted: the status says pages were read and the page is empty. | open |
 | 5 | `TextImporter.text(of:)` | A text file is decoded as UTF-8 only. A Chinese `.txt` in GB18030 or UTF-16 comes out as mojibake or nothing. | open |
 | 6 | `TextImporter.kind(of:)` | Any extension that is not known is read as plain text, so an RTF, an HTML file or a binary comes out as garbage. | open |
@@ -18,7 +18,12 @@ was checked. `Fixed` means a test bites on it and a mutation check proved the te
 | 9 | `WorksheetRowView` | Tone colours do nothing in the practice worksheet, so the setting is dead in that mode. | open |
 | 10 | `WorksheetCellView`, `ReadingUnitView` | No accessibility labels: a screen reader reads the character and the pinyin as two unrelated strings. | open |
 | 11 | `PageNavigator`, `WorksheetCellView.isPractice` | Dead code: `PageNavigator` is used only by its own tests, and `isPractice` changes nothing. | open |
-| 12 | `WorksheetFonts` | Characters fall back to the system face on iOS even where Kaiti SC is installed, and the pinyin face differs between the Mac (Bradley Hand) and the phone (rounded), although `AGENTS.md` settles on a rounded face. | open |
+| 12 | `WorksheetFonts` | Characters fall back to the system face on iOS even where Kaiti SC is installed, and the pinyin face differs between the Mac (Bradley Hand) and the phone (rounded), although `AGENTS.md` settles on a rounded face. | **fixed** — `Kaiti SC` is looked for on iOS too, and the pinyin is the rounded face of the system on both platforms, in the PDF as well |
+| 17 | `ContinuousPagesView` | In `Scroll` the page being read was the last page turned to, not the page at the top of the scroll: the window was named after a page the reader had scrolled past. | **fixed** — `scrollPosition` follows the scroll |
+| 18 | `MacTextInputView` | The toolbar field kept the text the reader had typed after a text was chosen from the library, so it showed text that was not the text on the page. | **fixed** — a chosen text empties the field, and the field writes through `type(_:)` |
+| 19 | `WorksheetLayout.readingRows(of:)` | A line could end with a single character on a row of its own. | **fixed** — the last two rows are balanced |
+| 20 | `WorksheetLayout.readingClauseSpacing` | A clause was set off by more room than a Chinese comma already leaves, which made the reading column look loose. | **fixed** — the room after a clause is 0.18 of a character |
+| 21 | both apps | No way to exercise the real app without a person at the keyboard: System Events is refused on this Mac and the screen cannot be captured. | **fixed** — a debug-only harness drives the window and draws it into a picture of its own |
 | 13 | `Sources/HanziMobile/Info.plist` | `UIRequiredDeviceCapabilities` asks for `armv7` on an arm64-only app. | open |
 | 14 | both `AppIcon.appiconset`s | No icon images at all: both apps ship with the default icon. | open |
 | 15 | `WorksheetPagesView` | No motion and therefore no Reduce Motion handling; the page turn is the system's. | open |

@@ -10,15 +10,17 @@ struct MacTextInputView: View {
     @Bindable var session: WorksheetSession
 
     var body: some View {
-        TextField("Type or paste Chinese…", text: $session.text)
-            .textFieldStyle(.plain)
-            .font(.system(size: 13))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 7))
-            .frame(width: 320)
-            .help("Type or paste the Chinese text to read")
-            .onChange(of: session.text) { _, _ in session.rebuild() }
+        TextField("Type or paste Chinese…", text: Binding(
+            get: { session.text },
+            set: { session.type($0) }
+        ))
+        .textFieldStyle(.plain)
+        .font(.system(size: 13))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 7))
+        .frame(width: 320)
+        .help("Type or paste the Chinese text to read")
     }
 }
 

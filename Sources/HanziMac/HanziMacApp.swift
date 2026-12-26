@@ -15,6 +15,15 @@ struct HanziMacApp: App {
                 isImporting: $isImporting,
                 printWorksheet: printWorksheet
             )
+            .task {
+                #if DEBUG
+                SnapshotHarness.runIfRequested(
+                    session: session,
+                    setShowingSettings: { isShowingSettings = $0 },
+                    setImporting: { isImporting = $0 }
+                )
+                #endif
+            }
         }
         .defaultSize(width: 1040, height: 760)
         .commands {
@@ -84,10 +93,12 @@ struct HanziMacApp: App {
     /// Prints the worksheet through the system print panel, where the PDF
     /// menu saves it as a PDF.
     private func printWorksheet() {
-        guard let worksheet = session.worksheet else { return }
+        guard !session.pages.isEmpty else { return }
         do {
+            // The whole text is printed, as it is in every other app: the
+            // page being read is not the only page of the document.
             try WorksheetPrinter
-                .printOperation(for: worksheet, layout: session.layout, title: session.pageTitle)
+                .printOperation(for: session.pages, layout: session.layout)
                 .run()
         } catch {
             session.status = "The worksheet could not be printed: \(error.localizedDescription)"
