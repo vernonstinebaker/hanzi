@@ -160,10 +160,20 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// The room a heading takes above the first row of a sheet, on the paper.
     public var headingHeight: CGFloat { margin + headingLineHeight + headingGap }
 
+    /// The room a sheet takes around its text when the text on it is read:
+    /// the margins of the sheet, and the heading it may carry.
+    ///
+    /// A heading is written below the margin of the sheet and takes the room
+    /// of that margin with it, so a sheet that carries a heading has one
+    /// margin at its top and not two.
+    public func readingSheetRoom(isTitled: Bool) -> CGFloat {
+        margin + (isTitled ? headingHeight : margin)
+    }
+
     /// The height a sheet takes on the paper when the text on it is read: the
     /// heading it may carry, the text, and the margins of the sheet.
     public func readingSheetHeight(of worksheet: Worksheet, isTitled: Bool) -> CGFloat {
-        margin + (isTitled ? headingHeight : 0) + readingHeight(of: worksheet) + margin
+        readingSheetRoom(isTitled: isTitled) + readingHeight(of: worksheet)
     }
     /// The width a punctuation mark takes after the cell of its character.
     public var punctuationWidth: CGFloat { characterFontSize * 0.5 }

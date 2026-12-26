@@ -1166,6 +1166,198 @@ struct WorksheetRenderingTests {
         #expect(ledger.frames(of: 2)[3]?.minY == -300)
     }
 
+    // MARK: - Where the sheets of the canvas are
+
+    @Test("the canvas is told how tall a sheet is, and the sheet is drawn exactly that tall")
+    func theSheetIsDrawnAsTallAsTheCanvasIsTold() throws {
+        // The canvas of a text to read is laid out from the heights of its
+        // sheets. A sheet whose height is measured can be measured one way
+        // while the canvas is estimating and another way when it is drawn:
+        // on the tablet the sheets of a text that had just been chosen were
+        // laid out over one another, and a text of 151 pages was shown from
+        // page 8.
+        for scale in [CGFloat(1), 0.62] {
+            for title in ["", "第1章"] {
+                for text in ["天下田鸟家小桥片", "天下田鸟家小桥片天下田鸟家小桥片天下田鸟家小桥片天下田鸟家小桥片"] {
+                let page = WorksheetPage(
+                    id: 0,
+                    title: title,
+                    worksheet: WorksheetBuilder().buildUngrouped(from: text)
+                )
+                let layout = WorksheetLayout.standard.drawn(at: scale)
+                let stack = WorksheetSheetStack(
+                    pages: [page],
+                    layout: layout,
+                    showsGrid: false,
+                    padding: 40
+                )
+                let height = stack.sheetHeight(of: page)
+
+                // The sheet draws itself as tall as the canvas was told it
+                // is: a sheet told a height it does not have is a sheet that
+                // runs over the rule under it, or a sheet with a hole of
+                // canvas under it.
+                let drawn = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay()))
+                #expect(abs(Double(drawn.height) / Double(drawn.scale) - height) <= 2)
+
+                // And the sheet that is given that height is not cut off.
+                let framed = render(
+                    WorksheetPageView(page: page, layout: layout, display: PageDisplay())
+                        .frame(height: height, alignment: .top)
+                )
+                let sheet = try #require(framed.paperBounds())
+                #expect(abs(sheet.height - height) <= 2)
+                }
+            }
+        }
+    }
+
+    @Test("the height of a sheet of reading text on the paper is the height it is drawn at")
+    func theHeightOfAReadingSheetIsTheHeightItIsDrawnAt() throws {
+        // A page of the app is cut to fit the paper before it is drawn, and
+        // the sheet that is drawn is as tall as the paper says it is.
+        let layout = WorksheetLayout.standard
+        let cells = WorksheetBuilder().buildUngrouped(from: "天下田鸟家小桥片天下田鸟家小桥片天下田鸟家小桥片").lines[0].cells
+        let rows = layout.readingRows(of: cells)
+        let worksheet = Worksheet(
+            groups: [],
+            lines: rows.enumerated().map { WorksheetLine(id: $0.offset, cells: $0.element) },
+            characters: [],
+            source: ""
+        )
+
+        for title in ["", "第1章"] {
+            let page = WorksheetPage(id: 0, title: title, worksheet: worksheet)
+            let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay()))
+            let sheet = try #require(bitmap.paperBounds())
+
+            let height = layout.readingSheetHeight(of: worksheet, isTitled: !title.isEmpty)
+            #expect(abs(sheet.height - height) <= 2)
+        }
+    }
+
+    @Test("a worksheet sheet is the whole sheet of paper, at any scale")
+    func aWorksheetSheetIsTheWholePaper() {
+        let page = WorksheetPage(
+            id: 0,
+            title: "第1章",
+            worksheet: WorksheetBuilder().buildUngrouped(from: "天下")
+        )
+
+        for scale in [CGFloat(1), 0.5] {
+            let layout = WorksheetLayout.standard.drawn(at: scale)
+            let stack = WorksheetSheetStack(
+                pages: [page],
+                layout: layout,
+                showsGrid: true,
+                padding: 40
+            )
+
+            #expect(stack.sheetHeight(of: page) == layout.paperSize.height * scale)
+        }
+    }
+
+    @Test("every sheet of the canvas is below the one before it, with the rule between them")
+    func everySheetIsBelowTheOneBeforeIt() {
+        let pages = [
+            WorksheetPage(id: 0, title: "第1章", worksheet: WorksheetBuilder().buildUngrouped(from: "天下田鸟")),
+            WorksheetPage(id: 1, title: "", worksheet: WorksheetBuilder().buildUngrouped(from: "家小桥片")),
+            WorksheetPage(id: 2, title: "", worksheet: WorksheetBuilder().buildUngrouped(from: "天"))
+        ]
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard.drawn(at: 0.7),
+            showsGrid: false,
+            padding: 40
+        )
+
+        #expect(stack.top(of: pages[0]) == 40)
+        for index in 1..<pages.count {
+            let before = pages[index - 1]
+            let underTheSheetBefore = stack.top(of: before) + stack.sheetHeight(of: before)
+            let underTheRule = underTheSheetBefore + WorksheetSheetStack.ruleHeight
+            // The sheet of the next page starts after the rule and the room
+            // above its own sheet.
+            #expect(stack.top(of: pages[index]) == underTheRule + stack.padding)
+        }
+        // The last sheet has the room of the canvas under it, and the canvas
+        // ends there.
+        #expect(stack.height == stack.top(of: pages[2]) + stack.sheetHeight(of: pages[2]) + 40)
+    }
+
+    @Test("a canvas scrolled to a page shows that page from its top")
+    func aCanvasScrolledToAPageShowsThatPage() {
+        let pages = readingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard.drawn(at: 0.7),
+            showsGrid: false,
+            padding: 40
+        )
+
+        let frames = stack.frames(scrolledTo: 1, viewportHeight: 300)
+
+        // The sheet of the page is at the top of the canvas, with the room
+        // that belongs to it above it.
+        #expect(frames[1]?.minY == stack.padding)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 300) == 1)
+        #expect(WorksheetPageTops.isShown(1, in: frames, room: 40, lastPage: pages.count - 1, viewportHeight: 300))
+    }
+
+    @Test("a canvas scrolled to the last page of the text shows the last page")
+    func aCanvasScrolledToTheLastPageShowsTheLastPage() throws {
+        let pages = readingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard.drawn(at: 0.7),
+            showsGrid: false,
+            padding: 40
+        )
+
+        let frames = stack.frames(scrolledTo: pages.count - 1, viewportHeight: 300)
+
+        // The canvas cannot put the last sheet at its top: it has scrolled as
+        // far as it can, and the last sheet is whole and in sight.
+        let last = try #require(frames[pages.count - 1])
+        #expect(last.minY > stack.padding)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 300) == pages.count - 1)
+        #expect(
+            WorksheetPageTops.isShown(
+                pages.count - 1,
+                in: frames,
+                room: 40,
+                lastPage: pages.count - 1,
+                viewportHeight: 300
+            )
+        )
+    }
+
+    @Test("a canvas scrolled to the first page of the text is at the top of the text")
+    func aCanvasScrolledToTheFirstPageIsAtTheTop() {
+        let pages = readingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard.drawn(at: 0.7),
+            showsGrid: false,
+            padding: 40
+        )
+
+        let frames = stack.frames(scrolledTo: 0, viewportHeight: 300)
+
+        #expect(frames[0]?.minY == 40)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 300) == 0)
+    }
+
+    /// Three pages to read of different heights: one with a heading, one
+    /// without, and a last page that is short.
+    private var readingPages: [WorksheetPage] {
+        [
+            WorksheetPage(id: 0, title: "第1章", worksheet: WorksheetBuilder().buildUngrouped(from: "天下田鸟")),
+            WorksheetPage(id: 1, title: "", worksheet: WorksheetBuilder().buildUngrouped(from: "家小桥片")),
+            WorksheetPage(id: 2, title: "", worksheet: WorksheetBuilder().buildUngrouped(from: "天"))
+        ]
+    }
+
     // MARK: - Helpers
 
     /// The contrast of one colour against another, as WCAG counts it.

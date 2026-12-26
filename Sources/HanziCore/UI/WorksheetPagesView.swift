@@ -298,6 +298,12 @@ private struct ContinuousPagesView: View {
             Color.clear.frame(height: padding)
 
             WorksheetPageView(page: page, layout: layout, display: display)
+                // The canvas is told how tall the sheet is instead of
+                // measuring it: a sheet that is measured is measured one way
+                // while the canvas is estimating and another way when it is
+                // drawn, and the sheets of a text to read were laid out over
+                // one another.
+                .frame(height: stack.sheetHeight(of: page), alignment: .top)
                 // Where the sheet is, and when it is gone: the frames of a
                 // canvas are the frames of the sheets that are laid out now.
                 .onGeometryChange(for: CGRect.self) { proxy in
@@ -315,11 +321,21 @@ private struct ContinuousPagesView: View {
                 Rectangle()
                     .fill(Color.secondary.opacity(0.18))
                     .frame(width: 160, height: 1)
-                    .padding(.vertical, 22)
+                    .padding(.vertical, (WorksheetSheetStack.ruleHeight - 1) / 2)
             } else {
                 Color.clear.frame(height: padding)
             }
         }
+    }
+
+    /// Where the sheets of the canvas are, and how tall each of them is.
+    private var stack: WorksheetSheetStack {
+        WorksheetSheetStack(
+            pages: session.pages,
+            layout: layout,
+            showsGrid: display.showsGrid,
+            padding: padding
+        )
     }
 
     /// How wide the sheet is drawn.
@@ -526,6 +542,112 @@ public final class WorksheetCanvasLedger {
     public func gone(_ page: Int, of canvas: Int) {
         guard sheets[page]?.canvas == canvas else { return }
         sheets[page] = nil
+    }
+}
+
+/// Where the sheets of the canvas are, and how tall each of them is.
+///
+/// The sheets of a canvas are built as they come into view, so the canvas
+/// has to know how tall a sheet it has not built is before it builds it. A
+/// height that is measured is measured one way while the canvas is
+/// estimating and another way when the sheet is drawn, and the sheets of a
+/// text to read were laid out over one another on the tablet: a text of
+/// 151 pages was shown from page 8, and a message at the end of the text
+/// took the reader from page 151 to page 147. The height of a sheet is
+/// known from the layout, so the canvas is told it and does not measure it.
+public struct WorksheetSheetStack: Sendable, Equatable {
+    /// The pages of the text.
+    public let pages: [WorksheetPage]
+    /// The layout the pages are drawn at.
+    public let layout: WorksheetLayout
+    /// Whether the pages are worksheets of squares.
+    public let showsGrid: Bool
+    /// The room between a sheet and the edge of the canvas.
+    public let padding: CGFloat
+
+    public init(
+        pages: [WorksheetPage],
+        layout: WorksheetLayout,
+        showsGrid: Bool,
+        padding: CGFloat
+    ) {
+        self.pages = pages
+        self.layout = layout
+        self.showsGrid = showsGrid
+        self.padding = padding
+    }
+
+    /// The height of the rule between two sheets: the rule itself, and the
+    /// room above and below it.
+    public static let ruleHeight: CGFloat = 45
+
+    /// How tall a sheet is drawn.
+    ///
+    /// A worksheet is the whole sheet of paper. A page to read is only as
+    /// tall as the text on it, which the layout knows without drawing it.
+    ///
+    /// The room of the sheet and the heading are sizes of the paper, and are
+    /// scaled. The text is not: it is drawn in a face, and the height of a
+    /// line of that face at a size is not the height of it at another size
+    /// multiplied by the scale. A sheet told its height from the paper alone
+    /// was a few points taller than the sheet that was drawn.
+    public func sheetHeight(of page: WorksheetPage) -> CGFloat {
+        guard !showsGrid else { return layout.paperSize.height * layout.scale }
+        let paper = layout.onPaper
+        let room = paper.readingSheetRoom(isTitled: !page.title.isEmpty) * layout.scale
+        let rows = page.worksheet.lines.reduce(0) { $0 + paper.readingRows(of: $1.cells).count }
+        guard rows > 0 else { return room }
+        return room
+            + CGFloat(rows) * layout.readingUnitHeight
+            + CGFloat(rows - 1) * layout.readingLineSpacing
+    }
+
+    /// How tall the place of a page on the canvas is: the room above its
+    /// sheet, the sheet, and the rule under it. The last page has the room
+    /// of the canvas under it instead of a rule.
+    public func cellHeight(of page: WorksheetPage) -> CGFloat {
+        let isLast = page.id == pages.last?.id
+        return padding + sheetHeight(of: page) + (isLast ? padding : Self.ruleHeight)
+    }
+
+    /// Where the sheet of a page starts, from the top of the text.
+    public func top(of page: WorksheetPage) -> CGFloat {
+        var y: CGFloat = 0
+        for other in pages where other.id < page.id {
+            y += cellHeight(of: other)
+        }
+        return y + padding
+    }
+
+    /// How tall the whole text is on the canvas.
+    public var height: CGFloat {
+        pages.reduce(0) { $0 + cellHeight(of: $1) }
+    }
+
+    /// Where the sheets of the canvas are, in the space of the canvas, when
+    /// the canvas has been scrolled to a page.
+    ///
+    /// The canvas is scrolled until the sheet of the page is at its top, as
+    /// far as it can scroll: the last sheet of a text cannot be put at the
+    /// top of a canvas that has no text under it.
+    ///
+    /// - Parameters:
+    ///   - page: the page the canvas was scrolled to.
+    ///   - viewportHeight: how tall the canvas is.
+    public func frames(scrolledTo page: Int, viewportHeight: CGFloat) -> [Int: CGRect] {
+        guard let target = pages.first(where: { $0.id == page }) ?? pages.first else { return [:] }
+        let most = max(0, height - viewportHeight)
+        let offset = min(max(0, top(of: target) - padding), most)
+        var frames: [Int: CGRect] = [:]
+        for other in pages {
+            frames[other.id] = CGRect(
+                x: 0,
+                y: top(of: other) - offset,
+                width: layout.paperSize.width * layout.scale,
+                height: sheetHeight(of: other)
+            )
+        }
+        return frames
     }
 }
 
