@@ -142,6 +142,28 @@ picture taken of it was the picture before. Started directly, the same app is ac
 step lands. This is a property of how the app was started, not of the app: on this Mac, started
 the same way from a session of the user, it is active.
 
+## What the app says about text that was typed
+
+A file with no Chinese in it is refused with a message, and a picture with no Chinese is refused
+with a message, but text typed into the field with no Chinese in it used to leave an empty page
+and say nothing. The empty page says "No text yet", which is not true of a reader who has just
+typed something. `rebuild()` now says what was typed: nothing for an empty field, "No Chinese
+characters were found in what you typed." when there is no Chinese in it, and nothing
+otherwise. The last part matters as much as the first: the news of a file that was opened earlier
+used to stay in the status while the reader typed something else.
+
+The message is shown as soon as the first character without Chinese is typed, rather than when
+the reader leaves the field. That is deliberate: the reader is told at once why nothing is drawn,
+and the message goes as soon as there is Chinese to draw.
+
+## The camera prompt and the phone rounds
+
+On the Simulator the camera button raises the system permission prompt, and nobody can answer it
+from a script. A prompt that is left unanswered stays on screen after the app is reinstalled on
+the same booted device, so the run after a run that ended on the camera step has that prompt over
+every picture it takes. Each phone round therefore starts on a device that has been shut down and
+booted again, and the camera step comes last in every script.
+
 `swift test` hung when its tests ran in parallel, on the Air and then on this Mac as well:
 several Vision readings at once left one of them waiting for an engine that never came back.
 The same tests pass one at a time, and they pass in parallel when only one test reads a picture

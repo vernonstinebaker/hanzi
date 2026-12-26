@@ -113,7 +113,13 @@ public final class WorksheetSession {
         index = 0
         annotatePages()
         buildWorksheets(keepingPlace: false)
-        if worksheet?.isEmpty == true { status = "" }
+        // What the reader typed is what the status speaks of. A text with no
+        // Chinese in it is said so, rather than leaving an empty page with
+        // nothing to explain it, and the news of a file that was opened
+        // earlier does not stay on while something else is typed.
+        status = text.isEmpty || text.contains(where: \.isChinese)
+            ? ""
+            : "No Chinese characters were found in what you typed."
     }
 
     /// Lays the pages out again, with the settings the reader has chosen.

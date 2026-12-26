@@ -355,6 +355,51 @@ struct WorksheetSessionTests {
         #expect(session.status == "Read 4 characters from the picture.")
     }
 
+    // MARK: - What the app says about what was typed
+
+    @Test("typed text with no Chinese in it says so")
+    func typedTextWithNoChineseSaysSo() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        session.type("Hello, world! 🙂 。，！")
+
+        #expect(session.status == "No Chinese characters were found in what you typed.")
+    }
+
+    @Test("an empty field says nothing")
+    func anEmptyFieldSaysNothing() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        session.type("")
+
+        #expect(session.status == "")
+    }
+
+    @Test("the message goes when Chinese is typed")
+    func theMessageGoesWhenChineseIsTyped() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.type("Hello")
+        #expect(session.status == "No Chinese characters were found in what you typed.")
+
+        session.type("Hello 天下")
+        #expect(session.status == "")
+    }
+
+    @Test("the news of a file does not stay while something else is typed")
+    func theNewsOfAFileDoesNotStay() async throws {
+        let url = try write(Data("天下田鸟".utf8), as: "txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let session = WorksheetSession(text: "", store: makeStore())
+        await session.open(file: url)
+        #expect(session.status.hasPrefix("Read "))
+
+        session.type("天下田鸟家小桥片")
+
+        #expect(session.status == "")
+    }
+
     #if os(macOS)
     @Test("a Word document is opened and the Chinese in it read")
     func aWordDocumentIsOpened() async throws {

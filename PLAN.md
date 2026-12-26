@@ -22,7 +22,8 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 - Current objective: audit the whole app against DELIVER, fix what the audit found, design and
   generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
   portfolio.
-- Next recommended action: the phone and tablet half of round 1, then rounds 2 to 5.
+- Next recommended action: take the phone break-it set again on a freshly booted Simulator,
+  commit the round 1 phone and tablet pictures, then rounds 2 to 5.
 
 ## Deliverables
 
@@ -61,7 +62,9 @@ Phase status: `[~]` in progress
 - [x] `DESIGN.md` and a custom app icon on both targets
 - [~] Five rounds of tests in the real apps, with screenshots in `docs/screenshots/`
       - [x] Round 1, Mac: the screens, the break-it cases and persistence, run on the MacBook Air
-      - [ ] Round 1, phone and tablet
+      - [~] Round 1, phone and tablet: the screens and states are captured on the Air; the
+            break-it set is being taken again, because the camera prompt of the run before was on
+            screen for the whole of it
       - [ ] Rounds 2 to 5, until a round finds nothing embarrassing
       - [ ] Two reviews with fresh eyes, and what they find fixed
 - [ ] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio

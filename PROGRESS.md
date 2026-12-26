@@ -45,7 +45,8 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Mac, break-it | 15 pictures: empty text, English and emoji, punctuation only, a file with no Chinese, an empty file, a file that is not a picture, a PDF that cannot be read, GB18030, UTF-16, a text of 134 pages, a page beyond the end, a tiny window, a huge window, and rapid switching. No crash; 91.6% of one core and 256 MB at most |
 | Mac, persistence | The settings of one launch were the settings of the next (Letter, 48 pt, practice worksheet, pinyin, tone colours, turn pages) |
 | Found | The status after reading a file says "Read 1 pages", and after a picture with one character "Read 1 characters" (issue 25) |
-| Not yet done | The phone and the tablet half of round 1 |
+| Phone and tablet | Run on the Air on the iPhone 17 Pro Max and the iPad Pro 13-inch (M5), both on iOS 26.5: 13 pictures of the phone screens and states, 16 of the break-it cases and 8 of the tablet. The break-it set was spoiled by the camera permission prompt that the first run left on screen, and is being taken again |
+| Found | Text typed with no Chinese in it says nothing, and the news of a file stays on while something else is typed (issue 28) |
 ## The worksheet settings that were dead, and the icon (26 December 2026)
 
 | Step | Result |
