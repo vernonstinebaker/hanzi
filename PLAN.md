@@ -148,7 +148,7 @@ Phase status: `[~]` in progress
       suites
 - [x] Round 14 on the Air: Mac, phone and tablet, with app-level mutations (8 of 8 caught)
 - [x] `ISSUES.md`, `PROGRESS.md`, `DECISIONS.md` and `AGENTS.md` written; the pictures copied
-- [ ] Pushed, the mirror verified, the portfolio updated
+- [x] Pushed, the mirror verified, the portfolio updated
 
 ## Phase 0. Repository scaffold
 
