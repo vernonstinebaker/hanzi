@@ -22,8 +22,9 @@ printed on.
   squares to fill in.
 - **A page setup.** A4, Letter, A5, or Legal; the grid is fitted to the paper, the lines of the
   grid can be hidden, and the size of the characters can be changed — the rows follow it.
-- **A page is a sheet of paper.** A worksheet page is the whole sheet it will be printed on; a page
-  to read is only as tall as the text on it. Either way it floats on a canvas with room around it,
+- **A page is a sheet of paper.** Every page is the whole sheet it will be printed on: the text sits
+  at the top and the room under it is paper, so a page reads like a page of a notebook. A worksheet
+  page is the same sheet with squares on it. Either way it floats on a canvas with room around it,
   a page that is turned to is fitted to the window, and View ▸ Zoom In, Zoom Out, Actual Size and
   Zoom to Fit set the size by hand. The window is named after the text and the page — 道德经 · 第1章.
 - **On-device OCR.** A photo of a Chinese page is read with Apple's Vision framework in

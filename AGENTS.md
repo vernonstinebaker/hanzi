@@ -72,18 +72,19 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   warm `#FAF8F5`; the lines of the grid are the quiet green `#CCE0CC`; the PDF that is printed stays
   white. The pinyin of the reading column is black at 55%, so the character is what the eye lands on.
   No margin labels: no medial, no 介音.
-- **The page is a sheet:** a page is drawn as wide as the paper it will be printed on, with rounded
-  corners and a soft shadow, on a canvas that leaves room around it: 40 pt in a window 600 pt wide
-  or wider, and 16 pt in a narrower one (`WorksheetPagesView.canvasPadding`,
+- **The page is a sheet:** a page is drawn as wide and as tall as the paper it will be printed on,
+  with rounded corners and a soft shadow, on a canvas that leaves room around it: 40 pt in a window
+  600 pt wide or wider, and 16 pt in a narrower one (`WorksheetPagesView.canvasPadding`,
   `WorksheetPagesView.narrowCanvasPadding`).
-  A worksheet page is the whole sheet, because the sheet is what is printed; a page to read is only
-  as tall as the text on it, so a short text is not a few characters on a blank page. In `Turn pages`
-  the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is fitted to the
-  width and the pages run down one scroll.
-- **How large a page is drawn:** `WorksheetFitting.scale(layout:room:canvas:sheetHeight:showsGrid:fitsHeight:typeScale:)`
-  is the one place that decides it. A page is fitted to the window; a page to read is then drawn
-  larger until the pinyin under each character is 11 pt, as far as the edges of the canvas allow
-  (a worksheet is fitted whole, because its squares are written in); and the page is drawn larger
+  Every page is the whole sheet, read or written: the text sits at the top of the sheet and the
+  room under it is paper, so a page looks like a page of a notebook and not like a strip of text.
+  In `Turn pages` the sheet is fitted to the window, so the whole of it is seen; in `Scroll` it is
+  fitted to the width and the pages run down one scroll.
+- **How large a page is drawn:** `WorksheetFitting.scale(layout:room:canvas:showsGrid:fitsHeight:typeScale:)`
+  is the one place that decides it. A page is fitted to the window; in `Scroll` a page to read is
+  then drawn larger until the pinyin under each character is 11 pt, as far as the edges of the
+  canvas allow (a worksheet is fitted whole, because its squares are written in, and so is a page
+  that is turned to, because one page at a time is the whole sheet); and the page is drawn larger
   again for the reader's text size (`WorksheetTypeScale.multiplier(for:)`). None of this touches
   `WorksheetLayout.onPaper`: what comes out of the printer is the paper. A zoom the reader chose
   (`settings.zoom`) replaces all of it.

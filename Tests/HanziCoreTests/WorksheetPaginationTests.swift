@@ -124,7 +124,7 @@ struct WorksheetPaginationTests {
         let layout = session.layout
 
         for page in session.pages {
-            let height = layout.readingSheetHeight(of: page.worksheet, isTitled: !page.title.isEmpty)
+            let height = layout.readingSheetRoom(isTitled: !page.title.isEmpty) + layout.readingHeight(of: page.worksheet)
             #expect(height <= layout.paperSize.height)
         }
     }
@@ -140,7 +140,7 @@ struct WorksheetPaginationTests {
 
         #expect(session.pages.count > 1)
         for page in session.pages {
-            let height = layout.readingSheetHeight(of: page.worksheet, isTitled: !page.title.isEmpty)
+            let height = layout.readingSheetRoom(isTitled: !page.title.isEmpty) + layout.readingHeight(of: page.worksheet)
             #expect(height <= layout.paperSize.height)
         }
     }

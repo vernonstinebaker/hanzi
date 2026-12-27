@@ -70,7 +70,6 @@ public struct WorksheetPagesView: View {
             layout: session.layout,
             room: room(in: size),
             canvas: size,
-            sheetHeight: sheetHeight,
             showsGrid: session.settings.showsGrid,
             fitsHeight: session.navigation == .paged,
             typeScale: WorksheetTypeScale.multiplier(for: typeSize)
@@ -103,27 +102,12 @@ public struct WorksheetPagesView: View {
                     layout: layout,
                     display: display,
                     room: room(in: size),
-                    padding: padding(for: size),
-                    sheetHeight: sheetHeight
+                    padding: padding(for: size)
                 )
             }
         } else {
             WorksheetEmptyView(state: WorksheetEmptyState(text: session.text))
         }
-    }
-
-    /// The height of the sheet being shown, on the paper.
-    ///
-    /// A worksheet is the whole sheet it is printed on; a page to read is
-    /// only as tall as the text on it, and is fitted to the window as it is.
-    private var sheetHeight: CGFloat {
-        let paper = session.layout.onPaper
-        guard !session.settings.showsGrid,
-              session.pages.indices.contains(session.index) else {
-            return paper.paperSize.height
-        }
-        let page = session.pages[session.index]
-        return paper.readingSheetHeight(of: page.worksheet, isTitled: !page.title.isEmpty)
     }
 
     /// The room a sheet has on a canvas of that size.
@@ -356,7 +340,6 @@ private struct ContinuousPagesView: View {
         WorksheetSheetStack(
             pages: session.pages,
             layout: layout,
-            showsGrid: display.showsGrid,
             padding: padding
         )
     }
@@ -587,8 +570,6 @@ public struct WorksheetSheetStack: Sendable, Equatable {
     public let pages: [WorksheetPage]
     /// The layout the pages are drawn at.
     public let layout: WorksheetLayout
-    /// Whether the pages are worksheets of squares.
-    public let showsGrid: Bool
     /// The room between a sheet and the edge of the canvas.
     public let padding: CGFloat
 
@@ -604,12 +585,10 @@ public struct WorksheetSheetStack: Sendable, Equatable {
     public init(
         pages: [WorksheetPage],
         layout: WorksheetLayout,
-        showsGrid: Bool,
         padding: CGFloat
     ) {
         self.pages = pages
         self.layout = layout
-        self.showsGrid = showsGrid
         self.padding = padding
 
         var heights: [Int: CGFloat] = [:]
@@ -618,7 +597,8 @@ public struct WorksheetSheetStack: Sendable, Equatable {
         var y: CGFloat = 0
         let last = pages.last?.id
         for page in pages {
-            let height = Self.height(of: page, layout: layout, showsGrid: showsGrid)
+            // Every sheet is the whole sheet of paper, read or written.
+            let height = layout.paperSize.height * layout.scale
             let cell = padding + height + (page.id == last ? padding : Self.ruleHeight)
             heights[page.id] = height
             tops[page.id] = y + padding
@@ -634,33 +614,6 @@ public struct WorksheetSheetStack: Sendable, Equatable {
     /// The height of the rule between two sheets: the rule itself, and the
     /// room above and below it.
     public static let ruleHeight: CGFloat = 45
-
-    /// How tall a sheet is drawn.
-    ///
-    /// A worksheet is the whole sheet of paper. A page to read is only as
-    /// tall as the text on it, which the layout knows without drawing it.
-    ///
-    /// The room of the sheet and the heading are sizes of the paper, and are
-    /// scaled. The text is not: it is drawn in a face, and the height of a
-    /// line of that face at a size is not the height of it at another size
-    /// multiplied by the scale. A sheet told its height from the paper alone
-    /// was a few points taller than the sheet that was drawn.
-    private static func height(
-        of page: WorksheetPage,
-        layout: WorksheetLayout,
-        showsGrid: Bool
-    ) -> CGFloat {
-        guard !showsGrid else { return layout.paperSize.height * layout.scale }
-        let paper = layout.onPaper
-        let room = paper.readingSheetRoom(isTitled: !page.title.isEmpty) * layout.scale
-        let rows = page.worksheet.lines.reduce(0) { count, line in
-            count + paper.readingRows(of: line.cells).count
-        }
-        guard rows > 0 else { return room }
-        return room
-            + CGFloat(rows) * layout.readingUnitHeight
-            + CGFloat(rows - 1) * layout.readingLineSpacing
-    }
 
     /// How tall a sheet is drawn.
     public func sheetHeight(of page: WorksheetPage) -> CGFloat {
@@ -747,16 +700,9 @@ private struct PagedPagesView: View {
     let room: CGSize
     /// The room between the sheet and the edge of the canvas.
     let padding: CGFloat
-    /// How tall the sheet is on the paper.
-    let sheetHeight: CGFloat
 
     /// The sheet as it is drawn, in the room it is drawn in.
-    private var sheet: CGSize {
-        CGSize(
-            width: layout.paperSize.width * layout.scale,
-            height: sheetHeight * layout.scale
-        )
-    }
+    private var sheet: CGSize { WorksheetPanning.sheet(of: layout) }
 
     #if canImport(UIKit)
     var body: some View {
@@ -900,11 +846,11 @@ struct WorksheetPageView: View {
         text
             // The text starts at the margin of the sheet, however short it is.
             .frame(width: layout.paperSize.width * layout.scale, alignment: .topLeading)
-            // A worksheet is written on the whole sheet, however short the
-            // text is. A page to read is only as tall as the text on it, so
-            // that a short text is not a few characters on a blank page.
+            // Every page is the whole sheet of paper, however short the text
+            // on it is: a page is a sheet of paper, like a page of a
+            // notebook, and the room under the text is paper.
             .frame(
-                minHeight: display.showsGrid ? layout.paperSize.height * layout.scale : 0,
+                minHeight: layout.paperSize.height * layout.scale,
                 alignment: .topLeading
             )
             .clipShape(sheet)
@@ -985,9 +931,30 @@ struct PageHeading: View {
 /// A page zoomed bigger than the window cannot be seen whole: it is moved
 /// around in a scroll of its own, and the edges of it are not cut off.
 public struct WorksheetPanning {
+    /// The sheet of a layout, as it is drawn: the whole paper at the scale
+    /// the page is drawn at.
+    ///
+    /// Every page is a whole sheet of paper, so the sheet is the paper and
+    /// not the text on it.
+    public static func sheet(of layout: WorksheetLayout) -> CGSize {
+        CGSize(
+            width: layout.paperSize.width * layout.scale,
+            height: layout.paperSize.height * layout.scale
+        )
+    }
+
+    /// The most a sheet may be larger than its room and still be taken to
+    /// fit in it.
+    ///
+    /// A page fitted to its room is drawn at a scale worked out by dividing
+    /// one size by the other, and multiplying back can leave the sheet a hair
+    /// larger than the room. A page that is panned is a page the reader
+    /// cannot turn with a swipe, so a hair does not count.
+    public static let rounding: CGFloat = 0.5
+
     /// Whether the sheet is wider or taller than the room it is drawn in.
     public static func isNeeded(sheet: CGSize, in room: CGSize) -> Bool {
-        sheet.width > room.width || sheet.height > room.height
+        sheet.width > room.width + rounding || sheet.height > room.height + rounding
     }
 }
 
@@ -1026,10 +993,12 @@ public enum WorksheetTypeScale {
 /// How large a page is drawn when the reader has chosen no zoom.
 ///
 /// A page is fitted to the window, so that the whole of it is seen. A page
-/// of reading text is then raised until its pinyin can be read: on a phone
-/// the whole page fits at a size that makes the pinyin under each character
-/// a little under 9 pt, which is too small to be the point of the app. The
-/// sheet may reach the edges of the canvas to get there, and no further.
+/// of reading text that scrolls is then raised until its pinyin can be read:
+/// on a phone the page fits at a size that makes the pinyin under each
+/// character a little under 9 pt, which is too small to be the point of the
+/// app. The sheet may reach the edges of the canvas to get there, and no
+/// further. A page that is turned to is not raised: one page at a time is the
+/// whole sheet, and the reader zooms when they want it larger.
 public enum WorksheetFitting {
     /// The least the pinyin of the reading column is drawn at on a screen.
     public static let smallestReadingPinyin: CGFloat = 11
@@ -1040,7 +1009,6 @@ public enum WorksheetFitting {
     ///   - layout: the layout of the page on the paper.
     ///   - room: the room the sheet has on the canvas.
     ///   - canvas: the canvas itself, which the sheet may reach the edges of.
-    ///   - sheetHeight: how tall the sheet is on the paper.
     ///   - showsGrid: whether the page is a worksheet of squares. A
     ///     worksheet is fitted whole: its squares are written in.
     ///   - fitsHeight: whether the sheet is fitted to the height of the
@@ -1050,20 +1018,24 @@ public enum WorksheetFitting {
         layout: WorksheetLayout,
         room: CGSize,
         canvas: CGSize,
-        sheetHeight: CGFloat,
         showsGrid: Bool,
         fitsHeight: Bool,
         typeScale: CGFloat
     ) -> CGFloat {
         let fitted = fitsHeight
-            ? layout.scaled(toFit: room, contentHeight: sheetHeight).scale
+            ? layout.scaled(toFit: room).scale
             : layout.scaled(toFit: room.width).scale
 
         var scale = fitted
         if !showsGrid {
-            let legible = Self.smallestReadingPinyin / layout.onPaper.readingPinyinFontSize
-            let canvasAllows = min(1, canvas.width / layout.paperSize.width)
-            scale = max(fitted, min(legible, canvasAllows))
+            // A page that scrolls is drawn larger than it fits, so that the
+            // pinyin under each character can be read. A page that is turned
+            // to is seen whole.
+            if !fitsHeight {
+                let legible = Self.smallestReadingPinyin / layout.onPaper.readingPinyinFontSize
+                let canvasAllows = min(1, canvas.width / layout.paperSize.width)
+                scale = max(fitted, min(legible, canvasAllows))
+            }
             // A page to read is drawn larger for a reader who has asked the
             // system for larger text. A worksheet is not: its squares are
             // written in, and the whole sheet is seen.

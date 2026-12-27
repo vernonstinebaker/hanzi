@@ -580,3 +580,24 @@ without being asked. The states the app reported are written down in `PROGRESS.m
 The build that was installed is a Debug build signed for development, made from the working tree
 at `cf51018` with the team in `Config/Local.xcconfig`, which is not committed. Nothing about
 signing changed in the repository.
+
+## Every page is a whole sheet of paper (27 December 2026)
+
+Vernon asked for it: pages that are only as long as their text look like strips, and he wants
+pages the size of the paper, with the room under the text left as paper — a notebook rather than
+a scroll of text. That revises the rule this run had settled, "a page to read is only as tall as
+the text on it". The old rule answered a real worry, that a short text should not be a few
+characters on a blank page; the new rule answers it another way. A page is a page, and its size
+is the size of the paper.
+
+What changed: `WorksheetPageView` gives every sheet the height of the paper, the stack of the
+canvas (`WorksheetSheetStack`) gives every page a place of that height, and the fitting is no
+longer told how tall a sheet is, because there is one height now. In `Turn pages` a page to read
+is fitted whole, like a worksheet: it used to be drawn larger than the window to keep the pinyin
+at 11 pt, and with a whole sheet that would make every page need panning and would take the
+page-turn swipe away on the phone. In `Scroll` the pinyin is still raised to 11 pt as far as the
+canvas allows.
+
+What did not change: the paginator. The text of a sheet is still cut to the room the paper has
+for it, so a text has the same pages as before and the text still ends above the bottom margin of
+the sheet.

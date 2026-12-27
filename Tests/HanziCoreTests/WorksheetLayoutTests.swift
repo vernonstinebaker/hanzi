@@ -98,4 +98,18 @@ struct WorksheetLayoutTests {
         #expect(actual.paperSize.width * actual.scale == 612)
         #expect(layout.fitted(toWidth: 300, zoom: nil).scale == layout.scaled(toFit: 300).scale)
     }
+
+    @Test("a sheet is drawn as large as the window allows")
+    func aSheetIsDrawnAsLargeAsTheWindowAllows() {
+        let layout = WorksheetLayout(paperSize: .a4)
+
+        // The window is narrower than the paper is tall: the width is what
+        // holds the page back.
+        let narrow = layout.scaled(toFit: CGSize(width: 400, height: 3000))
+        #expect(abs(narrow.scale - 400 / layout.paperSize.width) < 0.0001)
+
+        // The window is shorter than the paper is wide: the height holds it.
+        let short = layout.scaled(toFit: CGSize(width: 4000, height: 300))
+        #expect(abs(short.scale - 300 / layout.paperSize.height) < 0.0001)
+    }
 }

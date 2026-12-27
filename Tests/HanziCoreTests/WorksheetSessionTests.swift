@@ -877,9 +877,8 @@ struct WorksheetSessionTests {
         session.go(to: 10)
         let before = session.scrollRequest
 
-        // A worksheet is the whole sheet it is printed on, and a page to
-        // read is only as tall as the text on it: the sheets are cut
-        // another way, and the same place in the scroll is another page.
+        // The text of a page is cut another way when it is shown as a
+        // worksheet, so the same place in the scroll is another page.
         session.settings.showsGrid.toggle()
 
         #expect(session.scrollRequest == before + 1)

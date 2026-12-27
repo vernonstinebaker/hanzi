@@ -170,11 +170,6 @@ public struct WorksheetLayout: Sendable, Equatable {
         margin + (isTitled ? headingHeight : margin)
     }
 
-    /// The height a sheet takes on the paper when the text on it is read: the
-    /// heading it may carry, the text, and the margins of the sheet.
-    public func readingSheetHeight(of worksheet: Worksheet, isTitled: Bool) -> CGFloat {
-        readingSheetRoom(isTitled: isTitled) + readingHeight(of: worksheet)
-    }
     /// The width a punctuation mark takes after the cell of its character.
     public var punctuationWidth: CGFloat { characterFontSize * 0.5 }
 
@@ -227,13 +222,7 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// `1` is the page as it comes out of the printer, and a zoom is never
     /// held back by the size of the window: the page scrolls instead.
     public func fitted(to room: CGSize, zoom: CGFloat?) -> WorksheetLayout {
-        fitted(to: room, contentHeight: paperSize.height, zoom: zoom)
-    }
-
-    /// The layout as it is drawn in a room, when the sheet is only as tall as
-    /// what is written on it.
-    public func fitted(to room: CGSize, contentHeight: CGFloat, zoom: CGFloat?) -> WorksheetLayout {
-        guard let zoom else { return scaled(toFit: room, contentHeight: contentHeight) }
+        guard let zoom else { return scaled(toFit: room) }
         var layout = self
         layout.scale = zoom
         return layout
@@ -266,22 +255,12 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// The sheet keeps the shape of the paper, so a page that is turned to
     /// is seen whole, with the canvas around it.
     public func scaled(toFit size: CGSize) -> WorksheetLayout {
-        scaled(toFit: size, contentHeight: paperSize.height)
-    }
-
-    /// The layout drawn to fit a size on the screen, when the sheet is only
-    /// as tall as what is written on it.
-    ///
-    /// A page to read is shorter than the paper, so it is fitted to the
-    /// height it really has: a short text is drawn as large as the window
-    /// allows instead of as small as a whole sheet would be.
-    public func scaled(toFit size: CGSize, contentHeight: CGFloat) -> WorksheetLayout {
         var layout = self
         layout.scale = min(
             1,
             max(
                 Self.smallestScale,
-                min(size.width / paperSize.width, size.height / max(1, contentHeight))
+                min(size.width / paperSize.width, size.height / paperSize.height)
             )
         )
         return layout

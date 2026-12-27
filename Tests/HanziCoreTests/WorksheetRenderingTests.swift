@@ -210,8 +210,8 @@ struct WorksheetRenderingTests {
         #expect(sheet.height >= layout.paperSize.height - 3)
     }
 
-    @Test("a page to read is only as tall as the text on it")
-    func aReadingPageIsAsTallAsItsText() throws {
+    @Test("a page to read is a whole sheet of paper")
+    func aReadingPageIsAWholeSheetOfPaper() throws {
         let page = WorksheetPage(
             id: 0,
             title: "",
@@ -222,11 +222,22 @@ struct WorksheetRenderingTests {
 
         let sheet = try #require(bitmap.paperBounds())
 
-        // The page is as wide as the paper it would be printed on, and no
-        // taller than the text: a short text is not a few characters on a
-        // blank page.
+        // Two characters would fill a strip, and the page is the whole
+        // sheet all the same: a page is a sheet of paper, like a page of a
+        // notebook.
         #expect(abs(sheet.width - layout.paperSize.width) < 3)
-        #expect(sheet.height < layout.paperSize.height / 2)
+        #expect(sheet.height >= layout.paperSize.height - 3)
+
+        // The text is at the top of the sheet, and the room under it is
+        // paper: the lower half of the sheet carries no ink at all.
+        let under = Rect(
+            x: sheet.x,
+            y: sheet.y + sheet.height / 2,
+            width: sheet.width,
+            height: sheet.height / 2 - 8
+        )
+        #expect(!bitmap.hasInk(in: under))
+        #expect(bitmap.isPaper(x: sheet.x + sheet.width / 2, y: sheet.y + sheet.height * 0.8))
     }
 
     @Test("the corners of the sheet are rounded")
@@ -443,6 +454,22 @@ struct WorksheetRenderingTests {
         #expect(!WorksheetPanning.isNeeded(sheet: CGSize(width: 200, height: 400), in: room))
     }
 
+    @Test("the sheet of a page turned to is the whole paper as it is drawn")
+    func theSheetOfATurnedPageIsTheWholePaperAsDrawn() {
+        let onPaper = WorksheetLayout(paperSize: .a4, scale: 1)
+        let half = onPaper.drawn(at: 0.5)
+
+        #expect(WorksheetPanning.sheet(of: onPaper) == CGSize(width: PaperSize.a4.width, height: PaperSize.a4.height))
+        // A sheet drawn smaller is a smaller sheet: the size of the room a
+        // page is panned in is the size it is drawn at.
+        #expect(WorksheetPanning.sheet(of: half) == CGSize(width: PaperSize.a4.width / 2, height: PaperSize.a4.height / 2))
+
+        // A page turned to is fitted whole, so it is not panned.
+        let room = CGSize(width: 400, height: 600)
+        let fitted = onPaper.scaled(toFit: room)
+        #expect(!WorksheetPanning.isNeeded(sheet: WorksheetPanning.sheet(of: fitted), in: room))
+    }
+
     // MARK: - The colours of the tones
 
     @Test("every tone colour can be read on the paper")
@@ -537,7 +564,6 @@ struct WorksheetRenderingTests {
             layout: layout,
             room: room,
             canvas: canvas,
-            sheetHeight: 400,
             showsGrid: false,
             fitsHeight: false,
             typeScale: 1
@@ -562,7 +588,6 @@ struct WorksheetRenderingTests {
             layout: layout,
             room: room,
             canvas: canvas,
-            sheetHeight: layout.paperSize.height,
             showsGrid: true,
             fitsHeight: false,
             typeScale: 1
@@ -582,7 +607,6 @@ struct WorksheetRenderingTests {
             layout: layout,
             room: room,
             canvas: canvas,
-            sheetHeight: layout.paperSize.height,
             showsGrid: true,
             fitsHeight: false,
             typeScale: WorksheetTypeScale.multiplier(for: .accessibility5)
@@ -849,7 +873,6 @@ struct WorksheetRenderingTests {
             layout: layout,
             room: room,
             canvas: canvas,
-            sheetHeight: 400,
             showsGrid: false,
             fitsHeight: false,
             typeScale: 1
@@ -865,11 +888,11 @@ struct WorksheetRenderingTests {
         let room = CGSize(width: 408, height: 768)
 
         let normal = WorksheetFitting.scale(
-            layout: layout, room: room, canvas: canvas, sheetHeight: 400,
+            layout: layout, room: room, canvas: canvas,
             showsGrid: false, fitsHeight: false, typeScale: 1
         )
         let large = WorksheetFitting.scale(
-            layout: layout, room: room, canvas: canvas, sheetHeight: 400,
+            layout: layout, room: room, canvas: canvas,
             showsGrid: false, fitsHeight: false, typeScale: 2
         )
 
@@ -883,12 +906,30 @@ struct WorksheetRenderingTests {
         let room = CGSize(width: 768, height: 468)
 
         let drawn = WorksheetFitting.scale(
-            layout: layout, room: room, canvas: canvas, sheetHeight: layout.paperSize.height,
+            layout: layout, room: room, canvas: canvas,
             showsGrid: true, fitsHeight: true, typeScale: 1
         )
 
-        #expect(drawn == layout.scaled(toFit: room, contentHeight: layout.paperSize.height).scale)
+        #expect(drawn == layout.scaled(toFit: room).scale)
     }
+
+    @Test("a page turned to in paged mode is the whole sheet, read or written")
+    func aPagedReadingPageIsFittedWhole() {
+        let layout = WorksheetLayout.standard
+        let canvas = CGSize(width: 440, height: 800)
+        let room = CGSize(width: 408, height: 614)
+
+        let drawn = WorksheetFitting.scale(
+            layout: layout, room: room, canvas: canvas,
+            showsGrid: false, fitsHeight: true, typeScale: 1
+        )
+
+        // One page at a time is seen whole: the sheet is not drawn larger
+        // than the room to make the pinyin bigger.
+        #expect(drawn == layout.scaled(toFit: room).scale)
+        #expect(layout.paperSize.height * drawn <= room.height)
+    }
+
 
     // MARK: - The canvas with nothing on it
 
@@ -1188,7 +1229,6 @@ struct WorksheetRenderingTests {
                 let stack = WorksheetSheetStack(
                     pages: [page],
                     layout: layout,
-                    showsGrid: false,
                     padding: 40
                 )
                 let height = stack.sheetHeight(of: page)
@@ -1212,10 +1252,10 @@ struct WorksheetRenderingTests {
         }
     }
 
-    @Test("the height of a sheet of reading text on the paper is the height it is drawn at")
-    func theHeightOfAReadingSheetIsTheHeightItIsDrawnAt() throws {
+    @Test("the text of a page to read stays inside the paper")
+    func theTextOfAReadingPageStaysInsideThePaper() throws {
         // A page of the app is cut to fit the paper before it is drawn, and
-        // the sheet that is drawn is as tall as the paper says it is.
+        // the sheet that is drawn is the whole sheet of paper.
         let layout = WorksheetLayout.standard
         let cells = WorksheetBuilder().buildUngrouped(from: "天下田鸟家小桥片天下田鸟家小桥片天下田鸟家小桥片").lines[0].cells
         let rows = layout.readingRows(of: cells)
@@ -1231,8 +1271,12 @@ struct WorksheetRenderingTests {
             let bitmap = render(WorksheetPageView(page: page, layout: layout, display: PageDisplay()))
             let sheet = try #require(bitmap.paperBounds())
 
-            let height = layout.readingSheetHeight(of: worksheet, isTitled: !title.isEmpty)
-            #expect(abs(sheet.height - height) <= 2)
+            #expect(abs(sheet.height - layout.paperSize.height) <= 2)
+
+            // The text ends above the margin at the foot of the sheet.
+            let textBottom = layout.readingSheetRoom(isTitled: !title.isEmpty)
+                + layout.readingHeight(of: worksheet)
+            #expect(textBottom <= layout.paperSize.height - layout.margin + 1)
         }
     }
 
@@ -1249,11 +1293,23 @@ struct WorksheetRenderingTests {
             let stack = WorksheetSheetStack(
                 pages: [page],
                 layout: layout,
-                showsGrid: true,
                 padding: 40
             )
 
             #expect(stack.sheetHeight(of: page) == layout.paperSize.height * scale)
+        }
+    }
+
+    @Test("every sheet of the canvas is a whole sheet of paper")
+    func everySheetOfTheCanvasIsAWholeSheetOfPaper() {
+        let pages = readingPages
+        for scale in [CGFloat(1), 0.62] {
+            let layout = WorksheetLayout.standard.drawn(at: scale)
+            let stack = WorksheetSheetStack(pages: pages, layout: layout, padding: 40)
+
+            for page in pages {
+                #expect(stack.sheetHeight(of: page) == layout.paperSize.height * scale)
+            }
         }
     }
 
@@ -1267,7 +1323,6 @@ struct WorksheetRenderingTests {
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard.drawn(at: 0.7),
-            showsGrid: false,
             padding: 40
         )
 
@@ -1291,7 +1346,6 @@ struct WorksheetRenderingTests {
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard.drawn(at: 0.7),
-            showsGrid: false,
             padding: 40
         )
 
@@ -1304,22 +1358,21 @@ struct WorksheetRenderingTests {
         #expect(WorksheetPageTops.isShown(1, in: frames, room: 40, lastPage: pages.count - 1, viewportHeight: 300))
     }
 
-    @Test("a canvas scrolled to the last page of the text shows the last page")
-    func aCanvasScrolledToTheLastPageShowsTheLastPage() throws {
+    @Test("a canvas shorter than a sheet shows the last page from its top")
+    func aShortCanvasShowsTheLastPageFromItsTop() throws {
         let pages = readingPages
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard.drawn(at: 0.7),
-            showsGrid: false,
             padding: 40
         )
 
         let frames = stack.frames(scrolledTo: pages.count - 1, viewportHeight: 300)
 
-        // The canvas cannot put the last sheet at its top: it has scrolled as
-        // far as it can, and the last sheet is whole and in sight.
+        // A sheet is taller than this canvas, so the canvas can put the last
+        // sheet at its top: the reader is shown the top of the last page.
         let last = try #require(frames[pages.count - 1])
-        #expect(last.minY > stack.padding)
+        #expect(last.minY == stack.padding)
         #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 300) == pages.count - 1)
         #expect(
             WorksheetPageTops.isShown(
@@ -1332,13 +1385,40 @@ struct WorksheetRenderingTests {
         )
     }
 
+    @Test("a canvas taller than a sheet has run out of text at the last page")
+    func aTallCanvasHasRunOutAtTheLastPage() throws {
+        let pages = readingPages
+        let stack = WorksheetSheetStack(
+            pages: pages,
+            layout: WorksheetLayout.standard.drawn(at: 0.7),
+            padding: 40
+        )
+
+        let frames = stack.frames(scrolledTo: pages.count - 1, viewportHeight: 1200)
+
+        // The canvas has scrolled as far as it can: the last sheet cannot be
+        // put at its top, and the page being read is the last page.
+        let last = try #require(frames[pages.count - 1])
+        #expect(last.minY > stack.padding)
+        #expect(last.maxY <= 1200)
+        #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 1200) == pages.count - 1)
+        #expect(
+            WorksheetPageTops.isShown(
+                pages.count - 1,
+                in: frames,
+                room: 40,
+                lastPage: pages.count - 1,
+                viewportHeight: 1200
+            )
+        )
+    }
+
     @Test("a canvas scrolled to the first page of the text is at the top of the text")
     func aCanvasScrolledToTheFirstPageIsAtTheTop() {
         let pages = readingPages
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard.drawn(at: 0.7),
-            showsGrid: false,
             padding: 40
         )
 
@@ -1348,8 +1428,8 @@ struct WorksheetRenderingTests {
         #expect(WorksheetPageTops.pageAtTop(frames, lastPage: pages.count - 1, viewportHeight: 300) == 0)
     }
 
-    /// Three pages to read of different heights: one with a heading, one
-    /// without, and a last page that is short.
+    /// Three pages to read: one with a heading, one without, and a last page
+    /// with a single character on it.
     private var readingPages: [WorksheetPage] {
         [
             WorksheetPage(id: 0, title: "第1章", worksheet: WorksheetBuilder().buildUngrouped(from: "天下田鸟")),
@@ -1364,7 +1444,6 @@ struct WorksheetRenderingTests {
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard,
-            showsGrid: false,
             padding: 40
         )
         let room = CGSize(width: 900, height: 1000)
@@ -1388,7 +1467,6 @@ struct WorksheetRenderingTests {
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard,
-            showsGrid: false,
             padding: 40
         )
         let room = CGSize(width: 900, height: 1000)
@@ -1419,7 +1497,6 @@ struct WorksheetRenderingTests {
         let stack = WorksheetSheetStack(
             pages: pages,
             layout: WorksheetLayout.standard,
-            showsGrid: false,
             padding: 40
         )
 

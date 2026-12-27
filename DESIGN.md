@@ -26,9 +26,9 @@ Everything happens on one sheet of paper.
   screen is moved around in a scroll that would otherwise take every drag.
 - A page is at most one sheet in both modes. A long text is cut into as many sheets as it
   needs, and the PDF writes a page for every sheet: the screen and the printer agree.
-- A page to read is only as tall as the text on it, so a short text is not a few characters
-  on a blank page. A practice worksheet is the whole sheet, because the sheet is what is
-  written on.
+- Every page is the whole sheet of paper, read or written. The text sits at the top of the
+  sheet and the room under it is paper: a page looks like a page of a notebook, and a short
+  text is not a strip of characters. A practice worksheet is the same sheet with squares on it.
 
 ## Colour
 
