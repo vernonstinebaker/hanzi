@@ -421,6 +421,127 @@ struct WorksheetSessionTests {
         #expect(session.settings.zoom == 1.25)
     }
 
+    // MARK: - What the commands may offer
+
+    @Test("a command that would do nothing is not offered")
+    func aCommandThatWouldDoNothingIsNotOffered() {
+        // Nothing on the page: there is nothing to turn to, nothing to
+        // print and nothing to zoom.
+        let empty = WorksheetSession(text: "", store: makeStore())
+        let none = empty.commandAvailability
+        #expect(none.canTurnToFirstPage == false)
+        #expect(none.canTurnToPreviousPage == false)
+        #expect(none.canTurnToNextPage == false)
+        #expect(none.canTurnToLastPage == false)
+        #expect(none.canPrint == false)
+        #expect(none.canZoomIn == false)
+        #expect(none.canZoomOut == false)
+        #expect(none.canZoomToActualSize == false)
+        #expect(none.canZoomToFit == false)
+
+        // A text of one page has nowhere else to be, and can be printed.
+        let one = WorksheetSession(text: "天下", store: makeStore())
+        let single = one.commandAvailability
+        #expect(single.canTurnToFirstPage == false)
+        #expect(single.canTurnToPreviousPage == false)
+        #expect(single.canTurnToNextPage == false)
+        #expect(single.canTurnToLastPage == false)
+        #expect(single.canPrint)
+        #expect(single.canZoomIn)
+    }
+
+    @Test("the pages that can be turned to are offered, and no others")
+    func thePagesThatCanBeTurnedToAreOffered() {
+        let session = WorksheetSession(text: "", store: makeStore())
+        session.choose(TextLibrary.daoDeJing)
+        let last = session.pages.count - 1
+
+        // The first page: there is nowhere back to go.
+        #expect(session.commandAvailability.canTurnToFirstPage == false)
+        #expect(session.commandAvailability.canTurnToPreviousPage == false)
+        #expect(session.commandAvailability.canTurnToNextPage)
+        #expect(session.commandAvailability.canTurnToLastPage)
+
+        session.go(to: 10)
+
+        #expect(session.commandAvailability.canTurnToFirstPage)
+        #expect(session.commandAvailability.canTurnToPreviousPage)
+        #expect(session.commandAvailability.canTurnToNextPage)
+        #expect(session.commandAvailability.canTurnToLastPage)
+
+        // The last page: there is nowhere on to go.
+        session.go(to: last)
+
+        #expect(session.commandAvailability.canTurnToFirstPage)
+        #expect(session.commandAvailability.canTurnToPreviousPage)
+        #expect(session.commandAvailability.canTurnToNextPage == false)
+        #expect(session.commandAvailability.canTurnToLastPage == false)
+    }
+
+    @Test("tone colours are offered only when there is pinyin to colour")
+    func toneColoursAreOfferedOnlyWithPinyin() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(session.settings.showsPinyin)
+        #expect(session.commandAvailability.canColourPinyinByTone)
+
+        session.settings.showsPinyin = false
+
+        #expect(session.commandAvailability.canColourPinyinByTone == false)
+    }
+
+    @Test("a zoom command is offered only when it would change the page")
+    func aZoomCommandIsOfferedOnlyWhenItWouldChangeThePage() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+        session.fittedScale = 0.5
+
+        // Fitted: the page can be made bigger or smaller, it is not yet the
+        // size it is printed at, and it is already fitted.
+        #expect(session.commandAvailability.canZoomIn)
+        #expect(session.commandAvailability.canZoomOut)
+        #expect(session.commandAvailability.canZoomToActualSize)
+        #expect(session.commandAvailability.canZoomToFit == false)
+
+        session.zoomIn()
+
+        #expect(session.commandAvailability.canZoomToFit)
+        #expect(session.commandAvailability.canZoomToActualSize)
+
+        session.zoomToActualSize()
+
+        #expect(session.commandAvailability.canZoomToActualSize == false)
+
+        // The biggest page there is: a step up changes nothing, and the
+        // command that would do it is not offered.
+        for _ in 0..<20 { session.zoomIn() }
+        #expect(session.settings.zoom == 4)
+        #expect(session.commandAvailability.canZoomIn == false)
+        session.zoomIn()
+        #expect(session.settings.zoom == 4)
+
+        // The smallest page there is.
+        for _ in 0..<40 { session.zoomOut() }
+        #expect(session.settings.zoom == 0.25)
+        #expect(session.commandAvailability.canZoomOut == false)
+        session.zoomOut()
+        #expect(session.settings.zoom == 0.25)
+    }
+
+    @Test("what is offered is the same for the same text and place")
+    func whatIsOfferedIsTheSameForTheSameTextAndPlace() {
+        // The menus are told what a window offers, and they are told again
+        // only when it changes: two windows that offer the same things must
+        // say the same.
+        let one = WorksheetSession(text: "天下", store: makeStore())
+        let other = WorksheetSession(text: "天下", store: makeStore())
+
+        #expect(one.commandAvailability == other.commandAvailability)
+
+        other.zoomIn()
+
+        #expect(one.commandAvailability != other.commandAvailability)
+    }
+
     // MARK: - The files a reader brings in
 
     @Test("a file is known by its extension")

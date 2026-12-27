@@ -67,7 +67,7 @@ struct MacContentView: View {
                     // The menu item for the same command is disabled when
                     // there is no worksheet: the toolbar button says so too,
                     // rather than looking as though it will do something.
-                    .disabled(session.worksheet == nil)
+                    .disabled(!session.commandAvailability.canPrint)
 
                     Button {
                         isShowingSettings.toggle()
@@ -99,6 +99,9 @@ struct MacContentView: View {
             // A message that is only drawn is a message a reader who is
             // listening never gets.
             .announcesStatus(session.status)
+            // The menus act on the window in front: the window says what its
+            // commands may do, and the menus are told when that changes.
+            .focusedSceneValue(\.commandAvailability, session.commandAvailability)
     }
 
     /// What the app says about what just happened, in a banner under the

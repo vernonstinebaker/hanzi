@@ -456,17 +456,17 @@ public final class WorksheetSession {
 
     /// Shows the page a quarter bigger.
     public func zoomIn() {
-        settings.zoom = min(Self.largestZoom, steppedZoom * 1.25)
+        settings.zoom = WorksheetZoom.up(from: steppedZoom)
     }
 
     /// Shows the page a quarter smaller.
     public func zoomOut() {
-        settings.zoom = max(Self.smallestZoom, steppedZoom / 1.25)
+        settings.zoom = WorksheetZoom.down(from: steppedZoom)
     }
 
     /// The zoom a step is taken from: the zoom the reader chose, or the
     /// page the canvas fitted when they chose none.
-    private var steppedZoom: CGFloat {
+    public var steppedZoom: CGFloat {
         settings.zoom ?? fittedScale ?? 1
     }
 
@@ -480,10 +480,20 @@ public final class WorksheetSession {
         settings.zoom = nil
     }
 
-    /// The most the page can be magnified.
-    private static let largestZoom: CGFloat = 4
-    /// The least the page can be shrunk.
-    private static let smallestZoom: CGFloat = 0.25
+    /// What the commands of the app may offer, from the text on the page.
+    ///
+    /// The menus of the Mac are told this, so that a command which would
+    /// change nothing is not offered rather than left looking as though it
+    /// would do something.
+    public var commandAvailability: CommandAvailability {
+        CommandAvailability(
+            pageCount: pages.count,
+            index: index,
+            showsPinyin: settings.showsPinyin,
+            zoom: settings.zoom,
+            steppedFrom: steppedZoom
+        )
+    }
 
     /// Opens a PDF: the text it carries, or the pictures of its pages when
     /// it is a scan.

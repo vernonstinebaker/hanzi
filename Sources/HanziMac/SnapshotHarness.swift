@@ -37,6 +37,10 @@ enum SnapshotHarness {
         }
 
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The app is started by its binary from a job, not by a reader
+        // double-clicking it: it comes to the front itself, as an app that
+        // is opened does.
+        NSApp.activate()
         Task { @MainActor in
             // The window needs a moment before it can be resized or keyed.
             try? await Task.sleep(for: .seconds(1.5))
@@ -83,7 +87,7 @@ enum SnapshotHarness {
         case "appearance":
             NSApp.appearance = NSAppearance(named: value == "dark" ? .darkAqua : .aqua)
         case "key":
-            send(key: value)
+            await send(key: value)
         case "open":
             await session.open(file: URL(fileURLWithPath: value))
         case "page":
@@ -109,8 +113,15 @@ enum SnapshotHarness {
         }
     }
 
-    /// Sends a key equivalent to the menu bar, the way the key press does.
-    private static func send(key: String) {
+    /// Sends a key equivalent the way a key press does.
+    ///
+    /// A key press reaches the app that is in front, and the menu bar of that
+    /// app is asked first; a key equivalent that no menu item takes is then
+    /// offered to the window in front. The log says which items carry the
+    /// key and whether each of them is offered, so that a key which does
+    /// nothing says why: an item that is disabled matches the key and does
+    /// not act.
+    private static func send(key: String) async {
         var flags: NSEvent.ModifierFlags = []
         var characters = ""
         for part in key.split(separator: "+") {
@@ -137,8 +148,40 @@ enum SnapshotHarness {
             keyCode: 0
         ) else { return }
 
-        let handled = NSApp.mainMenu?.performKeyEquivalent(with: event) ?? false
-        log("key \(key) handled=\(handled)")
+        // A key is pressed in the app that is in front: an app behind another
+        // one is not the app being used.
+        NSApp.activate()
+        try? await Task.sleep(for: .milliseconds(400))
+
+        for candidate in candidates(for: event) {
+            log("candidate \(candidate)")
+        }
+        let menu = NSApp.mainMenu?.performKeyEquivalent(with: event) ?? false
+        let window = menu ? false : (NSApp.keyWindow?.performKeyEquivalent(with: event) ?? false)
+        log("key \(key) handled=\(menu || window) menu=\(menu) window=\(window)")
+    }
+
+    /// The menu items that carry the key that was sent, and whether each of
+    /// them is offered.
+    private static func candidates(for event: NSEvent) -> [String] {
+        guard let menu = NSApp.mainMenu else { return [] }
+        let characters = event.charactersIgnoringModifiers ?? ""
+        let sent = event.modifierFlags.intersection([.command, .option, .shift, .control])
+        var found: [String] = []
+
+        func walk(_ menu: NSMenu, under path: String) {
+            for item in menu.items {
+                let name = path.isEmpty ? item.title : path + " > " + item.title
+                let mask = item.keyEquivalentModifierMask
+                    .intersection([.command, .option, .shift, .control])
+                if !item.keyEquivalent.isEmpty, item.keyEquivalent == characters, mask == sent {
+                    found.append("\(name) enabled=\(item.isEnabled) action=\(item.action != nil)")
+                }
+                if let submenu = item.submenu { walk(submenu, under: name) }
+            }
+        }
+        walk(menu, under: "")
+        return found
     }
 
     /// The menu bar of the app, with the key equivalent of every item.
@@ -175,7 +218,8 @@ enum SnapshotHarness {
         rows=\(page?.worksheet.groups.first?.rows.count ?? 0) lines=\(page?.worksheet.lines.count ?? 0) \
         zoom=\(String(describing: session.settings.zoom)) paper=\(session.settings.paperSize.rawValue) \
         grid=\(session.settings.showsGrid) nav=\(session.settings.navigation.rawValue) \
-        status=\(session.status) windows=\(NSApp.windows.count)
+        status=\(session.status) windows=\(NSApp.windows.count) \
+        active=\(NSApp.isActive) key=\(NSApp.keyWindow != nil)
         """
     }
 

@@ -36,80 +36,12 @@ struct HanziMacApp: App {
         // message under the page with it.
         .windowResizability(.contentMinSize)
         .commands {
-            // The items go into the menus the system owns, in the places a
-            // Mac app puts them: a menu of the app's own would be a second
-            // File or a second View beside the real one.
-            CommandGroup(replacing: .newItem) {
-                Button("Open…") { isImporting = true }
-                    .keyboardShortcut("o")
-
-                // The texts that come with the app are in the File menu as
-                // well as in the toolbar, so that a reader who looks for
-                // something to read in the File menu finds it.
-                Menu("Texts") {
-                    ForEach(TextLibrary.builtIn) { document in
-                        Button(document.title) { session.choose(document) }
-                    }
-                }
-            }
-
-            CommandGroup(replacing: .printItem) {
-                Button("Print…") { printWorksheet() }
-                    .keyboardShortcut("p")
-                    .disabled(session.worksheet == nil)
-            }
-
-            CommandGroup(after: .sidebar) {
-                Picker("Show Pages", selection: $session.navigation) {
-                    ForEach(NavigationMode.allCases) { mode in
-                        Text(mode.name).tag(mode)
-                    }
-                }
-
-                Toggle("Show Pinyin", isOn: $session.settings.showsPinyin)
-                Toggle("Practice Worksheet", isOn: $session.settings.showsGrid)
-                // A command that changes nothing is disabled, rather than
-                // left looking as though it does.
-                Toggle("Colour Pinyin by Tone", isOn: $session.settings.showsToneColors)
-                    .disabled(!session.settings.showsPinyin)
-
-                Divider()
-
-                Toggle("Show Inspector", isOn: $isShowingSettings)
-                    .keyboardShortcut("i", modifiers: [.command, .option])
-            }
-
-            CommandGroup(after: .toolbar) {
-                Button("Zoom In") { session.zoomIn() }
-                    .keyboardShortcut("=", modifiers: .command)
-                Button("Zoom Out") { session.zoomOut() }
-                    .keyboardShortcut("-", modifiers: .command)
-                Button("Actual Size") { session.zoomToActualSize() }
-                    .keyboardShortcut("0", modifiers: .command)
-                Button("Zoom to Fit") { session.zoomToFit() }
-                    .keyboardShortcut("9", modifiers: .command)
-            }
-
-            // The pages are turned in both ways of showing them: the bar
-            // under the page and these items do the same thing, and a text
-            // of one page has nowhere else to be.
-            //
-            // The keys are ⌥⌘← and ⌥⌘→, and not ⌘← and ⌘→: the system
-            // changes the keyboard layout with ⌘← and ⌘→ when the reader
-            // writes in Chinese, and an app that took them would take the
-            // reader's keyboard away from them.
-            CommandMenu("Go") {
-                Button("First Page") { session.turnToFirstPage() }
-                    .disabled(session.pages.count < 2)
-                Button("Previous Page") { session.turnToPreviousPage() }
-                    .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
-                    .disabled(session.pages.count < 2)
-                Button("Next Page") { session.turnToNextPage() }
-                    .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-                    .disabled(session.pages.count < 2)
-                Button("Last Page") { session.turnToLastPage() }
-                    .disabled(session.pages.count < 2)
-            }
+            HanziMacCommands(
+                session: session,
+                isShowingSettings: $isShowingSettings,
+                isImporting: $isImporting,
+                printWorksheet: printWorksheet
+            )
         }
 
         // ⌘, opens the preferences of the app, as it does in every Mac app.
@@ -136,6 +68,125 @@ struct HanziMacApp: App {
         } catch {
             session.status = "The worksheet could not be printed. Try again, or save it as a PDF from the print panel."
         }
+    }
+}
+
+/// What the menus know about the window in front of the reader.
+///
+/// The commands of the app are the commands of the window that is in front:
+/// an item is offered when the text in that window gives it something to do,
+/// and the window says what it offers. The menus were built once, when the
+/// app started with nothing on the page, and an item that was disabled then
+/// stayed disabled: the keys that turn the pages did nothing for as long as
+/// a text was open.
+struct CommandAvailabilityKey: FocusedValueKey {
+    typealias Value = CommandAvailability
+}
+
+extension FocusedValues {
+    /// What the window in front offers its commands.
+    var commandAvailability: CommandAvailability? {
+        get { self[CommandAvailabilityKey.self] }
+        set { self[CommandAvailabilityKey.self] = newValue }
+    }
+}
+
+/// The commands of the app, in the menus the system owns.
+///
+/// The items go into the menus the system owns, in the places a Mac app puts
+/// them; the pages are turned from a `Go` menu, as they are in the apps
+/// that show a document page by page.
+struct HanziMacCommands: Commands {
+    @Bindable var session: WorksheetSession
+    @Binding var isShowingSettings: Bool
+    @Binding var isImporting: Bool
+    let printWorksheet: () -> Void
+
+    /// What the window in front says it can do. Nothing is offered while no
+    /// window is in front: there is nothing for a command to act on.
+    @FocusedValue(\.commandAvailability) private var availability
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Open…") { isImporting = true }
+                .keyboardShortcut("o")
+
+            // The texts that come with the app are in the File menu as
+            // well as in the toolbar, so that a reader who looks for
+            // something to read in the File menu finds it.
+            Menu("Texts") {
+                ForEach(TextLibrary.builtIn) { document in
+                    Button(document.title) { session.choose(document) }
+                }
+            }
+        }
+
+        CommandGroup(replacing: .printItem) {
+            Button("Print…") { printWorksheet() }
+                .keyboardShortcut("p")
+                .disabled(!offers(\.canPrint))
+        }
+
+        CommandGroup(after: .sidebar) {
+            Picker("Show Pages", selection: $session.navigation) {
+                ForEach(NavigationMode.allCases) { mode in
+                    Text(mode.name).tag(mode)
+                }
+            }
+
+            Toggle("Show Pinyin", isOn: $session.settings.showsPinyin)
+            Toggle("Practice Worksheet", isOn: $session.settings.showsGrid)
+            // A command that changes nothing is disabled, rather than
+            // left looking as though it does.
+            Toggle("Colour Pinyin by Tone", isOn: $session.settings.showsToneColors)
+                .disabled(!offers(\.canColourPinyinByTone))
+
+            Divider()
+
+            Toggle("Show Inspector", isOn: $isShowingSettings)
+                .keyboardShortcut("i", modifiers: [.command, .option])
+        }
+
+        CommandGroup(after: .toolbar) {
+            Button("Zoom In") { session.zoomIn() }
+                .keyboardShortcut("=", modifiers: .command)
+                .disabled(!offers(\.canZoomIn))
+            Button("Zoom Out") { session.zoomOut() }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(!offers(\.canZoomOut))
+            Button("Actual Size") { session.zoomToActualSize() }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(!offers(\.canZoomToActualSize))
+            Button("Zoom to Fit") { session.zoomToFit() }
+                .keyboardShortcut("9", modifiers: .command)
+                .disabled(!offers(\.canZoomToFit))
+        }
+
+        // The pages are turned in both ways of showing them: the bar
+        // under the page and these items do the same thing, and a text
+        // of one page has nowhere else to be.
+        //
+        // The keys are ⌥⌘← and ⌥⌘→, and not ⌘← and ⌘→: the system
+        // changes the keyboard layout with ⌘← and ⌘→ when the reader
+        // writes in Chinese, and an app that took them would take the
+        // reader's keyboard away from them.
+        CommandMenu("Go") {
+            Button("First Page") { session.turnToFirstPage() }
+                .disabled(!offers(\.canTurnToFirstPage))
+            Button("Previous Page") { session.turnToPreviousPage() }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                .disabled(!offers(\.canTurnToPreviousPage))
+            Button("Next Page") { session.turnToNextPage() }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                .disabled(!offers(\.canTurnToNextPage))
+            Button("Last Page") { session.turnToLastPage() }
+                .disabled(!offers(\.canTurnToLastPage))
+        }
+    }
+
+    /// Whether the window in front gives a command something to do.
+    private func offers(_ keyPath: KeyPath<CommandAvailability, Bool>) -> Bool {
+        availability?[keyPath: keyPath] ?? false
     }
 }
 
