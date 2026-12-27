@@ -140,10 +140,12 @@ Phase status: `[~]` in progress
 - [x] The keys that turn the pages were dead: the Go menu was built when the app started with
       nothing on the page, and an item that was disabled then stayed disabled, so ⌥⌘← and ⌥⌘→
       matched their items and did nothing, and Print… was disabled for as long as a text was open.
-      What the commands may offer is decided in the model (`CommandAvailability`, with the ends
-      and the step of the zoom in `WorksheetZoom`) and published by the window in front
-      (`focusedSceneValue`); the commands read it with `@FocusedValue`. 5 tests, and 18 of 18
-      mutations caught; `swift test` 322 green in 18 suites
+      Gating the items from the state of the window (`focusedSceneValue`, read by the commands
+      with `@FocusedValue`) was tried and did not work either: the items of the menu bar are not
+      built again when the text changes. No item of the menu bar is gated now, and
+      `CommandAvailability` (with the ends and the step of the zoom in `WorksheetZoom`) serves the
+      controls of the window. 5 tests, and 18 of 18 mutations caught; `swift test` 322 green in 18
+      suites
 - [ ] Round 14 on the Air: Mac, phone and tablet, with app-level mutations
 - [ ] `ISSUES.md`, `PROGRESS.md`, `DECISIONS.md` and `AGENTS.md` written; the pictures copied
 - [ ] Pushed, the mirror verified, the portfolio updated

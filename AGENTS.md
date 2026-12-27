@@ -91,7 +91,12 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
 - **Turning pages:** a text of more than one page carries a bar under the page
   (`PageTurnBar`): where the reader is (`WorksheetSession.pagePosition`) and the two buttons that
   move through the text. The bar has a room of its own, so it never lies over the sheet, and it is
-  shown in both modes: a swipe is not the only way to turn a page.
+  shown in both modes: a swipe is not the only way to turn a page. The bar is at least 44 pt tall
+  (`WorksheetTypeScale.barHeight(for:)`) and grows with the reader's text size, and its two buttons
+  are hit in a square of 44 pt (`PageTurnBar.hitTarget`): a chevron is a small mark, and a small
+  mark is a small thing to hit. On the Mac the pages are turned from the keyboard as well, with
+  ⌥⌘← and ⌥⌘→ (Go ▸ Previous Page, Next Page), and not with ⌘← and ⌘→, which the system uses to
+  change the keyboard layout of a reader who writes Chinese.
 - **A page is never taller than the paper:** `WorksheetPaginator` cuts the text of a page into
   sheets. A sheet holds as many rows of the worksheet as fit on the paper, counting the room a
   heading takes, and as much of the reading column as fits beside them: whichever runs out first
@@ -143,9 +148,43 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   page, and choosing a text never lays the typed text out again.
 - **Testing the real app:** a debug-only harness (`Sources/HanziMac/SnapshotHarness.swift`, never
   in a Release build) is launched with `--hanzi-script <file>` and drives the real window: it sets
-  the text, the settings and the size of the window, sends key equivalents to the real menu bar,
-  and draws the window, title bar and toolbar included, into a picture of its own. It is how the
-  app is exercised when nobody is at the keyboard.
+  the text, the settings and the size of the window, sends key equivalents the way a key press does
+  (the app in front, the menu bar first, then the window) and says which menu items carry the key
+  and whether each of them is offered, and writes a picture of the window, title bar and toolbar
+  included. The picture is the window as the window server has it, which asks no permission of the
+  reader; where the window server cannot be asked, the window draws itself. It is how the app is
+  exercised when nobody is at the keyboard.
+- **The reading column:** a unit is as wide as its character or as wide as its syllable, whichever
+  is wider (`WorksheetLayout.readingUnitWidth(trailing:pinyin:)`), and the rows are cut by that
+  width, so a long syllable is written at its size and not shrunk to fit under its character. The
+  pinyin of the reading column is never under 11 pt on the paper
+  (`WorksheetLayout.readingPinyinFontSize`); the pinyin under a square of the worksheet is never
+  under 9 pt on the paper, which is as much as the narrowest square holds, and that floor scales
+  with the sheet.
+- **More contrast:** when the reader has asked the system for more contrast
+  (`\.colorSchemeContrast`), the muted pinyin of the reading column is black at 78% and the grid a
+  deeper green (`WorksheetTheme.readingPinyin(highContrast:)`, `WorksheetTheme.grid(highContrast:)`).
+  The sheet does not change its look otherwise.
+- **Names and words:** a text the reader typed is named by its first words, cut at twelve
+  characters (`WorksheetSession.documentName`); the field writes through the `typedText` binding;
+  the text of a page is copied as it was written (`Worksheet.plainText`, `WorksheetPasteboard`)
+  from the menu of the sheet; a message the app shows is announced to a screen reader
+  (`WorksheetAccessibility.announce(_:)`, `View.announcesStatus(_:)`); a page turn announces where
+  the reader is; and the heading of a page is a header.
+- **The page setup form:** it says `Read` and `Worksheet`, disables a control that would change
+  nothing (tone colours with no pinyin), keeps what a setting does in the footer of its section,
+  draws the character size as a labelled slider row with its value under the label
+  (`CharacterSizeRow`), and has a `Cancel` that puts the settings back as they were when the sheet
+  was opened.
+- **The Mac:** the text field is the standard field of the system; `Page Setup` in the toolbar
+  shows the inspector; the built-in texts are in the File menu as well as in the toolbar; the View
+  menu is in title case; a text being read shows a progress indicator beside the words; and a drop
+  on the window shows what may be dropped.
+- **The phone and the tablet:** the navigation bar is the one the system draws; the page setup
+  comes up at half height on a phone (`.medium` and `.large`, with a drag indicator) and as a sheet
+  of its own on a tablet; the field has a clear button; the reading indicator is in the line that
+  says what the app is doing; and the launch screen is the colour of the canvas
+  (`LaunchBackground`).
 - **Printing:** the Mac prints through the system print panel (PDFKit's
   `printOperation(for:scalingMode:autoRotate:)`), where the PDF menu saves the worksheet as a
   PDF. The operation always carries a print info of its own
@@ -154,20 +193,34 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   (`PJCSessionHasApplicationSetPrinter`) as the panel opens. There is no separate export button,
   because printing is the way a worksheet leaves the app. The phone has no print panel, so it
   shares the PDF instead.
-- **Page setup:** File ▸ Page Setup… (⇧⌘P) shows the system page layout panel
-  (`WorksheetPrinter.choosePaper()`), and the worksheet is laid out on the paper chosen there when it
-  is one Hanzi knows: A4, Letter, A5 or Legal.
+- **Page setup:** the page setup is the inspector of the Mac (the `Page Setup` button of the
+  toolbar) and the sheet of the phone and the tablet, and it is the one place the paper is chosen:
+  A4, Letter, A5 or Legal. The system page layout panel is not used: the paper had two homes, and
+  the panel could choose a paper the worksheet does not know.
 - **The files a reader brings in:** `TextImporter` knows a file by its extension. A text file is
   taken as it is; a PDF is taken from the text it carries, and a scan is read as the pictures of its
   pages; a Word document is read with AppKit's own reader on the Mac; a picture is read with Vision.
   `WorksheetSession.open(file:)` is the one way in.
 - **Platform conventions:** the Mac keeps its actions in the window toolbar and its commands in the
   menu bar, and the commands go into the menus the system owns (`CommandGroup` placements): a
-  `CommandMenu` of the app's own would be a second File or a second View beside the real one. ⌘,
-  opens the `Settings` scene, as it does in every Mac app, and it holds what the page itself does not
-  decide. The phone fills the screen with the worksheet and keeps the input in a bar at the bottom.
-  Both show a `ContentUnavailableView` when there is no worksheet yet, and the page setup is the same
-  form on both.
+  `CommandMenu` of the app's own would be a second File or a second View beside the real one. The
+  pages are the exception, and they are turned from a `Go` menu, as they are in the apps that show
+  a document page by page: no menu of the system has a place for them, and a `Go` menu is not a
+  second File or a second View. ⌘, opens the `Settings` scene, as it does in every Mac app, and it
+  holds what the page itself does not decide. The phone fills the screen with the worksheet and keeps
+  the input in a bar at the bottom. Both show a `ContentUnavailableView` when there is no worksheet
+  yet, and the page setup is the same form on both.
+- **What the commands may offer:** no item of the menu bar is gated, and that is deliberate. The
+  menus are built once, when the app starts with nothing on the page, and their items are not built
+  again when the text changes: an item that was disabled then stays disabled, and AppKit matches the
+  key equivalent of an item that is disabled and does nothing with it. A gate read from the text
+  would leave the keys that turn the pages and Print dead for as long as the app runs, and nothing
+  in the app can put them right. The commands act when they are asked and do nothing when there is
+  nothing to do; the controls of the window are laid out again whenever the text changes, and they
+  are the ones that say what can be done: the chevrons of the bar that turns the pages disable
+  themselves at the ends of the text, and the `Print` button of the toolbar reads
+  `CommandAvailability` (the pages, the page being read, the pinyin and the zoom; the ends and the
+  step of the zoom are `WorksheetZoom`).
 - **Versioning:** the fleet convention. An `Inject Git Version` build phase writes
   `CFBundleShortVersionString` (commit date as `YYYY.M.D`), `CFBundleVersion`
   (`YYYYMMDDNN`, NN counting commits on that date) and `GitCommit` (short hash) into

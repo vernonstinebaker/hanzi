@@ -25,15 +25,18 @@ public enum WorksheetZoom {
     }
 }
 
-/// What the commands of the app may offer, from the text a window shows.
+/// What the controls of a window may offer, from the text it shows.
 ///
-/// A command that would change nothing is not offered: its menu item is
-/// disabled and its key does nothing. What may be offered is decided here,
-/// in the model, so that it is tested: a menu cannot be asked what it offers.
+/// A control that would change nothing is disabled rather than left looking
+/// as though it would do something: the button that prints with no text on
+/// the page, the chevron that turns to a page that is not there. What may be
+/// offered is decided here, in the model, so that it is tested: a view
+/// cannot be asked what it offers.
 ///
-/// The window in front publishes this to the menus of the Mac
-/// (`FocusedValues`), which is what makes an item that was disabled when the
-/// app started come alive when a text is opened.
+/// The controls of the window are laid out again whenever the text changes,
+/// so they follow this. The items of the menu bar do not: they are built once
+/// and are not rebuilt when the text changes, so no command of the Mac is
+/// gated by it.
 public struct CommandAvailability: Equatable, Sendable {
     /// Whether there is a page before the one being read.
     public var canTurnToFirstPage: Bool

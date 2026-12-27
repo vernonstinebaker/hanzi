@@ -100,6 +100,10 @@ enum SnapshotHarness {
             try? await Task.sleep(for: .seconds(Double(value) ?? 1))
         case "menus":
             log(menuTree())
+        case "menuinfo":
+            log(menuInfo())
+        case "validate":
+            updateAllMenus()
         case "state":
             log(state(session))
         case "shot":
@@ -149,9 +153,15 @@ enum SnapshotHarness {
         ) else { return }
 
         // A key is pressed in the app that is in front: an app behind another
-        // one is not the app being used.
-        NSApp.activate()
-        try? await Task.sleep(for: .milliseconds(400))
+        // one is not the app being used, and its menu bar has not been
+        // validated.
+        NSApp.windows.first?.makeKeyAndOrderFront(nil)
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
+        try? await Task.sleep(for: .milliseconds(600))
+        log(
+            "activate: active=\(NSApp.isActive) key=\(NSApp.keyWindow != nil) "
+            + "main=\(NSApp.mainWindow != nil) front=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none")"
+        )
 
         for candidate in candidates(for: event) {
             log("candidate \(candidate)")
@@ -182,6 +192,36 @@ enum SnapshotHarness {
         }
         walk(menu, under: "")
         return found
+    }
+
+    /// What AppKit knows about the menu bar: whether it validates its own
+    /// items, and whether the items carry a target and an action.
+    private static func menuInfo() -> String {
+        guard let menu = NSApp.mainMenu else { return "no main menu" }
+        var lines: [String] = []
+
+        func walk(_ menu: NSMenu, under path: String) {
+            lines.append("menuinfo \(path.isEmpty ? "main" : path) autoenables=\(menu.autoenablesItems)")
+            for item in menu.items where !item.title.isEmpty {
+                let name = path.isEmpty ? item.title : path + " > " + item.title
+                lines.append("  item \(name) enabled=\(item.isEnabled) target=\(item.target != nil) action=\(item.action != nil)")
+                if let submenu = item.submenu { walk(submenu, under: name) }
+            }
+        }
+        walk(menu, under: "")
+        return lines.joined(separator: "\n")
+    }
+
+    /// Asks AppKit to validate the menu bar, as it does when the app comes to
+    /// the front or a menu is about to be shown.
+    private static func updateAllMenus() {
+        func walk(_ menu: NSMenu) {
+            menu.update()
+            for item in menu.items {
+                if let submenu = item.submenu { walk(submenu) }
+            }
+        }
+        if let menu = NSApp.mainMenu { walk(menu) }
     }
 
     /// The menu bar of the app, with the key equivalent of every item.
@@ -316,7 +356,7 @@ enum SnapshotHarness {
         try? FileManager.default.removeItem(at: go)
     }
 
-    private static func log(_ line: String) {
+    static func log(_ line: String) {
         let url = folder.appendingPathComponent("log.txt")
         let text = line + "\n"
         if let handle = try? FileHandle(forWritingTo: url) {

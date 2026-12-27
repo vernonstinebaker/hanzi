@@ -71,40 +71,28 @@ struct HanziMacApp: App {
     }
 }
 
-/// What the menus know about the window in front of the reader.
-///
-/// The commands of the app are the commands of the window that is in front:
-/// an item is offered when the text in that window gives it something to do,
-/// and the window says what it offers. The menus were built once, when the
-/// app started with nothing on the page, and an item that was disabled then
-/// stayed disabled: the keys that turn the pages did nothing for as long as
-/// a text was open.
-struct CommandAvailabilityKey: FocusedValueKey {
-    typealias Value = CommandAvailability
-}
-
-extension FocusedValues {
-    /// What the window in front offers its commands.
-    var commandAvailability: CommandAvailability? {
-        get { self[CommandAvailabilityKey.self] }
-        set { self[CommandAvailabilityKey.self] = newValue }
-    }
-}
-
 /// The commands of the app, in the menus the system owns.
 ///
+/// No item here is gated, and that is deliberate. The menus are built once,
+/// when the app starts with nothing on the page. The commands are laid out
+/// again when the text changes, but the items of the menu bar are not rebuilt:
+/// an item that was disabled then stays disabled, with no target and no action,
+/// and AppKit matches the key equivalent of an item that is disabled and does
+/// nothing with it. A gate read from the text at that moment therefore leaves
+/// ⌥⌘←, ⌥⌘→ and ⌘P dead for as long as the app runs, and nothing in the app can
+/// put them right. The commands act when they are asked and do nothing when
+/// there is nothing to do; the controls of the window, which are laid out again
+/// whenever the text changes, are the ones that say what can be done
+/// (`CommandAvailability`).
+///
 /// The items go into the menus the system owns, in the places a Mac app puts
-/// them; the pages are turned from a `Go` menu, as they are in the apps
-/// that show a document page by page.
+/// them; the pages are turned from a `Go` menu, as they are in the apps that
+/// show a document page by page.
 struct HanziMacCommands: Commands {
     @Bindable var session: WorksheetSession
     @Binding var isShowingSettings: Bool
     @Binding var isImporting: Bool
     let printWorksheet: () -> Void
-
-    /// What the window in front says it can do. Nothing is offered while no
-    /// window is in front: there is nothing for a command to act on.
-    @FocusedValue(\.commandAvailability) private var availability
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -124,7 +112,6 @@ struct HanziMacCommands: Commands {
         CommandGroup(replacing: .printItem) {
             Button("Print…") { printWorksheet() }
                 .keyboardShortcut("p")
-                .disabled(!offers(\.canPrint))
         }
 
         CommandGroup(after: .sidebar) {
@@ -136,10 +123,7 @@ struct HanziMacCommands: Commands {
 
             Toggle("Show Pinyin", isOn: $session.settings.showsPinyin)
             Toggle("Practice Worksheet", isOn: $session.settings.showsGrid)
-            // A command that changes nothing is disabled, rather than
-            // left looking as though it does.
             Toggle("Colour Pinyin by Tone", isOn: $session.settings.showsToneColors)
-                .disabled(!offers(\.canColourPinyinByTone))
 
             Divider()
 
@@ -150,16 +134,12 @@ struct HanziMacCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Zoom In") { session.zoomIn() }
                 .keyboardShortcut("=", modifiers: .command)
-                .disabled(!offers(\.canZoomIn))
             Button("Zoom Out") { session.zoomOut() }
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(!offers(\.canZoomOut))
             Button("Actual Size") { session.zoomToActualSize() }
                 .keyboardShortcut("0", modifiers: .command)
-                .disabled(!offers(\.canZoomToActualSize))
             Button("Zoom to Fit") { session.zoomToFit() }
                 .keyboardShortcut("9", modifiers: .command)
-                .disabled(!offers(\.canZoomToFit))
         }
 
         // The pages are turned in both ways of showing them: the bar
@@ -172,21 +152,12 @@ struct HanziMacCommands: Commands {
         // reader's keyboard away from them.
         CommandMenu("Go") {
             Button("First Page") { session.turnToFirstPage() }
-                .disabled(!offers(\.canTurnToFirstPage))
             Button("Previous Page") { session.turnToPreviousPage() }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
-                .disabled(!offers(\.canTurnToPreviousPage))
             Button("Next Page") { session.turnToNextPage() }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-                .disabled(!offers(\.canTurnToNextPage))
             Button("Last Page") { session.turnToLastPage() }
-                .disabled(!offers(\.canTurnToLastPage))
         }
-    }
-
-    /// Whether the window in front gives a command something to do.
-    private func offers(_ keyPath: KeyPath<CommandAvailability, Bool>) -> Bool {
-        availability?[keyPath: keyPath] ?? false
     }
 }
 

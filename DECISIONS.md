@@ -602,6 +602,46 @@ What did not change: the paginator. The text of a sheet is still cut to the room
 for it, so a text has the same pages as before and the text still ends above the bottom margin of
 the sheet.
 
+## The pages are turned from a Go menu (27 December 2026)
+
+`AGENTS.md` settled that the commands of the Mac go into the menus the system owns, and that a
+`CommandMenu` of the app's own "would be a second File or a second View beside the real one".
+Vernon asked for the design to be revised against Apple's Human Interface Guidelines and current
+SwiftUI practice, and the four commands that turn the pages — First, Previous, Next and Last Page —
+have no home in a menu of the system: there is no navigation placement among the `CommandGroup`
+placements, and putting them in the View menu beside the zoom would mix two kinds of command in one
+menu. The apps that show a document page by page turn pages from a `Go` menu, so Hanzi does the
+same. The rule stands for everything else: a second File or a second View is still wrong.
+`AGENTS.md` says so now.
+
+## The commands of the Mac are not gated (27 December 2026)
+
+The Go items and `Print…` were first gated with `.disabled(session.pages.count < 2)` and
+`.disabled(session.worksheet == nil)` inside the `.commands` closure of the app. Those expressions
+are read when the menus are built, which is when the app starts with nothing on the page, and they
+are never read again: every one of those items stayed disabled, and ⌥⌘← and ⌥⌘→ matched their items
+and did nothing. AppKit's own header says what happened — `performKeyEquivalent` "triggers that
+menu item's action (if the item is enabled) and returns YES" — so a key that is matched by a
+disabled item reports that it was handled and changes nothing.
+
+The second attempt computed what may be offered in the model (`CommandAvailability`, from the pages,
+the page being read, the pinyin and the zoom), published it from the window in front with
+`.focusedSceneValue` and read it in a `Commands` type with `@FocusedValue`. That is the mechanism
+SwiftUI documents for commands that depend on the focused scene. The commands were laid out again
+when the text changed (the body was read again with 151 pages, on page 3), but the items of the menu
+bar were not built again: each gated item kept `enabled=false`, with no target and no action, and
+`NSMenu.update()` on every menu changed only the items that have an action of their own. The keys
+stayed dead, `Zoom In` joined them, and nothing in the app could put them right.
+
+A gate that must follow the text that is open cannot be read once, and the items cannot be built
+again, so no item of the menu bar is gated. The commands act when they are asked and do nothing when
+there is nothing to do. The controls of the window are laid out again whenever the text changes, and
+they are the ones that say what can be done: the chevrons of the bar that turns the pages disable
+themselves at the ends of the text, and the `Print` button of the toolbar reads
+`CommandAvailability`, which stays in the model with the ends and the step of the zoom in
+`WorksheetZoom`. An AppKit menu that validated its items was considered and not used: it cannot be
+seen working in the harness of the Mac, where the app is never the one in front.
+
 ## A sheet that is laid out again keeps its frame (27 December 2026)
 
 The ledger takes the frame of a sheet out when the sheet goes, because the frame of a sheet that is
