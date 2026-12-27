@@ -273,7 +273,7 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Round 13 again | It pulled `3dbf6c6` and ran everything again: **LOAD CHECK PASS** on the Mac (the picture after a text is chosen is the same file as the picture after turning back to page 1), **GRID CHECK PASS**, **PAGED CHECK PASS**; every check of the phone and the tablet passes; iOS unit tests **296 in 17 suites** |
 | App-level mutations | `stilldrawn` (Mac) **caught**: the load check fails and the picture differs. `gridonly` (tablet) **caught** by its picture. `raise-when-paged` (phone) **caught** by its picture |
 | Committed | `37bb3fb` (every page a whole sheet) and `3dbf6c6` (the ledger) |
-| The message of `37bb3fb` | It is the message of `f8ff42e`, an older commit: a stale file was used when the commit was made. The files of the commit are right, its message is not |
+| The message of `37bb3fb` | It is the message of `f8ff42e`, an older commit: a stale file was used when the commit was made. The files of the commit are right, its message is not. It is left as it is (27 December 2026): rewriting it would change the eight commits after it and force-push both remotes |
 | Pictures | 16 runs copied into `docs/screenshots/round-13/`, the three mutation runs among them |
 
 ## Round 14 on the Air (27 December 2026)
