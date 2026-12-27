@@ -316,7 +316,7 @@ private struct ContinuousPagesView: View {
                         followWhenTheCanvasHasSettled()
                     }
                     .onDisappear {
-                        ledger.gone(page.id, of: canvas)
+                        ledger.gone(page.id, of: canvas, stillDrawn: drawn.contains(page.id))
                     }
             } else {
                 // The place of a sheet that is not drawn is kept.
@@ -545,7 +545,22 @@ public final class WorksheetCanvasLedger {
     /// The sheets of a canvas that has been replaced can go after the sheets
     /// of the canvas that replaced it have been laid out: a sheet that has
     /// gone is only the sheet of the canvas it was laid out on.
-    public func gone(_ page: Int, of canvas: Int) {
+    ///
+    /// A sheet whose page is still drawn is a sheet that has been laid out
+    /// again: a new sheet has taken its place, and the frame in the ledger
+    /// is the frame of the sheet that is drawn now. A canvas is laid out
+    /// again when a message takes room from it, when the bar that turns the
+    /// pages comes, and when the window is resized, and the sheet before can
+    /// go after the new one has been laid out. Its frame is kept: with no
+    /// frame for the page it was asked to show, a canvas that had just been
+    /// made followed the reader to the page after it.
+    ///
+    /// - Parameters:
+    ///   - page: the page of the sheet that has gone.
+    ///   - canvas: the canvas the sheet was laid out on.
+    ///   - stillDrawn: whether the page is still one of the sheets drawn.
+    public func gone(_ page: Int, of canvas: Int, stillDrawn: Bool) {
+        guard !stillDrawn else { return }
         guard sheets[page]?.canvas == canvas else { return }
         sheets[page] = nil
     }

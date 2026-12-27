@@ -1143,11 +1143,28 @@ struct WorksheetRenderingTests {
         #expect(ledger.frames(of: 1)[3]?.minY == -200)
     }
 
+    @Test("a sheet that is laid out again keeps the frame of the sheet that is drawn now")
+    func aSheetLaidOutAgainKeepsTheFrameOfTheSheetDrawnNow() {
+        let ledger = WorksheetCanvasLedger()
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
+        // The canvas is laid out again, because a message took room from it
+        // or the bar that turns the pages came: the page is still drawn, so
+        // a new sheet takes the place of the one before it, and the one
+        // before it goes after the new one has been laid out. Its going must
+        // not take the frame of the sheet that is drawn now: with no frame
+        // for the page it was asked to show, a canvas that had just been
+        // made followed the reader to the page after it.
+        ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 120, width: 595, height: 700))
+        ledger.gone(3, of: 1, stillDrawn: true)
+
+        #expect(ledger.frames(of: 1)[3]?.minY == 120)
+    }
+
     @Test("a sheet that has gone is not in the frames of the canvas")
     func aSheetThatHasGoneIsNotInTheFrames() {
         let ledger = WorksheetCanvasLedger()
         ledger.laidOut(3, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
-        ledger.gone(3, of: 1)
+        ledger.gone(3, of: 1, stillDrawn: false)
 
         #expect(ledger.frames(of: 1)[3] == nil)
     }
@@ -1160,7 +1177,7 @@ struct WorksheetRenderingTests {
         // told of a text that had just been chosen reported page 8 of 151
         // for this reason.
         ledger.laidOut(7, on: 1, frame: CGRect(x: 0, y: -100, width: 595, height: 700))
-        ledger.gone(7, of: 1)
+        ledger.gone(7, of: 1, stillDrawn: false)
         ledger.laidOut(0, on: 1, frame: CGRect(x: 0, y: 40, width: 595, height: 700))
 
         #expect(WorksheetPageTops.pageAtTop(ledger.frames(of: 1), lastPage: 150, viewportHeight: 1129) == 0)
@@ -1183,7 +1200,7 @@ struct WorksheetRenderingTests {
         // The canvas is made again: the sheet of the canvas before it goes
         // after the sheet of the new canvas has been laid out.
         ledger.laidOut(3, on: 2, frame: CGRect(x: 0, y: 120, width: 595, height: 700))
-        ledger.gone(3, of: 1)
+        ledger.gone(3, of: 1, stillDrawn: false)
 
         #expect(ledger.frames(of: 2)[3]?.minY == 120)
     }
