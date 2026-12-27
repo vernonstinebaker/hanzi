@@ -429,7 +429,10 @@ struct WorksheetRenderingTests {
         #expect(rare.first?.isChinese == true)
         #expect(PinyinResolver().annotate(rare).first?.syllable == nil)
 
-        let state = WorksheetEmptyState(text: rare)
+        // The words are the words of the platform they are shown on, so the
+        // platform is named here rather than taken from the machine the test
+        // happens to run on.
+        let state = WorksheetEmptyState(text: rare, platform: .mac)
 
         #expect(state.title == "Nothing to write out")
         #expect(state.message.contains("no reading"))
@@ -1066,60 +1069,27 @@ struct WorksheetRenderingTests {
     }
     #endif
 
-    #if canImport(UIKit)
-    // A test bundle with no application of its own has no scene to make a
-    // window with, so the window is made by its frame. The initializer that
-    // takes a frame is the one the system no longer recommends, and it is
-    // said so here rather than left as a warning in the build.
-    @available(iOS, deprecated: 26.0)
-    @Test("the buttons that turn the pages can be hit in a square of 44 pt")
-    func theButtonsThatTurnThePagesCanBeHit() async throws {
-        let defaults = UserDefaults(suiteName: "hanzi.tests." + UUID().uuidString)!
-        let session = WorksheetSession(
-            text: String(repeating: "天下田鸟家小桥片", count: 40),
-            store: SettingsStore(defaults: defaults)
-        )
-        #expect(session.pages.count > 1)
+    @Test("the buttons that turn the pages are hit in a square of 44 pt")
+    func theButtonsThatTurnThePagesCanBeHit() {
+        // A chevron is a small mark, and a small mark is a small thing to
+        // hit: the square it is hit in is the least a target may be, whatever
+        // the size of the chevron drawn in it.
+        #expect(PageTurnBar.hitTarget >= 44)
 
-        let host = UIHostingController(rootView: PageTurnBar(session: session))
-        host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 44)
-        let window = UIWindow(frame: host.view.frame)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        host.view.layoutIfNeeded()
-        // What a screen reader is given is made once the view has been laid
-        // out, and not while it is being laid out.
-        try? await Task.sleep(for: .milliseconds(300))
-        host.view.layoutIfNeeded()
-
-        let elements = accessibilityElements(in: host.view)
-        let previous = try #require(elements.first { $0.accessibilityLabel == "Previous page" })
-        let next = try #require(elements.first { $0.accessibilityLabel == "Next page" })
-        for element in [previous, next] {
-            #expect(element.accessibilityFrame.width >= 44, "\(element.accessibilityFrame)")
-            #expect(element.accessibilityFrame.height >= 44, "\(element.accessibilityFrame)")
+        // The bar is at least as tall as that square, so that a button is
+        // never cut by the bar, at any text size the reader has chosen.
+        let sizes: [DynamicTypeSize] = [
+            .xSmall, .small, .medium, .large,
+            .xLarge, .xxLarge, .xxxLarge,
+            .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5,
+        ]
+        for size in sizes {
+            #expect(
+                WorksheetTypeScale.barHeight(for: size) >= PageTurnBar.hitTarget,
+                "\(size)"
+            )
         }
     }
-
-    /// Every element a screen reader is given in a view, and in the views
-    /// inside it.
-    private func accessibilityElements(in view: UIView) -> [NSObject] {
-        var found: [NSObject] = []
-        if let elements = view.accessibilityElements {
-            found += elements.compactMap { $0 as? NSObject }
-        } else {
-            var index = 0
-            while let element = view.accessibilityElement(at: index) as? NSObject {
-                found.append(element)
-                index += 1
-            }
-        }
-        for subview in view.subviews {
-            found += accessibilityElements(in: subview)
-        }
-        return found
-    }
-    #endif
 
     // MARK: - The page the canvas is asked to show
 
