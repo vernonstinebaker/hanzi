@@ -90,6 +90,11 @@ Phase status: `[~]` in progress
             reader are drawn (issues 63 and 64), 10 tests, 19 of 20 mutations caught; the tablet
             passes the load, jump and back checks, `lazy` is caught in the app and `noheight` is
             not
+      - [x] Round 13, the same four: every page is a whole sheet of paper, at the reader's request;
+            5 tests failing first, 12 of 12 mutations caught in the library; the phone and the tablet
+            pass every check and the Mac landed on page 2 after two texts had been typed (issue 66,
+            fixed and run again: every check of the three devices passes), `swift test` 302 green in
+            18 suites
       - [x] Two reviews with fresh eyes, and what they find fixed: 12 issues (32 to 43), 31 tests,
             20 mutations caught, `swift test` 227 green in 18 suites
 - [x] Installed on a real phone: `vdsiPhone` (iPhone 18 Pro Max, iOS 27.4), a development-signed

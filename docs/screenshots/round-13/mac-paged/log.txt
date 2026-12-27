@@ -1,0 +1,6 @@
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=paged status= windows=1
+capture 600-paged-reading-page-1 size=1060x760 bytes=281862
+title=道德经 · 第39章 · 73 of 151 pages=151 index=72 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=paged status= windows=1
+capture 601-paged-reading-page-73 size=1060x760 bytes=272084
+title=道德经 · 第81章（2/2） · 151 of 151 pages=151 index=150 rows=2 lines=2 zoom=nil paper=a4 grid=false nav=paged status= windows=1
+capture 602-paged-reading-last-page size=1060x760 bytes=200534

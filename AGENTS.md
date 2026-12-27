@@ -118,7 +118,9 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   kept in `WorksheetCanvasLedger`, which is not state of the view: a view that is told something
   about itself is laid out again, and a canvas laid out again while it is being laid out can be
   left pages away from where it was. A sheet that has gone is not in the frames, and the frames of
-  a canvas are not those of the canvas it replaced. The canvas is laid out in full: every page has
+  a canvas are not those of the canvas it replaced; a sheet whose page is still drawn is a sheet that
+  has been laid out again — the canvas was laid out again, and a new sheet has taken its place — and
+  its frame stays (`gone(_:of:stillDrawn:)`). The canvas is laid out in full: every page has
   a place of a known height (`WorksheetSheetStack`), and only the sheets from a room above the
   canvas to two rooms below it are drawn, so the canvas never estimates where a page is and a
   sheet it has stopped drawing does not leave a frame behind. What the canvas keeps is the run of

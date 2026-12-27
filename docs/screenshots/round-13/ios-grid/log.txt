@@ -1,0 +1,4 @@
+title=道德经 · 第1章 · 1 of 151 pages=151 index=0 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(0.7391479639833356) status=
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(0.7391479639833356) status=
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 grid=true nav=continuous zoom=nil fitted=Optional(0.6853917484209112) status=
+title=道德经 · 第39章（2/3） · 74 of 151 pages=151 index=73 rows=6 grid=false nav=continuous zoom=nil fitted=Optional(0.7391479639833356) status=

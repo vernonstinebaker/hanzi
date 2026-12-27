@@ -601,3 +601,13 @@ canvas allows.
 What did not change: the paginator. The text of a sheet is still cut to the room the paper has
 for it, so a text has the same pages as before and the text still ends above the bottom margin of
 the sheet.
+
+## A sheet that is laid out again keeps its frame (27 December 2026)
+
+The ledger takes the frame of a sheet out when the sheet goes, because the frame of a sheet that is
+not on the canvas says nothing about where the reader is. A sheet that goes while its page is still
+drawn is not that: the canvas has been laid out again — a message took room from it, the bar that
+turns the pages came, the window was resized — a new sheet has taken its place, and the sheet
+before it can go after the new one has been laid out. The frame stays, because it is the frame of
+the sheet that is drawn now. Without this a text chosen on the Mac after two texts had been typed
+landed on page 2 of 151.

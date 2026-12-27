@@ -254,3 +254,24 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | What it shows | The canvas of a real device lays out and turns pages as on the Simulator: 129 pages in worksheet mode at a fitted scale of 0.685, the last page reached and the first page reached again |
 | Not covered | Reading mode (the phone was in worksheet mode, the setting it was left in), the camera, the photo picker, Share and print, VoiceOver, and everything that needs a finger. The twelve rounds before this were run on Simulators and on the Mac |
 | Pictures | Two pictures from the phone were looked at and are not in the repository: they show a personal device |
+
+## Round 13 on the Air (27 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The ask | "make the pages the size of the configured paper page … make it look more like a paper pages/notebook": every page is the whole sheet, with the text at the top of it and paper under it |
+| What changed | `WorksheetPageView` gives every sheet the height of the paper, `WorksheetSheetStack` gives every page the same height, a page that is turned to is fitted whole, and the sheet of a turned page is `WorksheetPanning.sheet(of:)`. The paginator is untouched, so a text keeps the pages it had |
+| Tests first | 5 new or changed tests failed first, for the right reasons. `swift test` **301 green in 18 suites** once the sheet of a turned page was a function of its own |
+| Found by a test | A sheet fitted to its room can come back a rounding hair larger than the room, which put a fitted page into a scroll view and took the swipe that turns it away (issue 65) |
+| Mutation checks | The paper pages: **12 of the 12 applied mutations caught**; a thirteenth could not be applied because its text occurs twice in the file. The one missed in the first run — the size of the sheet of a turned page, which no test reached — is caught now that the size is a function of its own |
+| The job | It pulled `37bb3fb`, built both apps and ran the iOS unit tests: **295 tests in 17 suites passed** |
+| Phone | 11 pictures, **LOAD CHECK PASS**, **GRID CHECK PASS**, **PAGED CHECK PASS** (new: one page at a time shows page 1, page 73 and page 151), **JUMP CHECK PASS** |
+| Tablet | **LOAD CHECK PASS**, **JUMP CHECK PASS**, **BACK CHECK PASS**, **PAGED CHECK PASS** |
+| Mac | **LOAD CHECK FAIL**: a text chosen after two texts had been typed landed on page 2 of 151. **GRID CHECK PASS**, **PAGED CHECK PASS** |
+| Looked into | Five variants of the script on the Air: one text typed, or none, lands on page 1; two texts typed lands on page 2, every time. An instrumented run then showed the ledger losing the frame of page 1: the canvas was laid out again when the bar that turns the pages came, SwiftUI made a new sheet for the page, and the sheet before it went after the new one had been laid out and took its frame with it (issue 66). The instrumentation is not committed |
+| The fix | `gone(_:of:stillDrawn:)`: a sheet whose page is still drawn keeps its frame. One test, **3 of 3 mutations caught**; `swift test` **302 green in 18 suites** |
+| Round 13 again | It pulled `3dbf6c6` and ran everything again: **LOAD CHECK PASS** on the Mac (the picture after a text is chosen is the same file as the picture after turning back to page 1), **GRID CHECK PASS**, **PAGED CHECK PASS**; every check of the phone and the tablet passes; iOS unit tests **296 in 17 suites** |
+| App-level mutations | `stilldrawn` (Mac) **caught**: the load check fails and the picture differs. `gridonly` (tablet) **caught** by its picture. `raise-when-paged` (phone) **caught** by its picture |
+| Committed | `37bb3fb` (every page a whole sheet) and `3dbf6c6` (the ledger) |
+| The message of `37bb3fb` | It is the message of `f8ff42e`, an older commit: a stale file was used when the commit was made. The files of the commit are right, its message is not |
+| Pictures | 16 runs copied into `docs/screenshots/round-13/`, the three mutation runs among them |
