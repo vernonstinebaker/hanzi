@@ -239,3 +239,8 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   white frame for a picture of a Mac window. A check that only counts how a picture was
   taken passes on such a frame, so a picture is also checked for not being blank, and two
   pictures of different states must differ.
+- **Committing:** the message of a commit is written to a new file in `/tmp` for that
+  commit, and the commit is made with `git commit -F` and that file, once. A message file
+  that was used before describes another commit: `37bb3fb` carries the message of `f8ff42e`
+  for that reason, and the files of `37bb3fb` are right. The message says what the commit
+  changes.
