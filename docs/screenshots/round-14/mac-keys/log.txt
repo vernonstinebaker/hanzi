@@ -1,0 +1,177 @@
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate Go > Previous Page enabled=true action=true
+key opt+cmd+left handled=true menu=true window=false
+title=道德经 · 第2章 · 3 of 151 pages=151 index=2 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+capture 95-keys-turned-back how=window-server size=2120x1520 bytes=638183
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate Go > Next Page enabled=true action=true
+key opt+cmd+right handled=true menu=true window=false
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+capture 96-keys-turned-forward how=window-server size=2120x1520 bytes=627525
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate View > Zoom In enabled=true action=true
+key cmd+= handled=true menu=true window=false
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=Optional(1.25) paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate View > Zoom to Fit enabled=true action=true
+key cmd+9 handled=true menu=true window=false
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=paged status= windows=1 active=false key=false
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate Go > Previous Page enabled=true action=true
+key opt+cmd+left handled=true menu=true window=false
+title=道德经 · 第2章 · 3 of 151 pages=151 index=2 rows=6 lines=6 zoom=nil paper=a4 grid=false nav=paged status= windows=1 active=false key=false
+activate: active=false key=false main=false front=local.vpnspeedtest.VPNSpeedTestMac
+candidate Go > Next Page enabled=true action=true
+key opt+cmd+right handled=true menu=true window=false
+title=道德经 · 第2章（2/2） · 4 of 151 pages=151 index=3 rows=6 lines=5 zoom=nil paper=a4 grid=false nav=paged status= windows=1 active=false key=false
+capture 97-keys-paged how=window-server size=2120x1520 bytes=568094
+menu Hanzi
+  About Hanzi
+   (disabled)
+  Settings… [⌘,]
+   (disabled)
+  Services
+   (disabled)
+  Hide Hanzi [⌘h]
+  Hide Others [⌥⌘h]
+  Show All (disabled)
+   (disabled)
+  Quit Hanzi [⌘q]
+menu File
+  Open… [⌘o]
+  Texts
+   (disabled)
+   (disabled)
+  Close [⌘w] (disabled)
+  Close All [⌥⌘w]
+   (disabled)
+  Print… [⌘p]
+menu Edit
+  Undo [⌘z] (disabled)
+  Redo [⇧⌘z] (disabled)
+   (disabled)
+  Cut [⌘x] (disabled)
+  Copy [⌘c] (disabled)
+  Paste [⌘v] (disabled)
+  Delete (disabled)
+  Select All [⌘a] (disabled)
+   (disabled)
+  Writing Tools
+   (disabled)
+  AutoFill
+  Start Dictation… [🎤]
+  Start Dictation… [d]
+  Emoji & Symbols [⌘ ]
+  Emoji & Symbols [⌃⌘ ]
+  Emoji & Symbols [e]
+menu View
+  Zoom In [⌘=]
+  Zoom Out [⌘-]
+  Actual Size [⌘0]
+  Zoom to Fit [⌘9]
+   (disabled)
+  Show Pages
+  Show Pinyin
+  Practice Worksheet
+  Colour Pinyin by Tone
+   (disabled)
+  Show Inspector [⌥⌘i]
+menu Go
+  First Page
+  Previous Page [⌥⌘]
+  Next Page [⌥⌘]
+  Last Page
+menu Window
+  Minimize [⌘m]
+  Zoom
+   (disabled)
+  Bring All to Front
+   (disabled)
+  道德经 · 第2章（2/2） · 4 of 151
+menu Help
+  Hanzi Help [⌘?]
+  Toggle Sidebar [⌥⌘s]
+menuinfo main autoenables=true
+  item Hanzi enabled=true target=true action=true
+menuinfo Hanzi autoenables=true
+  item Hanzi > About Hanzi enabled=true target=false action=true
+  item Hanzi > Settings… enabled=true target=true action=true
+  item Hanzi > Services enabled=true target=true action=true
+menuinfo Hanzi > Services autoenables=true
+  item Hanzi > Hide Hanzi enabled=true target=false action=true
+  item Hanzi > Hide Others enabled=true target=false action=true
+  item Hanzi > Show All enabled=false target=false action=true
+  item Hanzi > Quit Hanzi enabled=true target=false action=true
+  item File enabled=true target=true action=true
+menuinfo File autoenables=true
+  item File > Open… enabled=true target=true action=true
+  item File > Texts enabled=true target=true action=true
+menuinfo File > Texts autoenables=false
+  item File > Texts > 道德经 enabled=true target=true action=true
+  item File > Close enabled=false target=false action=true
+  item File > Close All enabled=true target=false action=true
+  item File > Print… enabled=true target=true action=true
+  item Edit enabled=true target=true action=true
+menuinfo Edit autoenables=true
+  item Edit > Undo enabled=false target=false action=true
+  item Edit > Redo enabled=false target=false action=true
+  item Edit > Cut enabled=false target=false action=true
+  item Edit > Copy enabled=false target=false action=true
+  item Edit > Paste enabled=false target=false action=true
+  item Edit > Delete enabled=false target=false action=true
+  item Edit > Select All enabled=false target=false action=true
+  item Edit > Writing Tools enabled=true target=true action=true
+menuinfo Edit > Writing Tools autoenables=true
+  item Edit > Writing Tools > Show Writing Tools enabled=false target=false action=true
+  item Edit > Writing Tools > Proofread enabled=false target=false action=true
+  item Edit > Writing Tools > Rewrite enabled=false target=false action=true
+  item Edit > Writing Tools > Make Friendly enabled=false target=false action=true
+  item Edit > Writing Tools > Make Professional enabled=false target=false action=true
+  item Edit > Writing Tools > Make Concise enabled=false target=false action=true
+  item Edit > Writing Tools > Summarize enabled=false target=false action=true
+  item Edit > Writing Tools > Create Key Points enabled=false target=false action=true
+  item Edit > Writing Tools > Make List enabled=false target=false action=true
+  item Edit > Writing Tools > Make Table enabled=false target=false action=true
+  item Edit > Writing Tools > Compose… enabled=false target=false action=true
+  item Edit > AutoFill enabled=true target=true action=true
+menuinfo Edit > AutoFill autoenables=true
+  item Edit > AutoFill > Contact… enabled=false target=false action=true
+  item Edit > AutoFill > Passwords… enabled=false target=false action=true
+  item Edit > AutoFill > Credit Card… enabled=false target=false action=true
+  item Edit > Start Dictation… enabled=true target=true action=true
+  item Edit > Start Dictation… enabled=true target=true action=true
+  item Edit > Emoji & Symbols enabled=true target=false action=true
+  item Edit > Emoji & Symbols enabled=true target=false action=true
+  item Edit > Emoji & Symbols enabled=true target=false action=true
+  item View enabled=true target=true action=true
+menuinfo View autoenables=true
+  item View > Zoom In enabled=true target=true action=true
+  item View > Zoom Out enabled=true target=true action=true
+  item View > Actual Size enabled=true target=true action=true
+  item View > Zoom to Fit enabled=true target=true action=true
+  item View > Show Pages enabled=true target=true action=true
+menuinfo View > Show Pages autoenables=false
+  item View > Show Pages > Scroll enabled=true target=true action=true
+  item View > Show Pages > Paged enabled=true target=true action=true
+  item View > Show Pinyin enabled=true target=true action=true
+  item View > Practice Worksheet enabled=true target=true action=true
+  item View > Colour Pinyin by Tone enabled=true target=true action=true
+  item View > Show Inspector enabled=true target=true action=true
+  item Go enabled=true target=true action=true
+menuinfo Go autoenables=true
+  item Go > First Page enabled=true target=true action=true
+  item Go > Previous Page enabled=true target=true action=true
+  item Go > Next Page enabled=true target=true action=true
+  item Go > Last Page enabled=true target=true action=true
+  item Window enabled=true target=true action=true
+menuinfo Window autoenables=true
+  item Window > Minimize enabled=true target=false action=true
+  item Window > Zoom enabled=true target=false action=true
+  item Window > Bring All to Front enabled=true target=false action=true
+  item Window > 道德经 · 第2章（2/2） · 4 of 151 enabled=true target=true action=true
+  item Help enabled=true target=true action=true
+menuinfo Help autoenables=true
+  item Help > Hanzi Help enabled=true target=false action=true
+  item Help > Toggle Sidebar enabled=true target=false action=true

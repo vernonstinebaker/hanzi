@@ -234,3 +234,8 @@ the shared rules in `../AGENTS.md`. `PLAN.md` is the task tracker.
   watch it fail for the right reason, implement, watch it go green, then commit. Every
   behavioural claim needs a mutation check — break the implementation on purpose and
   confirm the suite catches it. A test that cannot fail is not a test.
+  A round on the Air keeps the display of that machine awake (`caffeinate -d -u -t N`):
+  the display sleeps after ten minutes, and the window server then gives back a blank
+  white frame for a picture of a Mac window. A check that only counts how a picture was
+  taken passes on such a frame, so a picture is also checked for not being blank, and two
+  pictures of different states must differ.

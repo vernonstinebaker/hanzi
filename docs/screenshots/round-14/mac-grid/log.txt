@@ -1,0 +1,6 @@
+title=道德经 · 第40章 · 76 of 151 pages=151 index=75 rows=3 lines=3 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+capture 500-reading-page-mid how=window-server size=2120x1520 bytes=537138
+title=道德经 · 第40章 · 76 of 151 pages=151 index=75 rows=3 lines=3 zoom=nil paper=a4 grid=true nav=continuous status= windows=1 active=false key=false
+capture 501-worksheet-page-mid how=window-server size=2120x1520 bytes=593473
+title=道德经 · 第40章 · 76 of 151 pages=151 index=75 rows=3 lines=3 zoom=nil paper=a4 grid=false nav=continuous status= windows=1 active=false key=false
+capture 502-reading-page-mid-again how=window-server size=2120x1520 bytes=537138

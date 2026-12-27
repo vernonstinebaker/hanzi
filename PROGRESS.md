@@ -275,3 +275,24 @@ See [ISSUES.md](ISSUES.md) for the list with numbers; the fixes are phased in `P
 | Committed | `37bb3fb` (every page a whole sheet) and `3dbf6c6` (the ledger) |
 | The message of `37bb3fb` | It is the message of `f8ff42e`, an older commit: a stale file was used when the commit was made. The files of the commit are right, its message is not |
 | Pictures | 16 runs copied into `docs/screenshots/round-13/`, the three mutation runs among them |
+
+## Round 14 on the Air (27 December 2026)
+
+| Step | Result |
+| --- | --- |
+| The ask | "review apple HIG and related standards and up-to-date SwiftUI best practices and revise the design accordingly" |
+| What was read | 173 pages of Apple's Human Interface Guidelines, and four reviews of the app against them: the Mac chrome, the phone and the tablet, type and colour and accessibility, and SwiftUI practice. `DESIGN.md` was revised before any code |
+| What changed | The reading column never sets the pinyin under 11 pt and cuts its rows by the width of a syllable; the worksheet is raised like a page to read and follows the reader's text size; the bar that turns the pages is 44 pt and grows with the text size; Increase Contrast deepens the muted pinyin and the grid; the page setup disables what changes nothing, says what it does in a section footer, draws the character size as a labelled slider and has a `Cancel` that puts the settings back; a typed text is named by its first words; the Mac has one home for paper (`Page Setup` in the toolbar), `Texts` in the File menu, title case in the View menu and a progress indicator while a text is read; the phone and the tablet have the system navigation bar, the page setup at half height on a phone, a clear button, the reading indicator in the status line and 44 pt targets |
+| Tests first | 15 tests written first and failing for the right reasons; `swift test` **316 green in 18 suites**; **19 of 19 mutations caught** |
+| The keys that turn the pages | They had never worked. The items of the menu bar are built once, when the app starts with nothing on the page, and an item gated with `.disabled` stays disabled for as long as the app runs; AppKit matches the key equivalent of an item that is disabled and does nothing with it. Gating the items from the state of the window (`focusedSceneValue`) was tried and did not help: the commands are laid out again when the text changes, the items are not (issue 67). No item of the menu bar is gated now; 5 tests, **18 of 18 mutations caught**, `swift test` **322 green in 18 suites** |
+| Committed | `30f8d90` (the design), `12f8f1b` (the two tests that fail on the phone and the tablet), `fd3fd8d` (the keys, gated; superseded), `226ef73` (no gates) |
+| The job | It pulled `226ef73`, ran the library suite (**322 tests in 18 suites passed**), built both apps and ran the iOS unit tests: **317 tests in 17 suites passed** |
+| Mac | **EMPTY RUN CHECK PASS** (every item is offered, and a command does nothing when there is nothing to do), **KEYS AND OFFER CHECK PASS** (the keys turn the page in both ways of showing it, and all nine items are offered with a target and an action), **NAME CHECK PASS** |
+| Phone | **LOAD**, **PAGED**, **GRID**, **JUMP** and **BACK CHECK PASS** |
+| Tablet | **LOAD**, **PAGED**, **GRID**, **JUMP** and **BACK CHECK PASS** |
+| Controls | The same three phone pictures taken twice are byte-identical once the status bar is cropped away |
+| App-level mutations | **8 of 8 caught**: `name`, `keys`, `deadturn`, `printgate-keys` and `printgate-empty` on the Mac, `clear`, `detents` and `hit` on the phone |
+| The round was stopped once | A check written for this round could not pass: its pattern had to match a whole line, and the state line of the Mac goes on after the status. The round was stopped, the check was corrected and the round was run again; nothing from the first run is used as evidence |
+| The pictures of the Mac | The display of the Air had gone to sleep, and the window server gave back blank white frames for the three Mac runs; a check that only counts how a picture was taken passed on them. The Mac runs were repeated with the display kept awake: every check passes and all 15 pictures are real. A check that the two pictures of a page turn must differ was tried and dropped: two pictures of the same page differ as well, so it could not fail |
+| Pictures | 19 runs copied into `docs/screenshots/round-14/`, three of them mutation runs |
+| Not covered | The items of `NEEDS_HUMAN.md` are unchanged: the camera prompt, the photo library, the open panel, printing, finger input, VoiceOver, Reduce Motion, pinch to zoom and the shipping decision. The app is never the one in front on the Air, so every Mac picture shows a window that is not in use |

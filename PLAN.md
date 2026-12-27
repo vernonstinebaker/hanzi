@@ -146,8 +146,8 @@ Phase status: `[~]` in progress
       `CommandAvailability` (with the ends and the step of the zoom in `WorksheetZoom`) serves the
       controls of the window. 5 tests, and 18 of 18 mutations caught; `swift test` 322 green in 18
       suites
-- [ ] Round 14 on the Air: Mac, phone and tablet, with app-level mutations
-- [ ] `ISSUES.md`, `PROGRESS.md`, `DECISIONS.md` and `AGENTS.md` written; the pictures copied
+- [x] Round 14 on the Air: Mac, phone and tablet, with app-level mutations (8 of 8 caught)
+- [x] `ISSUES.md`, `PROGRESS.md`, `DECISIONS.md` and `AGENTS.md` written; the pictures copied
 - [ ] Pushed, the mirror verified, the portfolio updated
 
 ## Phase 0. Repository scaffold
