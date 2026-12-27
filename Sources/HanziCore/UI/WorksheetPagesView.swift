@@ -1,5 +1,29 @@
 import SwiftUI
 
+/// The measurements of the canvas the sheets of paper are drawn on.
+///
+/// They are here, and not in the view, because a generic view cannot hold a
+/// stored property that is the same for every one of its types.
+public enum WorksheetCanvas {
+    /// The room between the sheet of paper and the edge of a wide canvas.
+    public static let canvasPadding: CGFloat = 40
+    /// The room between the sheet of paper and the edge of a narrow canvas.
+    ///
+    /// A phone has little to spare: 40 pt of canvas on each side would take
+    /// a fifth of the width of the screen.
+    public static let narrowCanvasPadding: CGFloat = 16
+    /// The least height of the bar that turns the pages.
+    ///
+    /// It is as tall as the least a target may be, so that the two buttons
+    /// of the bar can be hit in a square of 44 pt.
+    public static let pageBarHeight: CGFloat = 44
+    /// The corner of the sheet of paper.
+    public static let sheetCornerRadius: CGFloat = 5
+    /// The name of the space the sheets are measured in: its top is the top
+    /// of the canvas, so a sheet that has scrolled past it is above zero.
+    static let canvasSpace = "hanzi.canvas"
+}
+
 /// The pages of the text being written out.
 ///
 /// Every page is a sheet of paper: as wide and as tall as the paper the
@@ -9,29 +33,20 @@ import SwiftUI
 /// paged mode one page is shown at a time, whole: the reader turns the pages
 /// with the arrow keys on the Mac, with a swipe on the phone, or with the bar
 /// under the page on either.
-public struct WorksheetPagesView: View {
+///
+/// When there is nothing to write out, the canvas says why, and offers what
+/// can be done about it: the actions the app passes in.
+public struct WorksheetPagesView<Actions: View>: View {
     /// The model the pages come from.
     @Bindable var session: WorksheetSession
     /// The text size the reader has chosen for the system.
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// What the canvas offers to do about having nothing on it.
+    private let actions: Actions
 
-    /// The room between the sheet of paper and the edge of a wide canvas.
-    public static let canvasPadding: CGFloat = 40
-    /// The room between the sheet of paper and the edge of a narrow canvas.
-    ///
-    /// A phone has little to spare: 40 pt of canvas on each side would take
-    /// a fifth of the width of the screen.
-    public static let narrowCanvasPadding: CGFloat = 16
-    /// The height of the bar that turns the pages.
-    public static let pageBarHeight: CGFloat = 40
-    /// The corner of the sheet of paper.
-    public static let sheetCornerRadius: CGFloat = 5
-    /// The name of the space the sheets are measured in: its top is the top
-    /// of the canvas, so a sheet that has scrolled past it is above zero.
-    static let canvasSpace = "hanzi.canvas"
-
-    public init(session: WorksheetSession) {
+    public init(session: WorksheetSession, @ViewBuilder actions: () -> Actions) {
         self.session = session
+        self.actions = actions()
     }
 
     public var body: some View {
@@ -45,7 +60,7 @@ public struct WorksheetPagesView: View {
                     PageTurnBar(session: session)
                 }
             }
-            .coordinateSpace(name: Self.canvasSpace)
+            .coordinateSpace(.named(WorksheetCanvas.canvasSpace))
             // The session is told what a fitted page was drawn at, so
             // that a step up from fit starts from the page the reader
             // is looking at.
@@ -106,7 +121,7 @@ public struct WorksheetPagesView: View {
                 )
             }
         } else {
-            WorksheetEmptyView(state: WorksheetEmptyState(text: session.text))
+            WorksheetEmptyView(state: WorksheetEmptyState(text: session.text), actions: actions)
         }
     }
 
@@ -115,13 +130,23 @@ public struct WorksheetPagesView: View {
         let padding = padding(for: size)
         return CGSize(
             width: max(1, size.width - padding * 2),
-            height: max(1, size.height - padding * 2 - (showsPageBar ? Self.pageBarHeight : 0))
+            height: max(
+                1,
+                size.height - padding * 2 - (showsPageBar ? WorksheetTypeScale.barHeight(for: typeSize) : 0)
+            )
         )
     }
 
     /// The room between the sheet and the edge of the canvas.
     private func padding(for size: CGSize) -> CGFloat {
-        size.width >= 600 ? Self.canvasPadding : Self.narrowCanvasPadding
+        size.width >= 600 ? WorksheetCanvas.canvasPadding : WorksheetCanvas.narrowCanvasPadding
+    }
+}
+
+public extension WorksheetPagesView where Actions == EmptyView {
+    /// The pages of a text, with nothing offered on an empty canvas.
+    init(session: WorksheetSession) {
+        self.init(session: session) { EmptyView() }
     }
 }
 
@@ -149,7 +174,12 @@ private struct ContinuousPagesView: View {
     @State private var drawn: ClosedRange<Int> = 0...0
 
     var body: some View {
-        let space = WorksheetPagesView.canvasSpace
+        let space = WorksheetCanvas.canvasSpace
+        // Where the sheets of the canvas are is worked out once each time
+        // the canvas is laid out, and not again for every sheet that is
+        // drawn: a text of a hundred and fifty pages would otherwise be
+        // measured a hundred and fifty times over.
+        let stack = WorksheetSheetStack(pages: session.pages, layout: layout, padding: padding)
         return ScrollViewReader { proxy in
             // Both ways: a page zoomed wider than the window is panned across,
             // and not cut off at both edges.
@@ -161,7 +191,7 @@ private struct ContinuousPagesView: View {
                 // place the canvas can be scrolled to.
                 VStack(spacing: 0) {
                     ForEach(session.pages) { page in
-                        cell(of: page)
+                        cell(of: page, stack: stack)
                             .id("hanzi.page.\(page.id)")
                     }
                 }
@@ -288,13 +318,13 @@ private struct ContinuousPagesView: View {
     ///
     /// The room is part of the page, so that turning to a page shows it with
     /// that room above it and not flush against the edge of the canvas.
-    private func cell(of page: WorksheetPage) -> some View {
+    private func cell(of page: WorksheetPage, stack: WorksheetSheetStack) -> some View {
         // The canvas this sheet is laid out on, which is the canvas it leaves
         // when it goes: a canvas that is made again takes the place of the
         // one before it, and the sheets of the canvas before it can go after
         // the sheets of the new one have been laid out.
         let canvas = session.textGeneration
-        let space = WorksheetPagesView.canvasSpace
+        let space = WorksheetCanvas.canvasSpace
         return VStack(spacing: 0) {
             Color.clear.frame(height: padding)
 
@@ -333,15 +363,6 @@ private struct ContinuousPagesView: View {
                 Color.clear.frame(height: padding)
             }
         }
-    }
-
-    /// Where the sheets of the canvas are, and how tall each of them is.
-    private var stack: WorksheetSheetStack {
-        WorksheetSheetStack(
-            pages: session.pages,
-            layout: layout,
-            padding: padding
-        )
     }
 
     /// How wide the sheet is drawn.
@@ -723,8 +744,7 @@ private struct PagedPagesView: View {
     var body: some View {
         TabView(selection: $session.selectedPage) {
             ForEach(session.pages) { page in
-                pageView(page)
-                    .tag(page.id)
+                Tab(value: page.id) { pageView(page) }
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
@@ -817,15 +837,25 @@ private struct PagedPagesView: View {
 /// around in a scroll of its own that would otherwise take every drag.
 struct PageTurnBar: View {
     @Bindable var session: WorksheetSession
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The square a button of the bar can be hit in.
+    ///
+    /// A chevron is a small mark, and a small mark is a small thing to hit.
+    /// The button is as large as the least a target may be, whatever the
+    /// size of the chevron drawn in it.
+    static let hitTarget: CGFloat = 44
 
     var body: some View {
         HStack {
             Button {
-                session.turnToPreviousPage()
+                turn { session.turnToPreviousPage() }
             } label: {
                 Label("Previous page", systemImage: "chevron.left")
+                    .labelStyle(.iconOnly)
+                    .frame(width: Self.hitTarget, height: Self.hitTarget)
+                    .contentShape(Rectangle())
             }
-            .labelStyle(.iconOnly)
             .disabled(session.index == 0)
 
             Spacer()
@@ -837,17 +867,28 @@ struct PageTurnBar: View {
             Spacer()
 
             Button {
-                session.turnToNextPage()
+                turn { session.turnToNextPage() }
             } label: {
                 Label("Next page", systemImage: "chevron.right")
+                    .labelStyle(.iconOnly)
+                    .frame(width: Self.hitTarget, height: Self.hitTarget)
+                    .contentShape(Rectangle())
             }
-            .labelStyle(.iconOnly)
             .disabled(session.index >= session.pages.count - 1)
         }
         .padding(.horizontal, 16)
-        .frame(height: WorksheetPagesView.pageBarHeight)
+        .frame(height: WorksheetTypeScale.barHeight(for: typeSize))
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    /// Turns the page, and says where the reader now is.
+    ///
+    /// A page that turns without a word is a page that turned to a reader
+    /// who is listening: the bar says where they are, out loud.
+    private func turn(_ action: () -> Void) {
+        action()
+        WorksheetAccessibility.announce(session.pagePosition)
     }
 }
 
@@ -875,6 +916,16 @@ struct WorksheetPageView: View {
                 sheet
                     .fill(WorksheetTheme.paper)
                     .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+            }
+            // The text of a page can be copied, as the text of any document
+            // can: a reader who wants the characters somewhere else should
+            // not have to type them again.
+            .contextMenu {
+                Button {
+                    WorksheetPasteboard.system.copy(page.worksheet.plainText)
+                } label: {
+                    Label("Copy Text", systemImage: "doc.on.doc")
+                }
             }
     }
 
@@ -911,7 +962,7 @@ struct WorksheetPageView: View {
     /// The shape of the sheet: the corners of a sheet of paper.
     private var sheet: RoundedRectangle {
         RoundedRectangle(
-            cornerRadius: WorksheetPagesView.sheetCornerRadius,
+            cornerRadius: WorksheetCanvas.sheetCornerRadius,
             style: .continuous
         )
     }
@@ -931,6 +982,9 @@ struct PageHeading: View {
         Text(title)
             .font(.system(size: layout.headingFontSize * layout.scale, weight: .semibold))
             .foregroundStyle(WorksheetTheme.character.opacity(0.8))
+            // The heading is a heading to a screen reader, so that a long
+            // text can be gone through chapter by chapter.
+            .accessibilityAddTraits(.isHeader)
             // The heading is a box of the height the layout counts on, so
             // that the rows under it start where the layout says they do.
             .frame(height: layout.headingLineHeight * layout.scale, alignment: .leading)
@@ -1003,6 +1057,36 @@ public enum WorksheetTypeScale {
             return size > .large ? 1.1 : 1
         }
     }
+
+    /// The height of the bar that turns the pages, for a reader who has
+    /// chosen that text size.
+    ///
+    /// The bar is at least 44 pt tall, so that its buttons can be hit in a
+    /// square of 44 pt, and it grows with the text of the reader: the place
+    /// in the text is written in the bar.
+    public static func barHeight(for size: DynamicTypeSize) -> CGFloat {
+        max(44, bodyFontSize(for: size) * 1.35 + 12)
+    }
+
+    /// The size of the text of the body, as the system draws it at that text
+    /// size.
+    static func bodyFontSize(for size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall: 14
+        case .small: 15
+        case .medium: 16
+        case .large: 17
+        case .xLarge: 19
+        case .xxLarge: 21
+        case .xxxLarge: 23
+        case .accessibility1: 28
+        case .accessibility2: 33
+        case .accessibility3: 40
+        case .accessibility4: 47
+        case .accessibility5: 53
+        default: 17
+        }
+    }
 }
 
 /// How large a page is drawn when the reader has chosen no zoom.
@@ -1015,7 +1099,7 @@ public enum WorksheetTypeScale {
 /// further. A page that is turned to is not raised: one page at a time is the
 /// whole sheet, and the reader zooms when they want it larger.
 public enum WorksheetFitting {
-    /// The least the pinyin of the reading column is drawn at on a screen.
+    /// The least the pinyin is drawn at on a screen.
     public static let smallestReadingPinyin: CGFloat = 11
 
     /// The scale a page is drawn at in a room.
@@ -1024,8 +1108,8 @@ public enum WorksheetFitting {
     ///   - layout: the layout of the page on the paper.
     ///   - room: the room the sheet has on the canvas.
     ///   - canvas: the canvas itself, which the sheet may reach the edges of.
-    ///   - showsGrid: whether the page is a worksheet of squares. A
-    ///     worksheet is fitted whole: its squares are written in.
+    ///   - showsGrid: whether the page is a worksheet of squares, whose
+    ///     pinyin is written under each square.
     ///   - fitsHeight: whether the sheet is fitted to the height of the
     ///     window as well as to its width, as one page at a time is.
     ///   - typeScale: how much larger the reader's text size draws the page.
@@ -1041,22 +1125,24 @@ public enum WorksheetFitting {
             ? layout.scaled(toFit: room).scale
             : layout.scaled(toFit: room.width).scale
 
-        var scale = fitted
-        if !showsGrid {
-            // A page that scrolls is drawn larger than it fits, so that the
-            // pinyin under each character can be read. A page that is turned
-            // to is seen whole.
-            if !fitsHeight {
-                let legible = Self.smallestReadingPinyin / layout.onPaper.readingPinyinFontSize
-                let canvasAllows = min(1, canvas.width / layout.paperSize.width)
-                scale = max(fitted, min(legible, canvasAllows))
-            }
-            // A page to read is drawn larger for a reader who has asked the
-            // system for larger text. A worksheet is not: its squares are
-            // written in, and the whole sheet is seen.
-            scale *= typeScale
-        }
-        return scale
+        // A page that is turned to is seen whole, so that a swipe still
+        // turns it: one page at a time is the whole sheet, and the reader
+        // zooms when they want it larger.
+        guard !fitsHeight else { return fitted }
+
+        // A page that scrolls is drawn larger than it fits, so that the
+        // pinyin can be read: the pinyin of the reading column, or the
+        // pinyin under the squares of a worksheet. The sheet may reach the
+        // edges of the canvas to get there, and no further.
+        let pinyin = showsGrid
+            ? layout.onPaper.pinyinFontSize
+            : layout.onPaper.readingPinyinFontSize
+        let legible = pinyin > 0 ? Self.smallestReadingPinyin / pinyin : 1
+        let canvasAllows = min(1, canvas.width / layout.paperSize.width)
+
+        // A page is drawn larger again for a reader who has asked the system
+        // for larger text.
+        return max(fitted, min(legible, canvasAllows)) * typeScale
     }
 }
 
@@ -1095,10 +1181,24 @@ public struct WorksheetEmptyState: Sendable, Equatable {
             // Nothing was written out although the text is Chinese: every
             // character in it is one the pinyin table has no reading for.
             title = "Nothing to write out"
-            message = "Hanzi has no reading for the characters in this text."
+            message = "Hanzi has no reading for the characters in this text. " + Self.nextStep(platform)
         } else {
             title = "No Chinese characters"
             message = Self.hint(platform)
+        }
+    }
+
+    /// What the reader can do about a text Hanzi has no reading for, in the
+    /// words of the controls they can see.
+    ///
+    /// A reader who is told that nothing can be written out is told what to
+    /// do next: there is nothing else on the canvas to do.
+    private static func nextStep(_ platform: WorksheetPlatform) -> String {
+        switch platform {
+        case .mac:
+            "Type or paste other Chinese in the field at the top of the window, or choose a text from the Texts menu."
+        case .ios:
+            "Type or paste other Chinese in the field at the bottom of the screen, or tap Texts to choose a text."
         }
     }
 
@@ -1110,7 +1210,7 @@ public struct WorksheetEmptyState: Sendable, Equatable {
         let what = "Hanzi writes the pinyin under each character, and can lay the text out as a worksheet of squares to print."
         switch platform {
         case .mac:
-            return "Type or paste Chinese in the field at the top of the window, choose a text from the Texts menu, or use Open a file… to read a PDF, a picture or a text file. \(what)"
+            return "Type or paste Chinese in the field at the top of the window, choose a text from the Texts menu, or use Open a File… to read a PDF, a picture or a text file. \(what)"
         case .ios:
             return "Type or paste Chinese in the field at the bottom of the screen, tap Texts to choose a text, or tap the photo button to read a picture. \(what)"
         }
@@ -1118,14 +1218,19 @@ public struct WorksheetEmptyState: Sendable, Equatable {
 }
 
 /// What to show when there is no worksheet yet.
-private struct WorksheetEmptyView: View {
+private struct WorksheetEmptyView<Actions: View>: View {
     let state: WorksheetEmptyState
+    /// What can be done about it, in the words of the controls that are on
+    /// the screen: the canvas that says what to do offers to do it.
+    let actions: Actions
 
     var body: some View {
         ContentUnavailableView {
             Label(state.title, systemImage: "character.book.closed")
         } description: {
             Text(state.message)
+        } actions: {
+            actions
         }
     }
 }

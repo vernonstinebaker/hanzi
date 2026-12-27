@@ -18,13 +18,16 @@ Source of truth for settled decisions: [AGENTS.md](AGENTS.md).
 
 ## Snapshot
 
-- Current phase: `Phase 20` (the app finished and published)
-- Current objective: audit the whole app against DELIVER, fix what the audit found, design and
-  generate the app icon, run five rounds of tests in the real apps, and publish Hanzi to the
-  portfolio.
-- Next recommended action: none for the run. A person picks up [NEEDS_HUMAN.md](NEEDS_HUMAN.md):
-  the camera, the photo library, the open panel, printing, a finger on the keys and on the screen,
-  VoiceOver, Reduce Motion, pinch to zoom, and signing a build.
+- Current phase: `Phase 21` (the design revised against Apple's Human Interface Guidelines and
+  current SwiftUI practice)
+- Current objective: take the design queues of outstanding Mac, iPhone and iPad apps into Hanzi:
+  what four audits against the HIG and the SwiftUI guidance found, revised in `DESIGN.md` first,
+  then in tests, then in the code, then seen in the real apps on the Air.
+- Next recommended action: round 14 on the Air (Mac, phone, tablet, with app-level mutations),
+  then the write-up, the mirror and the portfolio. After that a person picks up
+  [NEEDS_HUMAN.md](NEEDS_HUMAN.md): the camera, the photo library, the open panel, printing, a
+  finger on the keys and on the screen, VoiceOver, Reduce Motion, pinch to zoom, and signing a
+  build.
 
 ## Deliverables
 
@@ -103,6 +106,40 @@ Phase status: `[~]` in progress
 - [x] Pushed to Gitea with the GitHub mirror verified, and Hanzi published to the portfolio:
       `f8ff42e` on `orangepi` and on GitHub (`last_error` empty), and the portfolio at `5267c4c`
       with the Pages build of that commit green
+
+## Phase 21. The design revised against Apple's guidelines
+
+Phase status: `[~]` in progress
+
+- [x] The HIG text pulled from Apple's own pages (173 pages) and four audits run against it: the
+      Mac chrome, the phone and the tablet, the shared design system, and SwiftUI practice
+- [x] `DESIGN.md` revised first: the page bar is at least 44 pt, the Increase Contrast variants,
+      the pinyin never under 11 pt, a syllable written at its size, 44 pt targets, the heading and
+      the page turns announced, the text of a page copied from its menu, `Page setup` in the
+      toolbar, and `Read`/`Worksheet` in the page setup
+- [x] The reading layout: the pinyin of the reading column is never under 11 pt on the paper, a
+      unit is as wide as its syllable, and the rows are cut by that width
+- [x] The worksheet is raised like a page to read, follows the reader's text size, and its pinyin
+      scales with the sheet
+- [x] The page bar is 44 pt and grows with the text size; its buttons are 44 pt squares
+- [x] Increase Contrast: the muted pinyin is black at 78% and the grid a deeper green
+- [x] The page setup disables what changes nothing, keeps its explanation in the section footer,
+      draws the character size as a labelled slider row, and has a `Cancel` that puts the settings
+      back
+- [x] A typed text is named by its first words; the field is bound to the model; the third empty
+      state says what to do next and the empty canvas offers to do it; the text of a page is copied
+      as it was written
+- [x] The Mac: the standard field, one home for paper, `Page Setup` in the toolbar, `Texts` in the
+      File menu, title case in the View menu, a progress indicator while a text is read, and a
+      drop indicator that says what may be dropped
+- [x] The phone and the tablet: the system navigation bar, the page setup at half height on a
+      phone, a clear button, the reading indicator in the status line, 44 pt targets, the launch
+      screen in the colour of the canvas, and a PDF written when it is shared
+- [x] 15 tests written first and failing for the right reasons (one of them runs only on the phone
+      and the tablet); `swift test` 316 green in 18 suites; 19 of 19 mutations caught
+- [ ] Round 14 on the Air: Mac, phone and tablet, with app-level mutations
+- [ ] `ISSUES.md`, `PROGRESS.md`, `DECISIONS.md` and `AGENTS.md` written; the pictures copied
+- [ ] Pushed, the mirror verified, the portfolio updated
 
 ## Phase 0. Repository scaffold
 

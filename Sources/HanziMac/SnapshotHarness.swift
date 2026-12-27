@@ -119,6 +119,8 @@ enum SnapshotHarness {
             case "shift": flags.insert(.shift)
             case "opt", "option": flags.insert(.option)
             case "ctrl": flags.insert(.control)
+            case "left": characters = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
+            case "right": characters = String(UnicodeScalar(NSRightArrowFunctionKey)!)
             default: characters = String(part)
             }
         }
@@ -177,22 +179,43 @@ enum SnapshotHarness {
         """
     }
 
-    /// Draws the window of the app, with its title bar and toolbar, into a
-    /// picture of its own.
+    /// Writes a picture of the window of the app, with its title bar and
+    /// toolbar, to a file of its own.
     ///
-    /// The screen cannot be captured from outside the app without the
-    /// reader's permission, so the window draws itself instead. What is
-    /// written is the window as it is on screen: the same views, the same
-    /// size, the same state.
+    /// What is written is the window as the window server has it: the pixels
+    /// that are on the screen, with the same views, the same size and the
+    /// same state. The window server is asked for them directly, which needs
+    /// no permission from the reader.
+    ///
+    /// Where the window server cannot be asked, the window draws itself
+    /// instead. That is a drawing of the views rather than a picture of the
+    /// window: it leaves out the row backgrounds and the unfilled track of
+    /// the controls of a grouped form, so it is the second choice.
     private static func capture(named name: String) async {
         // The window is drawn as it is when the app is in front: a window
         // that is not in front is drawn in the colours of one behind another.
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         // Coming to the front takes a moment, and a picture drawn before the
         // window is in front shows a window that is not in use.
         try? await Task.sleep(for: .milliseconds(400))
-        guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first,
-              let view = window.contentView?.superview ?? window.contentView else {
+        guard let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first else {
+            log("capture \(name): no window")
+            return
+        }
+
+        if let image = windowServerImage(of: window) {
+            let representation = NSBitmapImageRep(cgImage: image)
+            guard let data = representation.representation(using: .png, properties: [:]) else {
+                log("capture \(name): no png")
+                return
+            }
+            let url = folder.appendingPathComponent("\(name).png")
+            try? data.write(to: url)
+            log("capture \(name) how=window-server size=\(image.width)x\(image.height) bytes=\(data.count)")
+            return
+        }
+
+        guard let view = window.contentView?.superview ?? window.contentView else {
             log("capture \(name): no window")
             return
         }
@@ -208,7 +231,28 @@ enum SnapshotHarness {
         }
         let url = folder.appendingPathComponent("\(name).png")
         try? data.write(to: url)
-        log("capture \(name) size=\(Int(bounds.width))x\(Int(bounds.height)) bytes=\(data.count)")
+        log("capture \(name) how=cache-display size=\(Int(bounds.width))x\(Int(bounds.height)) bytes=\(data.count)")
+    }
+
+    /// The window as the window server has it, or nothing when it cannot be
+    /// asked.
+    ///
+    /// The function that does this is not available to Swift in the SDK of
+    /// this system, so it is looked up by its name and called through a
+    /// function type of the shape it has. It is the only way to ask the
+    /// window server for the pixels of a window from inside the app without
+    /// the reader's permission, and what comes back is the window at twice
+    /// its size in points, title bar and toolbar included.
+    private static func windowServerImage(of window: NSWindow) -> CGImage? {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else {
+            return nil
+        }
+        typealias Copy = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> CGImage?
+        let copy = unsafeBitCast(symbol, to: Copy.self)
+        // The options were tried on the Air: the window itself (8), its
+        // bounds without the frame the window server would draw around it
+        // (1), and the resolution of the screen (4).
+        return copy(CGRect.null, 8, UInt32(window.windowNumber), 1 | 4)
     }
 
     /// Waits for the script outside the app to capture the screen.

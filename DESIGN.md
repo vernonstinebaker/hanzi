@@ -23,7 +23,9 @@ Everything happens on one sheet of paper.
 - A text of more than one page carries a bar under the page: `‹ Page 4 of 151 ›`. The bar has
   a room of its own, so it never lies over the sheet, and it is there in both ways of showing
   the pages: a swipe is not the only way to turn one, and a page zoomed bigger than the
-  screen is moved around in a scroll that would otherwise take every drag.
+  screen is moved around in a scroll that would otherwise take every drag. The bar is at
+  least 44 pt tall, so that its buttons are easy to hit, and it grows with the reader's text
+  size.
 - A page is at most one sheet in both modes. A long text is cut into as many sheets as it
   needs, and the PDF writes a page for every sheet: the screen and the printer agree.
 - Every page is the whole sheet of paper, read or written. The text sits at the top of the
@@ -63,6 +65,10 @@ Every one of the four colours, and the muted pinyin of the reading column, reach
 4.5:1 against the paper: the pinyin is the smallest text on the sheet, and a colour that
 cannot be read is not a colour.
 
+When the reader has asked the system for more contrast, the muted pinyin of the reading
+column is black at 78% and the grid a deeper green: the quiet colours step forward without
+the sheet changing its look.
+
 ## Type
 
 - **Characters** are written in **Kaiti SC**, the brush face of a Chinese writing book. The
@@ -71,15 +77,20 @@ cannot be read is not a colour.
   to the rounded design of the system font). It is calm under the brush face and stays
   legible when it is small.
 - A character is drawn at 60% of its square; the pinyin under a square at 26% of the square
-  (never smaller than 9 pt); the pinyin of the reading column at 38% of the character.
+  (never smaller than 9 pt on the paper, which is as much as the narrowest square can hold); the pinyin of
+  the reading column at 38% of the character, and never smaller than 11 pt.
+- A syllable is written at its size. A unit of the reading column is as wide as its character
+  or as wide as its syllable, whichever is wider, so a long syllable is not shrunk to fit
+  under its character.
 - The heading of a page is 17 pt semibold, in the character colour at 80%, and starts where
   the first square starts.
 - The paper does not change with the reader's text size; the screen does. A page is drawn
   larger for the accessibility text sizes, up to twice as large, and is moved around in the
   window when it no longer fits. What comes out of the printer is the paper.
-- A page to read is never drawn so small that its pinyin cannot be read: it is drawn larger
-  until the pinyin is 11 pt, as far as the edges of the canvas allow. A worksheet is fitted
-  whole instead, because its squares are written in.
+- A page is never drawn so small that its pinyin cannot be read: it is drawn larger until the
+  pinyin is 11 pt, as far as the edges of the canvas allow. A page that is turned to is
+  fitted whole instead, so that a swipe still turns it. A worksheet is raised in the same way
+  as a page to read.
 
 ## The two faces
 
@@ -97,6 +108,15 @@ has no square of its own and takes none of the room the pinyin needs. No square 
 empty and there are no blank rows at the end. The room for the pinyin is kept even when the
 pinyin is not written, so the rows of a sheet never move.
 
+## Page setup
+
+The page setup is one form, in the inspector of the Mac and in a sheet on the phone and the
+tablet. It says what it does: `Scroll` or `Paged` for the way the pages are shown, `Read` or
+`Worksheet` for what a page shows. A control that changes nothing is disabled rather than
+left looking as though it does. The sheet can be dismissed with `Cancel`, which puts the
+settings back the way they were, or `Done`, which keeps them. Paper is chosen in the page
+setup and nowhere else.
+
 ## Motion
 
 The app moves once: a page turn in the page-by-page mode on the Mac is a short cross-fade,
@@ -111,10 +131,16 @@ reader has asked the system for less motion, the page is simply there.
 - The tones are named as they are taught: first, second, third, fourth, neutral.
 - Nothing is said twice: the pinyin drawn in the row and the punctuation drawn beside a
   square are hidden from a screen reader, because the square already says them.
-- Every control has a label, including the icon-only buttons of the phone.
-- On the Mac everything can be done from the keyboard: ⌘← and ⌘→ turn pages, the arrow keys
+- Every control has a label, including the icon-only buttons of the phone, and every button
+  on a phone or a tablet can be hit in a square of 44 pt.
+- The heading of a page is a heading to a screen reader, so that a long text can be gone
+  through chapter by chapter. Turning a page from the bar, and every message the app shows,
+  are announced.
+- The text of a page can be copied from the page's menu, as the text of any document can.
+- On the Mac everything can be done from the keyboard: ⌥⌘← and ⌥⌘→ turn pages, the arrow keys
   turn them in the page-by-page mode, ⌘= ⌘− ⌘0 ⌘9 zoom, ⌘, opens Settings, ⌘P prints,
-  ⇧⌘P opens Page Setup, ⌘O opens a file, ⌥⌘I shows the inspector.
+  ⌘O opens a file, ⌥⌘I shows the inspector. ⌘← and ⌘→ are left to the system, which changes
+  the keyboard layout with them: they belong to a reader who writes Chinese.
 
 ## The icon
 

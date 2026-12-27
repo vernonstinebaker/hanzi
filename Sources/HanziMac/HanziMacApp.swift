@@ -42,11 +42,15 @@ struct HanziMacApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { isImporting = true }
                     .keyboardShortcut("o")
-            }
 
-            CommandGroup(after: .importExport) {
-                Button("Page Setup…") { pageSetup() }
-                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                // The texts that come with the app are in the File menu as
+                // well as in the toolbar, so that a reader who looks for
+                // something to read in the File menu finds it.
+                Menu("Texts") {
+                    ForEach(TextLibrary.builtIn) { document in
+                        Button(document.title) { session.choose(document) }
+                    }
+                }
             }
 
             CommandGroup(replacing: .printItem) {
@@ -62,9 +66,12 @@ struct HanziMacApp: App {
                     }
                 }
 
-                Toggle("Show pinyin", isOn: $session.settings.showsPinyin)
-                Toggle("Practice worksheet", isOn: $session.settings.showsGrid)
-                Toggle("Colour pinyin by tone", isOn: $session.settings.showsToneColors)
+                Toggle("Show Pinyin", isOn: $session.settings.showsPinyin)
+                Toggle("Practice Worksheet", isOn: $session.settings.showsGrid)
+                // A command that changes nothing is disabled, rather than
+                // left looking as though it does.
+                Toggle("Colour Pinyin by Tone", isOn: $session.settings.showsToneColors)
+                    .disabled(!session.settings.showsPinyin)
 
                 Divider()
 
@@ -86,14 +93,19 @@ struct HanziMacApp: App {
             // The pages are turned in both ways of showing them: the bar
             // under the page and these items do the same thing, and a text
             // of one page has nowhere else to be.
+            //
+            // The keys are ⌥⌘← and ⌥⌘→, and not ⌘← and ⌘→: the system
+            // changes the keyboard layout with ⌘← and ⌘→ when the reader
+            // writes in Chinese, and an app that took them would take the
+            // reader's keyboard away from them.
             CommandMenu("Go") {
                 Button("First Page") { session.turnToFirstPage() }
                     .disabled(session.pages.count < 2)
                 Button("Previous Page") { session.turnToPreviousPage() }
-                    .keyboardShortcut(.leftArrow, modifiers: .command)
+                    .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                     .disabled(session.pages.count < 2)
                 Button("Next Page") { session.turnToNextPage() }
-                    .keyboardShortcut(.rightArrow, modifiers: .command)
+                    .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                     .disabled(session.pages.count < 2)
                 Button("Last Page") { session.turnToLastPage() }
                     .disabled(session.pages.count < 2)
@@ -125,17 +137,6 @@ struct HanziMacApp: App {
             session.status = "The worksheet could not be printed. Try again, or save it as a PDF from the print panel."
         }
     }
-
-    /// Shows the system page setup, and lays the worksheet out on the paper
-    /// that was chosen there.
-    private func pageSetup() {
-        guard let paper = WorksheetPrinter.choosePaper() else {
-            session.status = "Hanzi lays worksheets out on A4, Letter, A5 and Legal: the paper was left as it was."
-            return
-        }
-        session.settings.paperSize = paper
-        session.status = "The paper is now \(String(localized: paper.name))."
-    }
 }
 
 /// The preferences of the app: what the Mac does that the page itself does
@@ -146,7 +147,7 @@ struct MacSettingsView: View {
     var body: some View {
         Form {
             Section("Reading") {
-                Toggle("Two-finger swipe turns the page", isOn: $session.settings.swipesTurnPages)
+                Toggle("Swipe between pages turns the page", isOn: $session.settings.swipesTurnPages)
             }
         }
         .formStyle(.grouped)

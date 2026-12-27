@@ -96,6 +96,12 @@ struct WorksheetSettingsTests {
         #expect(settings.zoom == nil)
     }
 
+    @Test("the ways of showing the pages are named for what they do")
+    func theWaysOfShowingThePagesAreNamed() {
+        #expect(String(localized: NavigationMode.continuous.name) == "Scroll")
+        #expect(String(localized: NavigationMode.paged.name) == "Paged")
+    }
+
     /// A store of its own, so that no two tests share their settings.
     private func makeStore() -> SettingsStore {
         let key = "hanzi.tests." + UUID().uuidString

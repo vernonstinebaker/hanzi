@@ -26,8 +26,15 @@ public enum WorksheetTheme {
     /// The green of the grid lines in a printed worksheet.
     ///
     /// The lines are quiet: the squares are there to be written in, and the
-    /// character is the thing the eye lands on.
-    public static let grid = Color(red: 0.80, green: 0.88, blue: 0.80)
+    /// character is the thing the eye lands on. When the reader has asked
+    /// the system for more contrast they are a deeper green, which is seen
+    /// at three to one against the paper: a line that cannot be seen is not
+    /// a line to write in.
+    public static func grid(highContrast: Bool = false) -> Color {
+        highContrast
+            ? Color(red: 0.40, green: 0.58, blue: 0.40)
+            : Color(red: 0.80, green: 0.88, blue: 0.80)
+    }
     /// The colour of the pinyin written under each character.
     public static let pinyin = Color(red: 0.20, green: 0.20, blue: 0.22)
     /// The colour of the character in the cell.
@@ -39,7 +46,13 @@ public enum WorksheetTheme {
     public static let paper = Color(red: 250 / 255, green: 248 / 255, blue: 245 / 255)
     /// The colour of the pinyin under a character of the reading column: it
     /// sits back from the character it belongs to.
-    public static let readingPinyin = Color.black.opacity(0.55)
+    ///
+    /// It is the smallest text on the sheet, and black at 55% is as quiet as
+    /// a colour that can still be read can be. When the reader has asked the
+    /// system for more contrast it is black at 78%.
+    public static func readingPinyin(highContrast: Bool = false) -> Color {
+        Color.black.opacity(highContrast ? 0.78 : 0.55)
+    }
     /// The colour of the canvas the sheet of paper lies on.
     ///
     /// In the light appearance the canvas is a shade darker than the paper,
@@ -104,18 +117,26 @@ public enum WorksheetFonts {
     /// worksheet, and the system face stands in for it where it is missing.
     public static func character(size: CGFloat) -> Font {
         #if os(macOS)
-        if hasFont(characterFontName) { return .custom(characterFontName, size: size) }
+        if hasCharacterFont { return .custom(characterFontName, size: size) }
         #endif
-        return .system(size: size)
+        return .system(size: size, weight: .regular)
     }
 
     /// The font for the pinyin, in the rounded face of the system.
     public static func pinyin(size: CGFloat) -> Font {
         #if os(macOS)
-        if hasFont(pinyinFontName) { return .custom(pinyinFontName, size: size) }
+        if hasPinyinFont { return .custom(pinyinFontName, size: size) }
         #endif
         return .system(size: size, weight: .medium, design: .rounded)
     }
+
+    /// Whether the system has the brush face. Asked once: a page holds
+    /// hundreds of characters, and asking the system for a face every time
+    /// one is drawn is asking the same question hundreds of times.
+    private static let hasCharacterFont = hasFont(characterFontName)
+    /// Whether the system has the rounded face. Asked once, for the same
+    /// reason.
+    private static let hasPinyinFont = hasFont(pinyinFontName)
 
     /// Whether the system has a face by that name.
     public static func hasFont(_ name: String) -> Bool {

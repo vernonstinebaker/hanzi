@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// What a screen reader says for a character and the pinyin written under
 /// it.
@@ -30,6 +31,25 @@ public enum WorksheetAccessibility {
         case 3: "third tone"
         case 4: "fourth tone"
         default: "neutral tone"
+        }
+    }
+
+    /// Says what the app has just said, so that a reader who is listening
+    /// hears a message that is shown under the page or in the bar.
+    ///
+    /// A message that is only drawn is a message a reader using VoiceOver
+    /// never gets: the app read a file, or could not, and said nothing.
+    public static func announce(_ message: String) {
+        guard !message.isEmpty else { return }
+        AccessibilityNotification.Announcement(message).post()
+    }
+}
+
+public extension View {
+    /// Announces every message the app shows as it is shown.
+    func announcesStatus(_ status: String) -> some View {
+        onChange(of: status) { _, message in
+            WorksheetAccessibility.announce(message)
         }
     }
 }

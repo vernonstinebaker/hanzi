@@ -3,6 +3,13 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The square a button of the bar of the phone can be hit in: a photo and
+/// a camera are small marks, and a small mark is a small thing to hit.
+///
+/// It is a constant of the file rather than of the view, because the label
+/// of a photo picker is a closure that may be called from anywhere.
+private let barHitTarget: CGFloat = 44
+
 /// The text the reader types, the pictures they bring, and the two things
 /// the app does with them.
 ///
@@ -24,32 +31,62 @@ struct MobileTextInputView: View {
             }
             .pickerStyle(.segmented)
 
-            if !model.status.isEmpty {
+            // What the app is doing, in the line that says what it has done.
+            // A progress indicator laid over the bar said nothing about what
+            // it was waiting for.
+            if model.isReading {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Reading the picture…")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else if !model.status.isEmpty {
                 Text(model.status)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            HStack(alignment: .bottom, spacing: 12) {
-                TextField("Chinese text", text: Binding(
-                    get: { model.text },
-                    set: { model.type($0) }
-                ), axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(1...3)
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Chinese text", text: $model.typedText, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(1...3)
+
+                if !model.text.isEmpty {
+                    Button {
+                        model.typedText = ""
+                    } label: {
+                        Label("Clear the text", systemImage: "xmark.circle.fill")
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(.secondary)
+                            .frame(width: barHitTarget, height: barHitTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                }
 
                 PhotosPicker(selection: $pickedItem, matching: .images) {
                     Label("Choose a photo of Chinese text", systemImage: "photo")
                         .labelStyle(.iconOnly)
+                        .frame(width: barHitTarget, height: barHitTarget)
+                        .contentShape(Rectangle())
                 }
+                // Nothing is brought in while a picture is being read: the
+                // reader is not left waiting for one picture to be read
+                // before they can hand over another.
+                .disabled(model.isReading)
 
                 Button {
                     takeAPicture()
                 } label: {
                     Label("Take a photo of a page of Chinese", systemImage: "camera")
                         .labelStyle(.iconOnly)
+                        .frame(width: barHitTarget, height: barHitTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .disabled(model.isReading)
             }
         }
         .padding(12)
@@ -59,12 +96,6 @@ struct MobileTextInputView: View {
         .frame(maxWidth: 680)
         .frame(maxWidth: .infinity)
         .background(.bar)
-        .overlay {
-            if model.isReading {
-                ProgressView()
-                    .controlSize(.small)
-            }
-        }
     }
 }
 
@@ -80,6 +111,7 @@ struct MobileContentView: View {
     @State private var isImporting = false
     @State private var isShowingSettings = false
     @State private var isShowingCameraRefused = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         NavigationStack {
@@ -88,11 +120,6 @@ struct MobileContentView: View {
                 // opened one knows which it is.
                 .navigationTitle(model.documentName)
                 .navigationBarTitleDisplayMode(.inline)
-                // The sheets scroll under the bar at the top of the screen.
-                // The bar is given the colour of the canvas, so that the name
-                // of the text is never written over the words of the page.
-                .toolbarBackground(WorksheetTheme.canvas, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
                 .safeAreaInset(edge: .bottom) {
                     MobileTextInputView(
                         model: model,
@@ -108,10 +135,15 @@ struct MobileContentView: View {
                         Button {
                             isShowingSettings = true
                         } label: {
-                            Label("Page setup", systemImage: "slider.horizontal.3")
+                            Label("Page Setup", systemImage: "slider.horizontal.3")
                         }
-                        if let data = model.pdfData() {
-                            ShareLink(item: PDFShareItem(data: data), preview: SharePreview("Hanzi Worksheet")) {
+                        // The PDF is written when it is shared, and the
+                        // button is there when there are pages to write.
+                        if !model.pages.isEmpty {
+                            ShareLink(
+                                item: PDFShareItem(render: { model.pdfData() }),
+                                preview: SharePreview("Hanzi Worksheet")
+                            ) {
                                 Label("Share or print the worksheet as a PDF", systemImage: "square.and.arrow.up")
                             }
                         }
@@ -135,13 +167,11 @@ struct MobileContentView: View {
                 }
                 .onChange(of: pickedItem) { _, item in
                     guard let item else { return }
-                    Task {
-                        if let data = try? await item.loadTransferable(type: Data.self),
-                           let image = UIImage(data: data)?.cgImage {
-                            await model.read(image: image)
-                        }
-                    }
+                    read(item)
                 }
+                // A message that is only drawn is a message a reader who is
+                // listening never gets.
+                .announcesStatus(model.status)
         }
         .alert("Hanzi needs the camera", isPresented: $isShowingCameraRefused) {
             Button("Open Settings") { CameraAuthorization.openSettings() }
@@ -154,6 +184,11 @@ struct MobileContentView: View {
                 WorksheetSettingsView(session: model)
                     .navigationTitle("Page Setup")
             }
+            // On a phone the page setup comes up half way, where the reader
+            // can still see the page it sets up, and can be pulled to the
+            // whole screen. On a tablet it is a sheet of its own size.
+            .presentationDetents(horizontalSizeClass == .compact ? [.medium, .large] : [.large])
+            .presentationDragIndicator(horizontalSizeClass == .compact ? .visible : .automatic)
         }
         .task {
             #if DEBUG
@@ -184,6 +219,28 @@ struct MobileContentView: View {
         }
     }
 
+    /// Reads the picture the reader picked from the photo library.
+    private func read(_ item: PhotosPickerItem) {
+        // The picker hands the same picture over again if it is asked
+        // twice, so it is taken once and read once.
+        pickedItem = nil
+        Task {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    model.pictureCouldNotBeOpened()
+                    return
+                }
+                guard let image = UIImage(data: data)?.cgImage else {
+                    model.pictureCouldNotBeRead()
+                    return
+                }
+                await model.read(image: image)
+            } catch {
+                model.pictureCouldNotBeOpened()
+            }
+        }
+    }
+
     /// The texts the reader can choose from, and the files they can open.
     private var texts: some View {
         Menu {
@@ -194,24 +251,53 @@ struct MobileContentView: View {
             // One name for opening a file, and it says what a file may be:
             // the reader who has a PDF or a photo has no reason to look for
             // it under a name that says text.
-            Button("Open a file…") { isImporting = true }
+            Button("Open a File…") { isImporting = true }
         } label: {
             Label("Texts", systemImage: "books.vertical")
         }
     }
 
     private var output: some View {
-        WorksheetPagesView(session: model)
+        WorksheetPagesView(session: model) { emptyActions }
+    }
+
+    /// What the empty canvas offers to do about having nothing on it: the
+    /// controls the canvas names, where the reader is looking.
+    private var emptyActions: some View {
+        Menu {
+            ForEach(TextLibrary.builtIn) { document in
+                Button(document.title) { model.choose(document) }
+            }
+            Divider()
+            Button("Open a File…") { isImporting = true }
+        } label: {
+            Label("Texts", systemImage: "books.vertical")
+        }
+        .buttonStyle(.borderedProminent)
     }
 }
 
-/// A PDF that can be shared.
+/// The worksheet as a PDF that can be shared.
+///
+/// The PDF is written when it is asked for, and not before: a text of a
+/// hundred and fifty pages is a long thing to draw every time the bar of the
+/// window is drawn.
 struct PDFShareItem: Transferable {
-    let data: Data
+    /// Writes the worksheet as a PDF. It is called on the main actor, where
+    /// the pages are.
+    let render: @MainActor @Sendable () -> Data?
+
+    /// The worksheet could not be written.
+    enum Failure: Error {
+        case cannotWrite
+    }
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .pdf) { item in
-            item.data
+            guard let data = await MainActor.run(body: { item.render() }) else {
+                throw Failure.cannotWrite
+            }
+            return data
         }
         .suggestedFileName("Hanzi Worksheet")
     }

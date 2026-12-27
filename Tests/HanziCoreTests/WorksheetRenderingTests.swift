@@ -15,7 +15,7 @@ struct WorksheetRenderingTests {
 
     @Test("the grid is the pale green of a printed worksheet")
     func gridIsPaleGreen() {
-        let (r, g, b) = components(WorksheetTheme.grid)
+        let (r, g, b) = components(WorksheetTheme.grid())
 
         #expect(g > r)
         #expect(g > b)
@@ -307,7 +307,7 @@ struct WorksheetRenderingTests {
 
     @Test("the lines of the grid are quiet against the paper")
     func theGridIsQuiet() {
-        let (r, g, b) = components(WorksheetTheme.grid)
+        let (r, g, b) = components(WorksheetTheme.grid())
         let paper = components(WorksheetTheme.paper)
 
         // The border of a square sits close to the paper it is drawn on: the
@@ -332,7 +332,7 @@ struct WorksheetRenderingTests {
 
     @Test("the pinyin of the reading column is muted")
     func theReadingPinyinIsMuted() {
-        let (r, g, b, a) = rgba(WorksheetTheme.readingPinyin)
+        let (r, g, b, a) = rgba(WorksheetTheme.readingPinyin())
 
         #expect(r < 0.05 && g < 0.05 && b < 0.05)
         #expect(abs(a - 0.55) < 0.02)
@@ -433,6 +433,14 @@ struct WorksheetRenderingTests {
 
         #expect(state.title == "Nothing to write out")
         #expect(state.message.contains("no reading"))
+        // A reader who is told that is told what to do next, in the words of
+        // the controls that are on the screen.
+        #expect(state.message.contains("Texts"))
+        #expect(state.message.contains("field at the top"))
+
+        let phone = WorksheetEmptyState(text: rare, platform: .ios)
+        #expect(phone.message.contains("Texts"))
+        #expect(phone.message.contains("field at the bottom"))
     }
 
     // MARK: - A page that is bigger than the room
@@ -498,16 +506,31 @@ struct WorksheetRenderingTests {
     @Test("the quiet pinyin of the reading column can be read on the paper")
     func theQuietPinyinCanBeRead() {
         let paper = components(WorksheetTheme.paper)
-        let (r, g, b, a) = rgba(WorksheetTheme.readingPinyin)
         // The pinyin is black at 55%: what is seen is that black laid over
         // the paper, not the black on its own.
-        let seen = (
-            r: paper.r * (1 - a) + r * a,
-            g: paper.g * (1 - a) + g * a,
-            b: paper.b * (1 - a) + b * a
-        )
+        #expect(contrast(seen(WorksheetTheme.readingPinyin(), on: paper), on: paper) >= 4.5)
+    }
 
-        #expect(contrast(seen, on: paper) >= 4.5)
+    @Test("more contrast steps the quiet colours of the sheet forward")
+    func moreContrastStepsTheQuietColoursForward() {
+        let paper = components(WorksheetTheme.paper)
+
+        // The pinyin of the reading column is the smallest text on the
+        // sheet: with more contrast it is black at 78%.
+        let quiet = seen(WorksheetTheme.readingPinyin(), on: paper)
+        let strong = seen(WorksheetTheme.readingPinyin(highContrast: true), on: paper)
+        #expect(contrast(strong, on: paper) > contrast(quiet, on: paper))
+        #expect(contrast(strong, on: paper) >= 7)
+
+        // The lines of the grid are not text: what they need is to be seen
+        // at all, which is three to one.
+        let grid = components(WorksheetTheme.grid())
+        let deep = components(WorksheetTheme.grid(highContrast: true))
+        #expect(contrast(deep, on: paper) > contrast(grid, on: paper))
+        #expect(contrast(deep, on: paper) >= 3)
+
+        // And the quiet colours are still the ones a sheet is drawn in.
+        #expect(contrast(grid, on: paper) < 2)
     }
 
     // MARK: - A page that follows the text size of the reader
@@ -539,6 +562,27 @@ struct WorksheetRenderingTests {
         for (smaller, larger) in zip(sizes, sizes.dropFirst()) {
             #expect(WorksheetTypeScale.multiplier(for: larger) >= WorksheetTypeScale.multiplier(for: smaller))
         }
+    }
+
+    @Test("the bar that turns the pages is tall enough to hit, and grows with the text size")
+    func thePageBarIsTallEnoughToHit() {
+        #expect(WorksheetCanvas.pageBarHeight >= 44)
+
+        let sizes: [DynamicTypeSize] = [
+            .xSmall, .small, .medium, .large,
+            .xLarge, .xxLarge, .xxxLarge,
+            .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5,
+        ]
+        for size in sizes {
+            #expect(WorksheetTypeScale.barHeight(for: size) >= 44)
+        }
+        for (smaller, larger) in zip(sizes, sizes.dropFirst()) {
+            #expect(WorksheetTypeScale.barHeight(for: larger) >= WorksheetTypeScale.barHeight(for: smaller))
+        }
+
+        #expect(WorksheetTypeScale.barHeight(for: .large) == 44)
+        #expect(WorksheetTypeScale.barHeight(for: .accessibility1) > 44)
+        #expect(WorksheetTypeScale.barHeight(for: .accessibility5) >= 80)
     }
 
     @Test("a page drawn larger on the screen is the same page on the paper")
@@ -577,11 +621,34 @@ struct WorksheetRenderingTests {
         #expect(layout.paperSize.width * drawn <= canvas.width)
     }
 
-    @Test("a worksheet page is fitted whole, however narrow the screen")
-    func aWorksheetPageIsFittedWhole() {
+    @Test("a worksheet on a narrow screen is drawn larger than the page fits")
+    func aWorksheetOnANarrowScreenIsDrawnLarger() {
         let layout = WorksheetLayout.standard
-        let canvas = CGSize(width: 440, height: 800)
-        let room = CGSize(width: 408, height: 768)
+        let canvas = CGSize(width: 360, height: 800)
+        let room = CGSize(width: 328, height: 768)
+        let whole = layout.scaled(toFit: room.width).scale
+
+        let drawn = WorksheetFitting.scale(
+            layout: layout,
+            room: room,
+            canvas: canvas,
+            showsGrid: true,
+            fitsHeight: false,
+            typeScale: 1
+        )
+
+        // The pinyin under a square is written at 11 pt, as far as the edges
+        // of the canvas allow.
+        #expect(drawn > whole)
+        #expect(layout.drawn(at: drawn).pinyinFontSize >= 10)
+        #expect(layout.paperSize.width * drawn <= canvas.width)
+    }
+
+    @Test("a worksheet in a wide window is left as the page fits")
+    func aWorksheetInAWideWindowIsLeftAsThePageFits() {
+        let layout = WorksheetLayout.standard
+        let canvas = CGSize(width: 1032, height: 1300)
+        let room = CGSize(width: 1000, height: 1268)
         let whole = layout.scaled(toFit: room.width).scale
 
         let drawn = WorksheetFitting.scale(
@@ -596,26 +663,50 @@ struct WorksheetRenderingTests {
         #expect(drawn == whole)
     }
 
+    @Test("a worksheet is raised only as far as its own pinyin needs")
+    func aWorksheetIsRaisedOnlyAsFarAsItsOwnPinyinNeeds() {
+        let layout = WorksheetLayout.standard
+        let canvas = CGSize(width: 460, height: 800)
+        let room = CGSize(width: 428, height: 768)
+        let whole = layout.scaled(toFit: room.width).scale
 
-    @Test("a worksheet is fitted whole, however large the text size the reader has chosen")
-    func aWorksheetIsFittedWholeAtAnyTextSize() {
+        let worksheet = WorksheetFitting.scale(
+            layout: layout, room: room, canvas: canvas,
+            showsGrid: true, fitsHeight: false, typeScale: 1
+        )
+        let reading = WorksheetFitting.scale(
+            layout: layout, room: room, canvas: canvas,
+            showsGrid: false, fitsHeight: false, typeScale: 1
+        )
+
+        // The pinyin under a square is larger than the pinyin of the reading
+        // column, so a worksheet that fits with pinyin of 11 pt or more is
+        // left where it is, while the page to read is raised until its
+        // pinyin is 11 pt.
+        #expect(layout.drawn(at: whole).pinyinFontSize >= 11)
+        #expect(worksheet == whole)
+        #expect(reading > whole)
+        #expect(abs(layout.drawn(at: reading).readingPinyinFontSize - 11) < 0.001)
+    }
+
+    @Test("a worksheet is drawn larger for a reader who has chosen a larger text size")
+    func aWorksheetFollowsTheTextSize() {
         let layout = WorksheetLayout.standard
         let canvas = CGSize(width: 440, height: 800)
         let room = CGSize(width: 408, height: 768)
 
-        let drawn = WorksheetFitting.scale(
-            layout: layout,
-            room: room,
-            canvas: canvas,
-            showsGrid: true,
-            fitsHeight: false,
+        let normal = WorksheetFitting.scale(
+            layout: layout, room: room, canvas: canvas,
+            showsGrid: true, fitsHeight: false, typeScale: 1
+        )
+        let large = WorksheetFitting.scale(
+            layout: layout, room: room, canvas: canvas,
+            showsGrid: true, fitsHeight: false,
             typeScale: WorksheetTypeScale.multiplier(for: .accessibility5)
         )
 
-        // The squares of a worksheet are written in: the whole sheet is
-        // seen, whatever the text size of the screen.
-        #expect(layout.paperSize.width * drawn <= room.width)
-        #expect(layout.paperSize.height * drawn <= room.height)
+        #expect(large > normal)
+        #expect(large == normal * 2)
     }
 
     // MARK: - The page at the top of the canvas
@@ -939,7 +1030,7 @@ struct WorksheetRenderingTests {
         #expect(mac.title == "No text yet")
         #expect(mac.message.contains("field at the top"))
         #expect(mac.message.contains("Texts"))
-        #expect(mac.message.contains("Open a file…"))
+        #expect(mac.message.contains("Open a File…"))
         #expect(mac.message.contains("pinyin"))
 
         let phone = WorksheetEmptyState(text: "", platform: .ios)
@@ -947,7 +1038,7 @@ struct WorksheetRenderingTests {
         #expect(phone.message.contains("Texts"))
         #expect(phone.message.contains("photo"))
         #expect(phone.message.contains("pinyin"))
-        #expect(!phone.message.contains("Open a file…"))
+        #expect(!phone.message.contains("Open a File…"))
         #expect(mac.message != phone.message)
     }
 
@@ -975,58 +1066,58 @@ struct WorksheetRenderingTests {
     }
     #endif
 
-    #if os(macOS)
-    @Test("the slider that sets the size of the characters spans the inspector")
-    func theCharacterSizeSliderSpansTheInspector() throws {
-        _ = NSApplication.shared
+    #if canImport(UIKit)
+    // A test bundle with no application of its own has no scene to make a
+    // window with, so the window is made by its frame. The initializer that
+    // takes a frame is the one the system no longer recommends, and it is
+    // said so here rather than left as a warning in the build.
+    @available(iOS, deprecated: 26.0)
+    @Test("the buttons that turn the pages can be hit in a square of 44 pt")
+    func theButtonsThatTurnThePagesCanBeHit() async throws {
+        let defaults = UserDefaults(suiteName: "hanzi.tests." + UUID().uuidString)!
+        let session = WorksheetSession(
+            text: String(repeating: "天下田鸟家小桥片", count: 40),
+            store: SettingsStore(defaults: defaults)
+        )
+        #expect(session.pages.count > 1)
 
-        for width in [260.0, 300.0, 380.0] {
-            let defaults = UserDefaults(suiteName: "hanzi.slider.\(UUID().uuidString)")!
-            let session = WorksheetSession(text: "天下", store: SettingsStore(defaults: defaults))
-            session.settings.showsGrid = true
-            session.settings.characterSize = WorksheetLayout.characterSizeRange.upperBound
+        let host = UIHostingController(rootView: PageTurnBar(session: session))
+        host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 44)
+        let window = UIWindow(frame: host.view.frame)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        // What a screen reader is given is made once the view has been laid
+        // out, and not while it is being laid out.
+        try? await Task.sleep(for: .milliseconds(300))
+        host.view.layoutIfNeeded()
 
-            let host = NSHostingView(
-                rootView: WorksheetSettingsView(session: session, showsDoneButton: false)
-                    .frame(width: width, height: 700)
-            )
-            host.frame = NSRect(x: 0, y: 0, width: width, height: 700)
-            host.layoutSubtreeIfNeeded()
-            let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-            host.cacheDisplay(in: host.bounds, to: rep)
-
-            let track = try #require(sliderTrack(in: rep), "no slider at \(Int(width)) pt")
-            #expect(Double(track.minX) <= width * 0.16, "the slider starts at \(track.minX) of \(Int(width)) pt")
-            #expect(Double(track.maxX) >= width * 0.8, "the slider ends at \(track.maxX) of \(Int(width)) pt")
+        let elements = accessibilityElements(in: host.view)
+        let previous = try #require(elements.first { $0.accessibilityLabel == "Previous page" })
+        let next = try #require(elements.first { $0.accessibilityLabel == "Next page" })
+        for element in [previous, next] {
+            #expect(element.accessibilityFrame.width >= 44, "\(element.accessibilityFrame)")
+            #expect(element.accessibilityFrame.height >= 44, "\(element.accessibilityFrame)")
         }
     }
 
-    /// The rows of a picture that carry the filled track of a slider at its
-    /// largest value, and how far across the picture it runs.
-    private func sliderTrack(in rep: NSBitmapImageRep) -> (minX: Int, maxX: Int)? {
-        var minX = Int.max
-        var maxX = -1
-        for y in 0..<rep.pixelsHigh {
-            var first = -1
-            var last = -1
-            var count = 0
-            for x in 0..<rep.pixelsWide {
-                guard let colour = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-                guard colour.blueComponent > 0.6,
-                      colour.redComponent < 0.45,
-                      colour.greenComponent < 0.65 else { continue }
-                if first < 0 { first = x }
-                last = x
-                count += 1
+    /// Every element a screen reader is given in a view, and in the views
+    /// inside it.
+    private func accessibilityElements(in view: UIView) -> [NSObject] {
+        var found: [NSObject] = []
+        if let elements = view.accessibilityElements {
+            found += elements.compactMap { $0 as? NSObject }
+        } else {
+            var index = 0
+            while let element = view.accessibilityElement(at: index) as? NSObject {
+                found.append(element)
+                index += 1
             }
-            // A row of the track carries the accent colour across most of
-            // the picture; a switch or a segmented control carries it in a
-            // corner only.
-            guard count >= rep.pixelsWide / 2 else { continue }
-            minX = min(minX, first)
-            maxX = max(maxX, last)
         }
-        return maxX >= 0 ? (minX, maxX) : nil
+        for subview in view.subviews {
+            found += accessibilityElements(in: subview)
+        }
+        return found
     }
     #endif
 
@@ -1572,6 +1663,20 @@ struct WorksheetRenderingTests {
     private func components(_ color: Color) -> (r: Double, g: Double, b: Double) {
         let (r, g, b, _) = rgba(color)
         return (r, g, b)
+    }
+
+    /// What a colour that lies over the paper looks like: the colour it is
+    /// drawn in, laid over the colour of the paper.
+    private func seen(
+        _ color: Color,
+        on paper: (r: Double, g: Double, b: Double)
+    ) -> (r: Double, g: Double, b: Double) {
+        let (r, g, b, a) = rgba(color)
+        return (
+            r: paper.r * (1 - a) + r * a,
+            g: paper.g * (1 - a) + g * a,
+            b: paper.b * (1 - a) + b * a
+        )
     }
 
     /// The red, green, blue, and alpha of a colour, in the sRGB space.

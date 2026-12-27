@@ -132,11 +132,25 @@ public final class WorksheetSession {
         pages.indices.contains(index) ? pages[index].title : nil
     }
 
-    /// The name of the text being read, or the name of the app when the
-    /// text has none of its own.
+    /// The name of the text being read: the title of a text that has one,
+    /// the first words of a text the reader typed, and the name every
+    /// document without a name is given.
+    ///
+    /// A window named after the app says nothing about what is in it, and a
+    /// reader with two windows open has no way of telling them apart.
     public var documentName: String {
-        document.title.isEmpty ? "Hanzi" : document.title
+        if !document.title.isEmpty { return document.title }
+        let first = text
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty } ?? ""
+        guard !first.isEmpty else { return "Untitled" }
+        guard first.count > Self.nameLength else { return first }
+        return String(first.prefix(Self.nameLength)) + "…"
     }
+
+    /// How many characters of a typed text its name is made of.
+    private static let nameLength = 12
 
     /// The name of the window: the text being read, the page of it, and the
     /// place in the text when the text has more than one page.
@@ -169,6 +183,17 @@ public final class WorksheetSession {
     public var navigation: NavigationMode {
         get { settings.navigation }
         set { settings.navigation = newValue }
+    }
+
+    /// The text in the field the reader types in, as a binding the field
+    /// can be made from.
+    ///
+    /// The field of the Mac toolbar and the bar of the phone are made from
+    /// this key path rather than from a closure that reads and writes the
+    /// text.
+    public var typedText: String {
+        get { text }
+        set { type(newValue) }
     }
 
     /// The reader typed or pasted into the field.
@@ -364,8 +389,22 @@ public final class WorksheetSession {
             rebuild()
             status = "Read \(WorksheetSession.count(read.worksheet.characterCount, "character", "characters")) from the picture."
         } catch {
-            status = "That picture could not be read. Try another picture, or type the text instead. The text on the page is unchanged."
+            pictureCouldNotBeRead()
         }
+    }
+
+    /// What the app says when a picture the reader chose could not be
+    /// opened: the photo library gave nothing back.
+    ///
+    /// The words live here so that they are tested: a view cannot be asked
+    /// what it says.
+    public func pictureCouldNotBeOpened() {
+        status = "That picture could not be opened. Choose another picture, or type the text instead. The text on the page is unchanged."
+    }
+
+    /// What the app says when a picture could not be read as a picture.
+    public func pictureCouldNotBeRead() {
+        status = "That picture could not be read. Choose another picture, or type the text instead. The text on the page is unchanged."
     }
 
     /// Reads the Chinese out of an image file.

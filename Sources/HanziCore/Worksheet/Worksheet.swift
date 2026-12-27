@@ -63,6 +63,33 @@ public struct Worksheet: Hashable, Sendable {
     public var isEmpty: Bool { characters.isEmpty }
     /// The total number of characters on the worksheet.
     public var characterCount: Int { characters.count }
+
+    /// The text of the worksheet as it was written: the characters with
+    /// the punctuation that follows them, one line of the text to a line.
+    ///
+    /// It is what a reader gets when they copy the text of a page, so it is
+    /// the text and not the shape of the sheet: a paragraph that is wrapped
+    /// across the rows of the reading column is still one line when it is
+    /// copied. The lines of a worksheet are the rows the reading column was
+    /// wrapped into, so a line break is a line break of the text only where
+    /// the text itself has one, which is where the characters on either side
+    /// of it are not neighbours in the text they were written in.
+    public var plainText: String {
+        let written = Array(source)
+        var text = ""
+        var previous: Int?
+        for line in lines {
+            for cell in line.cells {
+                if let previous, cell.id > previous + 1, cell.id <= written.count {
+                    let between = written[(previous + 1)..<cell.id]
+                    if between.contains(where: \.isNewline) { text += "\n" }
+                }
+                text += String(cell.character) + cell.trailing
+                previous = cell.id
+            }
+        }
+        return text
+    }
 }
 
 /// A page of the text, with the worksheet written on it.

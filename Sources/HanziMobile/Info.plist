@@ -31,7 +31,10 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Hanzi reads Chinese characters from a photo you choose and turns them into a pinyin handwriting worksheet.</string>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

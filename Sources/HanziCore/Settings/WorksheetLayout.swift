@@ -63,10 +63,24 @@ public struct WorksheetLayout: Sendable, Equatable {
     /// The size of the character in its cell, as drawn.
     public var characterFontSize: CGFloat { characterSize * 0.6 * scale }
     /// The size of the pinyin, as drawn.
-    public var pinyinFontSize: CGFloat { max(9, characterSize * 0.26 * scale) }
+    ///
+    /// The pinyin is a quarter of the square it is written under, and never
+    /// smaller than 9 pt on the paper: under the smallest square there is,
+    /// a quarter of it would be 8 pt, which is too small to read, and 9 pt
+    /// is as much as that square can hold. A sheet drawn smaller on the
+    /// screen is drawn at its paper size
+    /// and scaled, floor and all: a pinyin that kept 9 pt whatever the size
+    /// of the sheet would not fit under its square.
+    public var pinyinFontSize: CGFloat { max(9, characterSize * 0.26) * scale }
 
     /// The size of the pinyin under a character of the reading column.
-    public var readingPinyinFontSize: CGFloat { characterFontSize * 0.38 }
+    ///
+    /// It is a little under two fifths of the character, and never smaller
+    /// than 11 pt on the paper: under the smallest character there is, two
+    /// fifths of it would be 7 pt, which is too small to be the point of the
+    /// app. A page drawn smaller on the screen is drawn at its paper size
+    /// and scaled, floor and all.
+    public var readingPinyinFontSize: CGFloat { max(11 * scale, characterFontSize * 0.38) }
     /// The space between a character and its own pinyin.
     public var readingPinyinSpacing: CGFloat { characterFontSize * 0.06 }
     /// The space between two characters of a line.
@@ -84,15 +98,39 @@ public struct WorksheetLayout: Sendable, Equatable {
     public var readingColumnWidth: CGFloat { readingColumnWidthOnPaper * scale }
 
     /// The width of one unit of the reading column: the character, the
-    /// punctuation written with it, and the room that sets a clause off.
+    /// punctuation written with it, the room that sets a clause off, and
+    /// the pinyin written under it.
     ///
     /// A Chinese character and a Chinese punctuation mark are both a square
-    /// of the size they are drawn at, so the width is known without
+    /// of the size they are drawn at, so their width is known without
     /// measuring: the reading column wraps exactly where the layout says it
-    /// does.
-    public func readingUnitWidth(trailing: String) -> CGFloat {
-        characterFontSize * (1 + CGFloat(trailing.count))
+    /// does. A syllable is not a square: a long one is wider than the
+    /// character it belongs to, and the unit is as wide as the wider of the
+    /// two, so that the syllable is written at its size and not shrunk to
+    /// fit under its character.
+    public func readingUnitWidth(trailing: String, pinyin: String = "") -> CGFloat {
+        let written = characterFontSize * (1 + CGFloat(trailing.count))
             + (trailing.isEmpty ? 0 : readingClauseSpacing)
+        return max(written, readingPinyinWidth(of: pinyin))
+    }
+
+    /// The width the pinyin under a character is written in: the width of
+    /// the character, or the width of the syllable when the syllable is
+    /// wider.
+    public func readingPinyinWidth(of pinyin: String) -> CGFloat {
+        max(characterFontSize, readingPinyinFontSize * Self.pinyinWidth(inLetters: pinyin.count))
+    }
+
+    /// How wide a syllable of that many letters is, as a multiple of the
+    /// size it is drawn at.
+    ///
+    /// The syllables were measured in the rounded face of the system: five
+    /// letters are 2.74 of the size at most and six are 3.24 at most, and
+    /// the widest letter is 0.643. The width is a little more than that for
+    /// every letter, so that a syllable is written at its size and not
+    /// shrunk to fit.
+    public static func pinyinWidth(inLetters letters: Int) -> CGFloat {
+        letters <= 0 ? 0 : 0.22 + 0.51 * CGFloat(letters)
     }
 
     /// The height of one unit of the reading column: the character and the
@@ -113,7 +151,7 @@ public struct WorksheetLayout: Sendable, Equatable {
         var width: CGFloat = 0
 
         for cell in cells {
-            let unit = readingUnitWidth(trailing: cell.trailing)
+            let unit = readingUnitWidth(trailing: cell.trailing, pinyin: cell.pinyin)
             let needed = row.isEmpty ? unit : width + readingSpacing + unit
             // A hair narrower than the column, so that a row the layout has
             // already wrapped is never wrapped again by the view.

@@ -48,7 +48,7 @@ public struct ReadingTextView: View {
     /// The colours belong to the theme, so that the reading column and the
     /// practice worksheet colour a tone the same way.
     public static func toneColor(_ tone: Int) -> Color {
-        WorksheetTheme.tone(tone, otherwise: WorksheetTheme.readingPinyin)
+        WorksheetTheme.tone(tone, otherwise: WorksheetTheme.readingPinyin())
     }
 }
 
@@ -58,6 +58,7 @@ struct ReadingUnitView: View {
     let layout: WorksheetLayout
     let showsPinyin: Bool
     let showsToneColors: Bool
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: layout.readingPinyinSpacing) {
@@ -75,13 +76,19 @@ struct ReadingUnitView: View {
             // The pinyin sits under the character, not under the punctuation
             // that follows it. It keeps its room when it is not shown, so
             // the lines of the page stay even.
+            // The syllable is written at its size: the room under the
+            // character is as wide as the character or as wide as the
+            // syllable, whichever is wider, so a long syllable is not
+            // shrunk to fit under its character. A syllable that is still
+            // wider than its room, which the layout cannot know of, is
+            // brought down a little rather than cut off.
             Text(cell.pinyin)
                 .font(WorksheetFonts.pinyin(size: layout.readingPinyinFontSize))
                 .foregroundStyle(pinyinColor)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.9)
                 .frame(
-                    width: layout.characterFontSize,
+                    width: layout.readingPinyinWidth(of: cell.pinyin),
                     height: layout.readingPinyinFontSize * 1.5,
                     alignment: .center
                 )
@@ -92,7 +99,7 @@ struct ReadingUnitView: View {
         // that follows it. The layout wraps the reading column with these
         // sizes, so a sheet can be cut to fit the paper before it is drawn.
         .frame(
-            width: layout.readingUnitWidth(trailing: cell.trailing),
+            width: layout.readingUnitWidth(trailing: cell.trailing, pinyin: cell.pinyin),
             height: layout.readingUnitHeight,
             alignment: .topLeading
         )
@@ -107,8 +114,9 @@ struct ReadingUnitView: View {
     /// for it, and otherwise the quiet grey that leaves the character the
     /// thing the eye lands on.
     private var pinyinColor: Color {
-        guard showsToneColors, let syllable = cell.syllable else { return WorksheetTheme.readingPinyin }
-        return ReadingTextView.toneColor(syllable.tone)
+        let quiet = WorksheetTheme.readingPinyin(highContrast: colorSchemeContrast == .increased)
+        guard showsToneColors, let syllable = cell.syllable else { return quiet }
+        return WorksheetTheme.tone(syllable.tone, otherwise: quiet)
     }
 }
 

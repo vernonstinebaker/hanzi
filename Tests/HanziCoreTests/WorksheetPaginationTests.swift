@@ -162,7 +162,7 @@ struct WorksheetPaginationTests {
         #expect(rows.flatMap { $0 }.count == cells.count)
         for row in rows {
             let width = row.enumerated().reduce(0.0) { total, entry in
-                total + layout.readingUnitWidth(trailing: entry.element.trailing)
+                total + layout.readingUnitWidth(trailing: entry.element.trailing, pinyin: entry.element.pinyin)
                     + (entry.offset == 0 ? 0 : layout.readingSpacing)
             }
             #expect(width <= layout.readingColumnWidthOnPaper)

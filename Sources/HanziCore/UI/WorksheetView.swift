@@ -5,6 +5,7 @@ public struct WorksheetCellView: View {
     public let cell: WorksheetCell?
     /// The layout the cell is drawn in.
     public let layout: WorksheetLayout
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     public init(cell: WorksheetCell?, layout: WorksheetLayout = .standard) {
         self.cell = cell
@@ -19,7 +20,7 @@ public struct WorksheetCellView: View {
                 .overlay {
                     if layout.showsGridLines {
                         Rectangle()
-                            .stroke(WorksheetTheme.grid, lineWidth: 1)
+                            .stroke(WorksheetTheme.grid(highContrast: colorSchemeContrast == .increased), lineWidth: 1)
                     }
                 }
                 .overlay {
@@ -31,7 +32,10 @@ public struct WorksheetCellView: View {
                             path.move(to: CGPoint(x: 0, y: layout.cellHeight / 2))
                             path.addLine(to: CGPoint(x: layout.cellWidth, y: layout.cellHeight / 2))
                         }
-                        .stroke(WorksheetTheme.grid.opacity(0.45), style: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
+                        .stroke(
+                            WorksheetTheme.grid(highContrast: colorSchemeContrast == .increased).opacity(0.45),
+                            style: StrokeStyle(lineWidth: 0.5, dash: [2, 2])
+                        )
                     }
                 }
 
@@ -102,7 +106,11 @@ public struct WorksheetRowView: View {
                         .font(WorksheetFonts.pinyin(size: layout.pinyinFontSize))
                         .foregroundStyle(pinyinColor(of: cell))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        // The pinyin under a square is sized to fit its
+                        // square: 9 pt is as much as the narrowest square
+                        // holds. Bringing it down a little is for a syllable
+                        // the layout cannot know the width of.
+                        .minimumScaleFactor(0.9)
                         .frame(width: layout.cellWidth, height: layout.pinyinHeight)
                         // The room of the pinyin is kept when it is not
                         // written, so that the rows of a sheet do not move

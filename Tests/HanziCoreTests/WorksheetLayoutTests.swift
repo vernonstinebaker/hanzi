@@ -112,4 +112,23 @@ struct WorksheetLayoutTests {
         let short = layout.scaled(toFit: CGSize(width: 4000, height: 300))
         #expect(abs(short.scale - 300 / layout.paperSize.height) < 0.0001)
     }
+
+    @Test("the pinyin under a square is never smaller than 9 pt on the paper")
+    func thePinyinUnderASquareIsNeverSmallerThanNinePoints() {
+        let smallest = WorksheetLayout(
+            paperSize: .a4,
+            characterSize: WorksheetLayout.characterSizeRange.lowerBound
+        )
+        #expect(smallest.characterSize * 0.26 < 9)
+        #expect(smallest.onPaper.pinyinFontSize == 9)
+        #expect(abs(WorksheetLayout.standard.onPaper.pinyinFontSize - 16.64) < 0.001)
+
+        // A sheet drawn at half its size is drawn at half its pinyin: the
+        // screen shows the page that is printed, smaller. A pinyin that kept
+        // 9 pt whatever the size of the sheet would not fit under its square.
+        let half = WorksheetLayout.standard.drawn(at: 0.5)
+        #expect(abs(half.pinyinFontSize - 8.32) < 0.001)
+        let smallestHalf = smallest.drawn(at: 0.5)
+        #expect(abs(smallestHalf.pinyinFontSize - 4.5) < 0.001)
+    }
 }

@@ -236,12 +236,12 @@ private final class PageRenderer {
     /// Draws one 田字格 cell: a square with a dashed cross.
     private func drawCell(_ rect: CGRect) {
         guard layout.showsGridLines else { return }
-        context.setStrokeColor(WorksheetTheme.grid.drawingColor)
+        context.setStrokeColor(WorksheetTheme.grid().drawingColor)
         context.setLineWidth(1)
         context.stroke(rect.insetBy(dx: 0.5, dy: 0.5))
 
         context.saveGState()
-        context.setStrokeColor(WorksheetTheme.grid.drawingColor.copy(alpha: 0.45)!)
+        context.setStrokeColor(WorksheetTheme.grid().drawingColor.copy(alpha: 0.45)!)
         context.setLineWidth(0.5)
         context.setLineDash(phase: 0, lengths: [2, 2])
         context.move(to: CGPoint(x: rect.midX, y: rect.minY))

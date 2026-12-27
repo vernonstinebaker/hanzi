@@ -208,12 +208,79 @@ struct WorksheetSessionTests {
         #expect(session.windowTitle == "道德经 · 第1章（2/\(sheets)） · 2 of \(pages)")
     }
 
-    @Test("a text that was typed has no name of its own")
-    func aTypedTextHasNoName() {
+    @Test("a text that was typed is named by its first words")
+    func aTypedTextIsNamedByItsFirstWords() {
         let session = WorksheetSession(text: "天下", store: makeStore())
 
-        #expect(session.windowTitle == "Hanzi")
-        #expect(session.documentName == "Hanzi")
+        // A window named after the app says nothing about what is in it.
+        #expect(session.documentName == "天下")
+        #expect(session.windowTitle == "天下")
+
+        // An empty field has nothing to be named after.
+        let empty = WorksheetSession(text: "", store: makeStore())
+        #expect(empty.documentName == "Untitled")
+    }
+
+    @Test("the name of a typed text is its first line, cut short")
+    func theNameOfATypedTextIsCutShort() {
+        let session = WorksheetSession(
+            text: "  天下田鸟家小桥片两见江莲尖夏边校树\n第二行",
+            store: makeStore()
+        )
+
+        // Twelve characters, and the mark that says there is more.
+        #expect(session.documentName == "天下田鸟家小桥片两见江莲…")
+    }
+
+    @Test("a text that is only spaces has nothing to be named after")
+    func aTextOfSpacesHasNoName() {
+        let session = WorksheetSession(text: "   \n  ", store: makeStore())
+
+        #expect(session.documentName == "Untitled")
+    }
+
+    @Test("the field the reader types in is the text")
+    func theFieldIsTheText() {
+        let session = WorksheetSession(text: "", store: makeStore())
+
+        session.typedText = "天下"
+
+        #expect(session.text == "天下")
+        #expect(session.typedText == "天下")
+        #expect(session.worksheet?.characterCount == 2)
+    }
+
+    @Test("the text of a page can be copied")
+    func theTextOfAPageCanBeCopied() {
+        let session = WorksheetSession(text: "天下，田鸟。\n小桥", store: makeStore())
+        let copied = CopiedText()
+        let pasteboard = WorksheetPasteboard { copied.value = $0 }
+
+        pasteboard.copy(session.pages[0].worksheet.plainText)
+
+        // The characters and the punctuation written with them, one line of
+        // the text to a line: a paragraph that fills a row of squares is
+        // still one line when it is copied.
+        #expect(copied.value == "天下，田鸟。\n小桥")
+
+        let paragraph = String(repeating: "天下田鸟家小桥片", count: 3)
+        let long = WorksheetSession(text: paragraph, store: makeStore())
+        #expect(long.pages[0].worksheet.plainText == paragraph)
+    }
+
+    @Test("a picture that could not be brought in says so")
+    func aPictureThatCouldNotBeBroughtInSaysSo() {
+        let session = WorksheetSession(text: "天下", store: makeStore())
+
+        session.pictureCouldNotBeOpened()
+        #expect(session.status.contains("could not be opened"))
+        #expect(session.status.contains("unchanged"))
+        #expect(session.worksheet?.characterCount == 2)
+
+        session.pictureCouldNotBeRead()
+        #expect(session.status.contains("could not be read"))
+        #expect(session.status.contains("unchanged"))
+        #expect(session.worksheet?.characterCount == 2)
     }
 
     @Test("a text of many pages with no heading is named by its place in it")
@@ -949,6 +1016,11 @@ struct WorksheetSessionTests {
                 }
             )
         }
+    }
+
+    /// What a test copied, when it copied to a pasteboard of its own.
+    private final class CopiedText {
+        var value: String?
     }
 
     /// Writes a file to a place of its own, and takes it away afterwards.

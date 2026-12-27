@@ -14,7 +14,7 @@ public enum NavigationMode: String, CaseIterable, Sendable, Identifiable, Codabl
     public var name: LocalizedStringResource {
         switch self {
         case .continuous: "Scroll"
-        case .paged: "Turn pages"
+        case .paged: "Paged"
         }
     }
 }

@@ -10,22 +10,18 @@ struct MacTextInputView: View {
     @Bindable var session: WorksheetSession
 
     var body: some View {
-        TextField("Type or paste Chinese…", text: Binding(
-            get: { session.text },
-            set: { session.type($0) }
-        ))
-        .textFieldStyle(.plain)
-        .font(.system(size: 13))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 7))
-        .frame(width: 320)
-        .help("Type or paste the Chinese text to read")
+        // The field is the one the system draws in a toolbar, with no
+        // background of its own: a field that is styled by hand does not
+        // match the fields of the other apps beside it.
+        TextField("Type or paste Chinese…", text: $session.typedText)
+            .textFieldStyle(.roundedBorder)
+            .frame(minWidth: 180, idealWidth: 300, maxWidth: 420)
+            .help("Type or paste the Chinese text to read")
     }
 }
 
 /// The Mac window: the text is read on the page, the display settings are in
-/// the inspector, and a picture can be dropped on it.
+/// the inspector, and a file or a piece of text can be dropped on it.
 struct MacContentView: View {
     @Bindable var session: WorksheetSession
     @Binding var isShowingSettings: Bool
@@ -49,7 +45,7 @@ struct MacContentView: View {
                     Button {
                         isImporting = true
                     } label: {
-                        Label("Open a file…", systemImage: "folder")
+                        Label("Open a File…", systemImage: "folder")
                     }
                     .help("Open a picture, a PDF, a Word document or a text file")
 
@@ -76,7 +72,7 @@ struct MacContentView: View {
                     Button {
                         isShowingSettings.toggle()
                     } label: {
-                        Label("Page setup", systemImage: "sidebar.right")
+                        Label("Page Setup", systemImage: "sidebar.right")
                     }
                     .help("Show the page setup")
                 }
@@ -97,9 +93,12 @@ struct MacContentView: View {
                     Task { await session.open(file: url) }
                 }
             }
-            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            .onDrop(of: [.fileURL, .text], isTargeted: $isDropTargeted) { providers in
                 handleDrop(providers)
             }
+            // A message that is only drawn is a message a reader who is
+            // listening never gets.
+            .announcesStatus(session.status)
     }
 
     /// What the app says about what just happened, in a banner under the
@@ -108,31 +107,47 @@ struct MacContentView: View {
     /// The banner has a room of its own, so that it never lies over the
     /// sheet the reader is reading, and it stays until it is dismissed or
     /// something else happens: a message that goes away by itself can go
-    /// before it has been read.
+    /// before it has been read. It is there while a picture or a PDF is
+    /// being read, too, with a progress indicator beside the words: the
+    /// window is not doing nothing.
     @ViewBuilder
     private var statusBanner: some View {
-        if !session.status.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(session.status)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // The window is never made taller than it is for the
-                    // message under the page. A message that is measured at
-                    // no width at all is one character to a line, and a
-                    // window that takes its least size from its content
-                    // grows to hold it: the first message took the window
-                    // from 760 to 1533 points on a screen 923 points tall.
-                    .lineLimit(4)
-                Spacer(minLength: 12)
-                Button {
-                    session.status = ""
-                } label: {
-                    Label("Dismiss", systemImage: "xmark")
+        if session.isReading || !session.status.isEmpty {
+            HStack(alignment: .center, spacing: 12) {
+                if session.isReading {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Reading the text…")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
+
+                if !session.status.isEmpty {
+                    Text(session.status)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // The window is never made taller than it is for the
+                        // message under the page. A message that is measured at
+                        // no width at all is one character to a line, and a
+                        // window that takes its least size from its content
+                        // grows to hold it: the first message took the window
+                        // from 760 to 1533 points on a screen 923 points tall.
+                        .lineLimit(4)
+                }
+
+                Spacer(minLength: 12)
+
+                if !session.status.isEmpty {
+                    Button {
+                        session.status = ""
+                    } label: {
+                        Label("Dismiss", systemImage: "xmark")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
@@ -142,19 +157,72 @@ struct MacContentView: View {
     }
 
     private var output: some View {
-        WorksheetPagesView(session: session)
-            .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
+        WorksheetPagesView(session: session) { emptyActions }
+            .overlay {
+                if isDropTargeted { dropIndicator }
+            }
     }
 
-    /// Reads a file that was dropped on the window.
+    /// What the empty canvas offers to do about having nothing on it: the
+    /// controls the canvas names, where the reader is looking.
+    private var emptyActions: some View {
+        HStack(spacing: 12) {
+            Menu {
+                ForEach(TextLibrary.builtIn) { document in
+                    Button(document.title) { session.choose(document) }
+                }
+            } label: {
+                Label("Texts", systemImage: "books.vertical")
+            }
+
+            Button("Open a File…") { isImporting = true }
+        }
+    }
+
+    /// What the window shows while a file or a piece of text is over it.
+    ///
+    /// A tint over the whole window says that something is happening; it
+    /// does not say what may be dropped, or where. The outline says both.
+    private var dropIndicator: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(Color.accentColor, lineWidth: 2)
+            .padding(10)
+            .overlay {
+                Label("Drop a file or text to read it", systemImage: "arrow.down.doc")
+                    .font(.headline)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(.regularMaterial, in: .capsule)
+            }
+            .allowsHitTesting(false)
+    }
+
+    /// Reads a file or a piece of text that was dropped on the window.
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
-        _ = provider.loadObject(ofClass: URL.self) { url, _ in
-            guard let url else { return }
-            Task { @MainActor in
-                await session.open(file: url)
+
+        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url else { return }
+                Task { @MainActor in
+                    await session.open(file: url)
+                }
             }
+            return true
         }
-        return true
+
+        // Text that is dragged from another app is text to read, like text
+        // that is pasted into the field.
+        if provider.hasItemConformingToTypeIdentifier(UTType.text.identifier) {
+            _ = provider.loadObject(ofClass: NSString.self) { text, _ in
+                guard let text = text as? String else { return }
+                Task { @MainActor in
+                    session.type(text)
+                }
+            }
+            return true
+        }
+
+        return false
     }
 }
